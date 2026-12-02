@@ -1,11 +1,13 @@
 ---
 name: roboflow-inference
-description: Interactive image/video previews, deployment option comparison (serverless, dedicated, self-hosted, batch), Workflow publishing, device management and Vision Events. For raw API URL patterns, auth, and request/response formats, see roboflow-api-reference.
+description: Visually test models and Workflows on images or recorded video; connect and preview live cameras; choose inference or deployment tools; inspect devices and Vision Events. For raw API hosts, auth and response formats, see roboflow-api-reference.
 ---
 
 > **For agents:** This skill is authored in [`roboflow/computer-vision-skills`](https://github.com/roboflow/computer-vision-skills). If your client already has it loaded as a skill (for example from a Roboflow plugin), use that copy. The `skill://roboflow/<name>/SKILL.md` MCP resources serve the same skills for clients that don't have them loaded.
 
 > **Preview first for visual testing.** When the user wants to try a saved Workflow or a project's endpoint on an image or video, use the interactive web apps: **`workflows_preview`** for the Workflow, **`project_deployment_preview`** for the project endpoint. A local video file is not a request for streaming code. See [workflows](./workflows.md#preview-images-and-videos) for media upload, clip limits, and clients without the preview app.
+
+> **Choose the target accurately.** A project preview tests its currently configured endpoint, not an arbitrary trained version. To visually test a different or newly trained version, verify that model and use a standalone saved Workflow with the selected model and an image output; `agent_chat` can prepare it. For a one-image numerical check, use `models_infer`. Do not replace a serving model or saved prompt just to preview it. Pure media viewing and manual label correction use the host viewer and annotation editor, respectively, without an inference run.
 
 > **Tip:** If you're connected to the [Roboflow MCP server](https://mcp.roboflow.com), prefer its inference tools over raw HTTP; auth is handled for OAuth and API-key connections. Use **`workflows_run`** for a saved, published Workflow by URL slug (`workflow_id`); the workspace comes from the connection. For single-model calls use `models_infer`. Use `workflow_specs_validate` before saving or running a new specification, and `workflow_specs_run` to test an unpublished draft or run an authorized one-off.
 
@@ -20,7 +22,7 @@ description: Interactive image/video previews, deployment option comparison (ser
 >
 > `workflows_run` executes the latest published version, not an agent's draft. Use `agent_workflow_publish` only when publishing is authorized. Draft testing does not require publishing. See [workflows](./workflows.md) "Authoring & Deployment" for the full flow.
 
-> **For a managed Cloud Stream:** use the workspace Cloud Stream tools when the user wants to manage an ongoing camera deployment. See [managed Cloud Streams](./workflows.md#managed-cloud-streams). For other live streaming (webcam or RTSP), see the WebRTC or in-process options in [workflows](./workflows.md#video-stream-webcam--rtsp--webrtc). A saved file belongs on this path only when the user wants to replay it as a live stream; ordinary image/video testing uses the preview apps above.
+> **For interactive live cameras:** use `streams_connect` to connect or watch a phone, webcam or network camera, then `streams_preview` to test a Workflow on the same session. Read `skill://roboflow-apps/stream-preview/SKILL.md`; reuse an open card for changes and playback diagnosis. Ongoing deployments use [managed Cloud Streams](./workflows.md#managed-cloud-streams). Use WebRTC/SDK code when integration code or explicit file replay is requested, not as the default response to “show my camera.” Ordinary recorded-file tests use the image/video preview apps.
 
 ## Devices and production events
 
@@ -44,8 +46,9 @@ description: Interactive image/video previews, deployment option comparison (ser
 - **Dedicated** -- need consistent latency, large models (Florence 2), or high throughput. Development and production tiers available. Subdomain: `<name>.roboflow.cloud`.
 - **Self-hosted** -- deploy Roboflow Inference via Docker on your own hardware (Jetson, cloud VMs, RPi). Same API surface as serverless -- just change `api_url`.
 - **Batch Processing** -- runs a Workflow on uploaded images/videos asynchronously. No real-time requirement. Results delivered as JSON.
-- **Managed Cloud Streams** -- for an ongoing Workflow on a workspace camera, use the Cloud Stream MCP tools when available. A persistent start requires an API-key connection; an OAuth-only connection can inspect or stop jobs but must use the Roboflow app to start one. See [managed Cloud Streams](./workflows.md#managed-cloud-streams).
-- **Live streaming (webcam/RTSP, or explicit file replay)** -- three deployment options; use an already established choice, otherwise ask the user which one before writing streaming code:
+- **Interactive live camera** -- use `streams_connect` and `streams_preview` for viewing and temporary Workflow testing in chat.
+- **Managed Cloud Streams** -- use the Cloud Stream tools for an ongoing workspace-camera deployment. Own-camera starts support OAuth or API keys; shared-source starts require an API key. See [managed Cloud Streams](./workflows.md#managed-cloud-streams).
+- **Streaming integration code (webcam/RTSP, or explicit file replay)** -- use the already established runtime or resolve that choice before writing code. This is separate from opening the camera app:
   - **(A) Serverless GPU + WebRTC** — zero setup, just an API key; per-minute credits, plan-tiered (`webrtc-gpu-small/medium/large`).
   - **(B) Local inference server + WebRTC** — `pip install inference-cli && inference server start` (Docker recommended); lowest latency, isolates the heavy CV/model deps inside the server.
   - **(C) `InferencePipeline` in-process** — `pip install inference` in a venv (prefer `uv`); runs the workflow loop directly in the user's Python process, no separate server. Heavy deps (torch, opencv, onnxruntime) install locally.
@@ -59,6 +62,8 @@ description: Interactive image/video previews, deployment option comparison (ser
 |------|---------|
 | `workflows_preview` | Interactive web app for a saved Workflow on an Asset Library image or video clip |
 | `project_deployment_preview` | Interactive web app for a project endpoint on an Asset Library image or video clip |
+| `streams_connect` | Open or reopen a live camera card for connection and viewing |
+| `streams_preview` | Run or change a Workflow in that same camera session |
 | `models_list` | List trained models for a project |
 | `models_get` | Get details for a trained model |
 | `models_infer` | Run single-model inference on one image via serverless API |

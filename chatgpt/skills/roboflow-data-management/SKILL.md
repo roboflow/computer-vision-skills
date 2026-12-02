@@ -1,9 +1,19 @@
 ---
 name: roboflow-data-management
-description: Use when uploading images or videos, labeling, organizing datasets, creating Roboflow projects (detection/segmentation/keypoint/classification), tags, splits, versions, or RoboQL search.
+description: Upload images or videos; manually annotate, correct or review image labels and Auto Label results; organize Roboflow projects, batches, datasets, tags, splits and versions; search with RoboQL.
 ---
 
 # Data Management on Roboflow
+
+## Manual annotation in chat
+
+Requests such as “I have a few images to annotate,” “label these from scratch,” “fix the missed boxes,” or “review the Auto Label results” can use `annotation_editor_open`. Read `skill://roboflow-apps/annotation-editor/SKILL.md` for the supported project types and preparation steps. Auto Label is optional.
+
+Resolve the actual images from attachments, a selected project, Asset Library search, a batch, or an annotation job. If their location is unknown, first ask whether the person will supply files or means images already in Roboflow. Reuse the known project and classes; ask about labels or project type only when needed to resolve a new destination. Do not ask for internal IDs or invent sample images to open the editor.
+
+When the person asks to annotate and the images/project are resolved, open the editor. When they only describe a need for labels and manual versus automatic labeling is unclear, offer those choices. Upload or associate only the intended images, wait until they are available, and keep the underlying batch/job preparation out of the conversation. Existing labels can be corrected directly; Dataset acceptance, reassignment, splits and training are separate actions. A question about annotation formats or counts does not itself call for an editor.
+
+Use the currently advertised tool schema. If it only supports one image, do not pretend it opened a batch or send invented parameters. Explain that limit and give the direct image page using the resolved workspace/project slugs and image ID (`/{workspace}/{project}/images/{imageId}`) when the host cannot support the requested editing flow. Preserve the current environment’s app origin, using the known project URL.
 
 Only upload images, videos or datasets the user has selected for this task, to the
 workspace and project they authorized. Confirm the source and destination
@@ -75,7 +85,7 @@ Both flows use the same image and annotation import behavior:
 
 - **Annotations are imported.** The zip can hold annotation files next to the images. They are parsed like in the web uploader: COCO JSON (`_annotations.coco.json`), YOLO TXT (with `data.yaml` or `classes.txt`), Pascal VOC XML, CreateML JSON, CSV, and more. Annotations are matched to images by file name. In classification projects, an image's parent folder name is its class.
 - **Folders set splits.** A `train/`, `valid/` or `test/` folder (also `training/`, `validation/`, `val/`, `testing/`) anywhere in an image or video's path sets its split. Other files use the `split` argument.
-- **Without upload screening, annotated images go straight into the Dataset.** There is no annotation job to accept, unless the workspace has annotation review turned on (then they wait in a review job). Images without annotations land in a batch (`batch_name`, default "Uploaded via API"); label them with `annotations_save` and `add_to_dataset=true`.
+- **Without upload screening, annotated images go straight into the Dataset.** There is no annotation job to accept, unless the workspace has annotation review turned on (then they wait in a review job). Images without annotations land in a batch (`batch_name`, default "Uploaded via API"). For manual labeling, resolve the imported image IDs and open `annotation_editor_open`; use `annotations_save` for programmatic labels. Do not add images to the Dataset merely to open or save in the editor.
 - **Duplicates still get their annotations.** An image already in the project is not stored again, but its annotation from the zip is saved. If it already has an annotation, that one is kept and the image is listed in `annotationErrors` as "Image was already annotated"; pass `annotation_overwrite=true` to replace it. Classification labels are always replaced.
 - **A failed chunk is safe to retry.** The zip is processed in chunks. If the status is `failed` with an `uploadErrors` entry like `chunk-0`, that chunk's images may be stored without their annotations. Upload the same zip again: stored images come back as duplicates and their missing annotations are saved. "Image was already annotated" for images that made it the first time is expected.
 
@@ -250,6 +260,8 @@ project.version(1).download("yolov8")
 Don't guess a project's type or license. Confirm both with the user before calling `projects_create`.
 
 ## MCP Tools Available
+
+For manual image labels or corrections, prefer `annotation_editor_open`; `annotations_save` is the programmatic write path.
 
 | Tool | Purpose |
 |------|---------|

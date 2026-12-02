@@ -5,6 +5,8 @@ description: Annotation tools, AI labeling features (Label Assist, Smart Polygon
 
 # Labeling & Annotation on Roboflow
 
+For manual labeling or correction in a chat that supports MCP apps, use `annotation_editor_open` and read `skill://roboflow-apps/annotation-editor/SKILL.md`. It can open blank or already labeled images, including a batch or Auto Label selection, without moving them into an annotation job or Dataset. The controls and team workflows below describe the full Roboflow website; they are not a claim that every feature is present in the chat editor.
+
 ## Annotation Tools
 
 | Tool | Shortcut | Use Case |
