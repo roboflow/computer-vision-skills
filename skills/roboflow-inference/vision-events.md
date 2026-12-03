@@ -4,6 +4,26 @@ Events are production inference records grouped into use cases. Discover a use
 case with `vision_events_use_cases_list`, then query with `vision_events_query`.
 These tools read and manage existing events; devices and Workflows produce them.
 
+## View leaderboards in the web app
+
+Open `https://app.roboflow.com/<workspace>/vision-events` to compare use cases
+and, when configured, sites and stations. Workspace admins set the site and
+station custom metadata keys in the admin portal; events are grouped by those
+values. With neither key set, the page shows the use case table without site or
+station boards. The boards show event volume, passing events, and pass rate when
+pass/fail results exist. Open a site or station row to inspect its use cases and
+matching events. Events without a site value are not ranked in the site board.
+
+Counts use the workspace's Vision Events lookback window and exclude operator
+feedback records. The UI splits that window into equal earlier and recent
+halves: trends compare the recent half with the earlier half, and **Quiet** means
+no events in the recent half. A row's total covers both halves, so Quiet does
+not mean the row has no events in the whole window.
+
+The leaderboard and admin settings routes require a Firebase web session cookie.
+For MCP event searches, use `vision_events_query` with a use case ID instead of
+calling those web routes with an MCP API key.
+
 ## Retrieve event images
 
 `vision_events_query` returns image IDs in `events[].images[]`. Use `sourceId`
