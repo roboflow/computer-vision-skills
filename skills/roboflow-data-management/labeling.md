@@ -152,11 +152,19 @@ Enable at project creation: "Share image annotations with other projects". Look 
 
 Reusing a group name that another project already has, including a project in the Trash, shares annotations the same way. Uploads of images that project already annotated then fail with "Image was already annotated". Pick an unused name unless sharing is intended; `projects_list` and `trash_list` show each project's `annotation` group.
 
+## Oriented boxes
+
+For `oriented-object-detection`, use `annotations_get(project_id, image_ids)` on a server that supports this project type. Read at most 25 images per call and check `annotation_valid` before treating an empty result as unlabeled. Each `obb` is `[center x, center y, width, height, angle]` in image pixels; the angle is clockwise radians. Keep the ordered axes and full angle, even for squares. `class_heading` is the project's current per-class policy: `false` means no semantic front, and a class missing from the map defaults to having a front. It is not stored on an individual box; changing it does not rewrite geometry. A version freezes the policy for training and evaluation.
+
+For imports, ordinary COCO boxes and five-column YOLO TXT cannot preserve native orientation. Confirm a supported native format and heading policy before uploading. Imported classes without heading metadata are undirected. Copying annotations into an oriented project requires matching heading settings for every source class in the destination; raw image copies are allowed. An oriented annotation group cannot include another project type, even if that project is in the Trash. Oriented projects sharing a group keep separate heading policies.
+
+The API accepts native COCO OBB JSON for an oriented project's annotation upload. Where the connected MCP server exposes `annotations_save(project_id, image_id, annotation_content, annotation_name, ...)` for that project, pass a single-image COCO OBB document with `images`, `categories`, and `annotations` containing `obb` arrays, and use a `.json` annotation name. Match the document's image to the target image and check category heading against the project's policy. `annotations_save` takes an import file, not the native `annotations_get` envelope. Its YOLO TXT example is axis-aligned and loses the angle. Check the connected tool's supported format before writing; the website editor's native save route is not an MCP tool.
+
 ## MCP Tools Available
 
 | Tool | Purpose |
 |------|---------|
-| `annotations_save` | Save annotations (bboxes, polygons, classifications) to a project image |
+| `annotations_save` | Save a task-compatible annotation file; use COCO OBB JSON for oriented boxes when the connected tool supports it, never axis-aligned YOLO TXT or the native read envelope |
 | `annotation_batches_list` | List all batches in a project |
 | `annotation_batches_get` | Get details of a specific batch |
 | `annotation_jobs_create` | Create a labeling job (assign batch to team members) |
