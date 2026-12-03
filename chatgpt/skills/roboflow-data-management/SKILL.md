@@ -5,9 +5,19 @@ description: Upload images or videos; manually annotate, correct or review image
 
 # Data Management on Roboflow
 
+## Auto Label batches
+
+For image batches, use `autolabel_models_list` to check compatible, available models and current per-image charges. Preview a representative image with `autolabel_preview(project_id, model, image, ontology)`, then start the chosen model with `autolabel_start` after approval for the paid job. Keypoint projects need a keypoint-compatible catalog entry or trained model and project skeletons. Supported catalog models can take labeled Dataset image IDs in `reference_examples`. A saved Workflow job uses `model_type="workflow"`, its URL slug, `workflow_output`, and `class_mapping`; inspect its published version and try a sample with `workflows_run`.
+
+Action Recognition instead starts video segments with `model="video-segment"` and `model_type="foundational"`; the image catalog and image preview do not apply. Poll `autolabel_job_get` and report confirmed labeled, failed, and unresolved images, or each video's partial outcome. See [labeling guidance](labeling.md#auto-label-details) for model defaults, GPT-6 Luna classification limits, per-class thresholds, `size_filter`, pricing, reference examples, and outcome checks.
+
+## Video Auto Label
+
+For an Action Recognition batch, choose the actions to label and their descriptions before starting `autolabel_start` with `model="video-segment"`, `model_type="foundational"`, and an ontology mapping each action description to an existing project class. Set `model_options={"sampleFps": n}` when a different sampling rate is needed; the rate applies to the whole job. The Roboflow website can preview segments for a selected video interval, but MCP `autolabel_preview(project_id, model, image, ontology)` accepts one image only and cannot preview video. See [video Auto Label guidance](labeling.md#video-auto-label) for action selection, website preview costs, and sampling.
+
 ## Manual annotation in chat
 
-Use `annotation_editor_open` for “a few images to annotate,” labeling from scratch, missed boxes or reviewing Auto Label results. Read `skill://roboflow-apps/annotation-editor/SKILL.md` for supported project types and preparation. Auto Label is optional.
+Use `annotation_editor_open` for “a few images to annotate,” labeling from scratch, missed boxes or reviewing Auto Label results. It opens an image editor, not the native Action Recognition video editor. For video job review, use the website video editor or the job review tools described in `skill://roboflow/roboflow-data-management/labeling.md`. Auto Label is optional. Read `skill://roboflow-apps/annotation-editor/SKILL.md` for supported image project types and preparation.
 
 Resolve attachments, selected project/Asset Library images, a batch or annotation job. If the source is unknown, ask whether they will supply files or mean existing Roboflow images. Reuse known project/classes; ask about labels or project type only to resolve a new destination. Do not request internal IDs or invent images.
 
@@ -30,6 +40,7 @@ not be reversible.
 | Type | Annotation Format | Use Case |
 |------|-------------------|----------|
 | Object Detection | Bounding box (polygon/mask auto-converted) | Locate objects with boxes |
+| Oriented Object Detection | Rotated rectangle with native angle and per-class heading policy | Locate objects whose orientation matters |
 | Instance Segmentation | Polygon, Mask | Pixel-level per-object boundaries |
 | Semantic Segmentation | Polygon, Mask | Pixel-level class regions |
 | Keypoint Detection | Keypoints (skeleton) | Pose/skeleton estimation |
@@ -38,74 +49,17 @@ not be reversible.
 
 Project type is set at creation and **cannot be changed later**.
 
+For rotated labels, use `projects_create(project_type="oriented-object-detection")` when the connected tool offers that type; the website's creation UI requires workspace rollout. `annotations_get(project_id, image_ids)` reads native geometry where supported. Preserve `[center x, center y, width, height, angle]` and the per-class heading policy. See [labeling.md](./labeling.md#oriented-boxes) for read and write limits.
+
 ## Uploading Data
 
-### Methods
-
-| Method | Best For | Formats |
-|--------|----------|---------|
-| Web UI drag-and-drop | < 1,000 images | JPG, PNG, WEBP, AVIF, BMP, MOV, MP4, PDF + 40+ annotation formats |
-| CLI (`roboflow import`) | > 1,000 images (images only) | Same image formats, no video |
-| MCP host-assisted upload (`image_upload_files`) | Preferred when the host supplies the selected files in the tool's `files` input (ChatGPT attachments, Codex local paths), up to 100 files / 1 GB per call | Images plus annotations, MP4/MOV for video-only projects, or one dataset ZIP |
-| MCP signed-URL upload (`image_upload`) | Fallback when you would have to invent `download_url` or `file_id`, or the upload exceeds 1 GB, and the client can ZIP and PUT files, up to 2 GB / 10,000 files per ZIP | Images plus annotations, or MP4/MOV for video-only projects |
-| Cloud storage bucket mirror | Extensive or continuously-growing data already in S3 / GCS | See `skill://roboflow/roboflow-cloud-storage/SKILL.md` |
-| Dataset Upload Workflow Block | Collecting from production Workflows | Programmatic |
-| Universe fork | Starting from a public dataset | Any Universe dataset |
-
-**Limits:** Max 20 MB per image, max 16,400 x 10,900 px. Duplicate images are skipped automatically.
-
-### Video Upload
-
-For native MP4/MOV uploads into a video-only project such as Action Recognition, prefer `image_upload_files` when the host supplies the videos in its `files` input. It packages the selected videos into a ZIP server-side; the platform stages each one as a native video. It does not extract frames. Image projects skip zipped videos, and video-only projects skip images; inspect the upload warnings.
-
-When you would have to invent `download_url` or `file_id`, or host transfer cannot handle the selected video, and the client can PUT to storage, use `video_upload` for one raw MP4/MOV up to 3 GB, or `image_upload` for a video ZIP up to 2 GB. With `video_upload`, send every `requiredHeaders` entry and the video's Content-Type, then poll `video_upload_status` until `uploaded` or `failed`. Use the final `videoId` from the uploaded response; deduplication can change it.
-
-For frames in an image project, use the web uploader's frame extraction or extract frames locally and upload the images. For Asset Library storage or media analysis without a project, `media_upload` remains a separate signed PUT + `media_upload_finalize` flow; it does not accept `fileParams`.
-
-### CLI Upload
-
-```bash
-pip install roboflow
-roboflow import -w <workspace> -p <project-id> /path/to/dataset
-```
-
-Replace the placeholders only with the user's chosen workspace, project,
-and dataset path. Do not run the example unchanged or scan for other local
-files to upload.
-
-### MCP Image and Video Upload
-
-Use `image_upload_files` when the host supplies selected files in `files`: ChatGPT attachment references or Codex absolute paths transferred by the host. Never invent `download_url`/`file_id` or pass bytes through the model; use the signed-URL fallback when no transfer bridge exists.
-
-The server downloads, ZIPs and uploads the files; the client need not ZIP or PUT to GCS. Accepts images with annotations, MP4/MOV for video-only projects, or one dataset ZIP, up to 100 files / 1 GB per call. For more files, use one ZIP within host/tool limits. This imports project media, not general documents.
-
-Use `image_upload` when host transfer is unavailable or cannot handle the files and the client can ZIP and HTTP PUT to its signed URL. Auth, validation or server errors alone do not prove the bridge unavailable. If storage is unreachable, use host transfer or the project's web uploader instead of repeating PUTs.
-
-After either flow returns `taskId` (and the fallback's client PUT), poll `image_upload_status` to `completed` or `failed`. Inspect `result.uploadErrors`, `annotationErrors` and `warnings` even on completion. Poll every `result.videoIds` entry with `video_upload_status` to `uploaded` or `failed`, even if another ZIP chunk failed. ZIP completion/`videosStaged` prove staging only; use final uploaded `videoId` values because deduplication can change them. `videoIds` stops at 100; `videosStaged` counts only successful chunks. If staged videos exceed returned IDs or `result.failedChunks` > 0, poll known IDs and report the rest unverified, with counts. `images_search(project_id, media_types=["video"])` searches the whole project: it may return older videos and miss pending/failed ones. A filename match is supporting evidence, never proof of complete import.
-
-Both flows use the same image and annotation import behavior:
-
-- **Annotations are imported.** The zip can hold annotation files next to the images. They are parsed like in the web uploader: COCO JSON (`_annotations.coco.json`), YOLO TXT (with `data.yaml` or `classes.txt`), Pascal VOC XML, CreateML JSON, CSV, and more. Annotations are matched to images by file name. In classification projects, an image's parent folder name is its class.
-- **Folders set splits.** A `train/`, `valid/` or `test/` folder (also `training/`, `validation/`, `val/`, `testing/`) anywhere in an image or video's path sets its split. Other files use the `split` argument.
-- **Without upload screening, annotated images go straight into the Dataset.** There is no annotation job to accept, unless the workspace has annotation review turned on (then they wait in a review job). Images without annotations land in a batch (`batch_name`, default "Uploaded via API"). For manual labeling, resolve the imported image IDs and open `annotation_editor_open`; use `annotations_save` for programmatic labels. Do not add images to the Dataset merely to open or save in the editor.
-- **Duplicates still get their annotations.** An image already in the project is not stored again, but its annotation from the zip is saved. If it already has an annotation, that one is kept and the image is listed in `annotationErrors` as "Image was already annotated"; pass `annotation_overwrite=true` to replace it. Classification labels are always replaced.
-- **A failed chunk is safe to retry.** The zip is processed in chunks. If the status is `failed` with an `uploadErrors` entry like `chunk-0`, that chunk's images may be stored without their annotations. Upload the same zip again: stored images come back as duplicates and their missing annotations are saved. "Image was already annotated" for images that made it the first time is expected.
-
-### Images held for upload screening
-
-A completed ZIP import can include `result.screening`, a subset of `result.uploaded`;
-do not add the two counts. Held images are not yet project or Dataset-ready, even
-when they carry annotations. ZIP completion gives no per-image screening verdict.
-When an image ID is available, use `images_screening_status`: pending images remain
-held, passed or redacted images proceed through normal ingestion, and rejected or
-failed images do not enter the project. A duplicate may include a visible
-`resolvedId`. Screening status alone does not prove Dataset membership; a 404 can
-also mean the image was never held or is inaccessible. Report unverified images
-as such rather than retrying the upload to bypass screening.
+Read [Uploading Data](uploading-data.md) for image and video transfers, screening, supported archives, and completion checks.
 
 ## Tags
 
-Tags are free-form labels on images for organization and filtering.
+Tags label image and video Sources for organization and filtering.
+
+For a video's Source tags and metadata, use `images_search(project_id, media_types=['video'], fields=['id','name','filename','tags','user_metadata'])`. Use the returned Source `id`, not a video segment ID, in `images_update_metadata(image_id=<video Source ID>, metadata={...}, remove_metadata=[...], add_tags=[...], remove_tags=[...])`. Pass only the changes requested: `metadata` sets keys, `remove_metadata` deletes keys, and the tag lists add or remove tags. Search again to verify the saved values. The video editor's Tags and Metadata panel can also show and edit them when access allows.
 
 | Action | How |
 |--------|-----|
@@ -115,40 +69,23 @@ Tags are free-form labels on images for organization and filtering.
 | Filter by tag | Search with `tag:<name>` or use Assign page filter |
 | Use in versions | "Filter by Tag" preprocessing step (require/exclude/allow) |
 
+## Moving Sources into an annotation batch
+
+Use `annotation_batches_move_images` with `project_id`, exactly one selector (`image_ids`: 1–1000 distinct IDs; or `tag`: all project Sources with that tag), and exactly one target (`batch_id` or `batch_name`). Zero or over 1000 tag matches fail before any move. `batch_name` reuses a same-media batch or creates one. Use this tool to move into an existing batch; `annotation_batches_create` creates a new batch from one source batch.
+
+The selection must contain one media type; mixed images/videos or a target of another type fail. Sources in an annotation job, the Dataset, or target batch are skipped. Check returned `batchId`, `batchName`, `moved`, and `skipped` before reporting what moved.
+
 ## Dataset Search (RoboQL)
 
-Search images via the Images page search bar, or with the MCP `images_workspace_search` tool (add `project:<slug>` to stay inside one project). Combine filters with boolean logic.
-
-The MCP `images_search` tool does not parse RoboQL. Its query is semantic text that ranks results without filtering them, so `split:valid` there changes nothing. It filters only through its own parameters (tag, class, Dataset, batch, annotation job). Use `images_workspace_search` for splits and other RoboQL filters.
-
-### Filters
-
-| Filter | Example | Description |
-|--------|---------|-------------|
-| _(free text)_ | `person on sidewalk` | Semantic search (CLIP-based) |
-| `like-image:<ID>` | `like-image:abc123` | Find visually similar images |
-| `filename:` | `filename:*factory*` | Filename match (`*` for partial) |
-| `tag:` | `tag:factory` | Filter by tag |
-| `split:` | `split:train` | Filter by split |
-| `job:` | `job:<JOB_ID>` | Filter by annotation job |
-| `class:` | `class:helmet` | Has annotation with class |
-| `metadata:` | `metadata:key=value` | Filter by user metadata |
-| `project:` | `project:my-project` | Filter by project (workspace search) |
-| `dataset:` | `dataset:my-project` | Images in the project's Dataset; `project:my-project NOT dataset:my-project` finds the ones not in it yet |
-| `sort:` | `sort:updated` | Sort results |
-| `min-width:` / `max-width:` | `min-width:1000` | Image dimension filters |
-| `min-height:` / `max-height:` | `max-height:800` | Image dimension filters |
-| `min-annotations:` / `max-annotations:` | `max-annotations:1` | Annotation count filters |
-
-### Boolean Logic
-
-- `AND`, `OR`, `NOT`, parentheses: `class:helmet AND NOT (tag:v1 OR tag:v2)`
-- Inverted filter with `-`: `-class:vest`
-- Comparison operators on numeric filters: `>`, `<`, `>=`, `<=`, `=` (e.g., `class:helmet>=3`)
+Read [Dataset Search](dataset-search.md) for RoboQL filters, video segment labels, and restricted-media results.
 
 ## Splits (Train / Valid / Test)
 
-Images are assigned to train, valid, or test splits. Splits are rebalanced during version generation (Step 2 in version creation). Augmentations only apply to train split.
+Project Dataset images and videos have train, valid, or test splits. Version generation also rebalances splits in step 2; augmentation applies only to train.
+
+To change existing Dataset splits, confirm weights and class selection, then call `datasets_rebalance_splits(project_id, train, valid, test, mode="rebalance", classes=["jump"])`. Weights are relative whole numbers and need not total 100. Omit `classes` for all Sources. `rebalance` moves the fewest eligible Sources; `shuffle` reassigns them. Poll the returned `taskId` with `async_tasks_get(task_id=taskId)` every 5 seconds until `status` is `completed` or `failed`.
+
+For Action Recognition and classification videos, class matching reads stored segment labels. With `classes=["jump"]`, jump-only videos may move; videos also labeled with unselected classes stay fixed; videos without jump, including unlabeled videos, are ignored.
 
 ## Dataset Versions
 
@@ -167,7 +104,7 @@ A version is a **frozen snapshot** of the dataset at a point in time. Changes to
 | Step | Effect |
 |------|--------|
 | Auto-Orient | Strips EXIF, normalizes orientation |
-| Resize | Stretch to / Fit within / Fit (black edges) / Fit (white edges) |
+| Resize | Choose by project type. Oriented object detection supports Fill (with center crop) in, Fit (black edges) in, and Fit (white edges) in; other project types have different choices. |
 | Grayscale | Convert RGB to single channel |
 | Auto-Adjust Contrast | Contrast Stretching / Histogram Equalization / Adaptive (CLAHE) |
 | Isolate Objects | Crop each bbox into separate image (converts OD to classification) |
@@ -179,6 +116,8 @@ A version is a **frozen snapshot** of the dataset at a point in time. Changes to
 | Filter by Tag | Require / Exclude / Allow images by tag |
 | Random Sample | Sample a percentage of images per split |
 
+For an `oriented-object-detection` project, use `Fit (black edges) in` as the usual aspect-preserving resize. New oriented versions reject `Stretch to`, `Fit within`, and `Fit (reflect edges) in`. Stretching distorts rotated boxes, and reflected edges do not carry their geometry. With `versions_generate`, pass the project slug and a request-shaped preprocessing option, for example `versions_generate(project_id="my-project", preprocessing={"resize": {"width": 640, "height": 640, "format": "Fit (black edges) in"}})`. Confirm the user's preprocessing choice before generating; an existing version made with an older resize format remains usable.
+
 ### Augmentation Options
 
 Applied to train images only. Configurable max version size (e.g., 3x = source + 2 augmented copies).
@@ -189,7 +128,7 @@ Applied to train images only. Configurable max version size (e.g., 3x = source +
 | 90 deg Rotate | yes | yes | Basic |
 | Crop | yes | yes | Basic |
 | Rotation | yes | yes | Basic |
-| Shear | yes | yes | Basic |
+| Shear (except oriented-object-detection) | yes | yes | Basic |
 | Grayscale | yes | no | Basic |
 | Hue | yes | no | Basic |
 | Saturation | yes | no | Basic |
@@ -202,6 +141,8 @@ Applied to train images only. Configurable max version size (e.g., 3x = source +
 | Cutout | yes | no | Enhanced (paid) |
 | Mosaic | yes | no | Enhanced (paid) |
 
+For `oriented-object-detection` projects, enabled Shear is rejected when saving augmentation settings or generating a version. A rejected generation request leaves project settings intact. Disable Shear before generating a version; it remains available for supported project types.
+
 ## Dataset Analytics
 
 Available at project sidebar -> "Analytics". Shows:
@@ -212,6 +153,13 @@ Available at project sidebar -> "Analytics". Shows:
 - Image dimension insights (size + aspect ratio distribution)
 - Annotation heatmap (click-drag to filter images by region)
 - Object count histogram (click bars to see matching images)
+
+Use `projects_health(project_id, regenerate=False)` to get the project health report. It returns a saved report when one exists; the first call generates one and can take a couple of minutes. Set `regenerate=True` to recompute it after dataset changes when current counts matter.
+
+- For oriented object detection, oriented boxes contribute to annotation and per-class counts. The heatmap uses each rotated box's upright bounding rectangle.
+- For text-image pair projects, an image with at least one text annotation counts as annotated. An absent or empty `textAnnotations` list counts as unannotated, not as a null (deliberately empty) annotation.
+
+For videos in the Dataset, class distribution and annotation counts include labeled segments, one count per segment. Unlabeled videos have no segment class; per-frame boxes do not contribute to these segment counts.
 
 ## Classes
 
@@ -237,9 +185,13 @@ Annotation group = the category encompassing all classes in a project. Projects 
 
 **Reusing a group name shares annotations, even with a project in the Trash.** The group is just the `annotation` name given at creation. A new project created with a name that another project already uses (trashed projects included) silently joins that group: images uploaded to it that already exist in the workspace come with their annotations, and uploading them with annotations fails with "Image was already annotated". Unless the user wants shared annotations, check the `annotation` values from `projects_list` and `trash_list` before `projects_create` and pick a name no other project uses.
 
+Oriented projects cannot share a group with another project type, including one in the Trash. Each oriented project keeps its own heading policy.
+
 ## Project Folders
 
 Folders group projects for organization. SSO workspaces can restrict folder access to specific team members.
+
+Before `projects_create`, use `folders_list` to select a visible destination and pass its id as `folder_id` when a folder is intended or required. A folder-scoped key with one root folder defaults there when `folder_id` is omitted; with several roots, choose one explicitly. Read `skill://roboflow/roboflow-data-management/project-folder-placement.md` for placement and refusal handling. Keep the annotation-group check above.
 
 | Action | How |
 |--------|-----|
@@ -263,16 +215,27 @@ Don't guess a project's type or license. Confirm both with the user before calli
 
 ## MCP Tools Available
 
-For manual image labels or corrections, prefer `annotation_editor_open`; `annotations_save` is the programmatic write path.
+For manual labels, prefer `annotation_editor_open`. For oriented edits, use `annotations_save_oriented` when the connected catalog offers it; see [labeling.md](./labeling.md#oriented-boxes) for its revision and replacement rules and the COCO OBB file path.
+
+For batch Auto Label, see `skill://roboflow/roboflow-data-management/labeling.md`.
+An uploaded OWLv2 model needs `autolabel_start` with `model_type='roboflow'`,
+its uploaded ID as `model`, and `ontology` mapping text prompts to output
+classes. `autolabel_models_list` quotes catalog models with separate
+`creditsPerImage` and additional `providerCreditsPerImage` values.
 
 | Tool | Purpose |
 |------|---------|
-| `projects_create` | Create a new project (specify type and an unused annotation group unless sharing is intended) |
+| `projects_create` | Create a project with a confirmed type, license, annotation group and optional destination `folder_id` |
+| `folders_list` | List folders visible to this credential before choosing a project destination |
 | `projects_list` / `projects_get` | List or get project details |
+| `projects_fork` / `async_tasks_get` | Start a Universe fork and poll its task; verify copied image counts after completion |
 | `images_search` | Semantic search inside one project, with tag, class, Dataset, batch and job filters (no RoboQL) |
+| `images_update_metadata` | Set or remove Source metadata and tags, including on videos |
 | `images_workspace_search` | RoboQL search across the workspace, e.g. `project:my-project split:valid` |
+| `annotation_batches_move_images` | Move selected project Sources by IDs or tag into a batch by ID or name; inspect moved and skipped counts |
 | `image_upload_files` / `image_upload` / `image_upload_status` | Prefer host-assisted image uploads; use client ZIP + signed PUT when needed; poll the import task |
 | `images_screening_status` | Read the outcome of an image held for upload screening |
+| `datasets_rebalance_splits` / `async_tasks_get` | Rebalance existing Dataset splits, including class-filtered videos; poll the returned task to completion |
 | `versions_generate` | Generate a dataset version with preprocessing/augmentation |
 | `versions_get` | Inspect a version |
 | `versions_export` | Export a version in a given format |

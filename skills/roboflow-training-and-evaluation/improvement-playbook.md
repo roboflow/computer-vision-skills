@@ -18,58 +18,23 @@ This page is the compact version: a decision tree, the tables for reading an eva
 ## Diagnostic Decision Tree
 
 ```
-Model not good enough?
-├─ Can the test set be trusted?
-│  ├─ Test split < 50 images or < 5% of dataset → Regenerate with a larger held-out split first
-│  ├─ Frames from the same video/session in train AND test → Leakage; keep each source in one split
-│  └─ Test set doesn't look like deployment (camera, lighting, distance) → Add production images to all splits
-│
-├─ mAP/accuracy very low (<30%)?
-│  ├─ Too few images → Add more data (target 500+ per class)
-│  ├─ Labeling errors → Audit annotations, use AI labeling for consistency
-│  ├─ Unlabeled images in training ("missing" in Dataset Health) → Label or exclude them
-│  └─ Wrong model type → Verify project type matches task (OD vs seg vs cls)
-│
-├─ Train metrics high, test metrics low?
-│  ├─ No leakage → Overfitting; see below
-│  └─ Leakage found → Fix splits, re-evaluate before anything else
-│
-├─ mAP@50 fine but mAP@50-95 / mAP@75 poor (finds objects, boxes are loose)?
-│  ├─ Box extents vary between labelers/jobs → Write a box-extent rule, relabel the worst class
-│  ├─ Small-object bucket low → Increase training resolution, Tile preprocessing, capture closer
-│  └─ Crop/stretch in the version → Reduce crop, use "Fit within" resize
-│
-├─ High false positives (model sees objects that aren't there)?
-│  ├─ Click the background FP cell → Are the "false positives" real objects?
-│  │  ├─ Yes → Ground truth is missing labels; label them (the model is right)
-│  │  └─ No → Add null/negative examples and hard negatives (look-alikes)
-│  ├─ Check confusion matrix → Which classes are confused?
-│  │  ├─ Confused both directions → Taxonomy or labeler disagreement; test a merge with Modify Classes
-│  │  └─ Confused one direction → Add distinguishing examples of the weaker class
-│  └─ Raise confidence threshold → Use Production Metrics Explorer optimal threshold
-│
-├─ High false negatives (model misses real objects)?
-│  ├─ Check per-class metrics → Which classes underperform?
-│  │  ├─ Specific class weak → Add more examples of that class
-│  │  ├─ Misses share a condition (lighting, angle, occlusion) → Coverage gap; collect that condition
-│  │  └─ Small objects missed → Increase training resolution, add small-object examples
-│  └─ Lower confidence threshold → Trade precision for recall
-│
-├─ Some classes good, others bad?
-│  ├─ Class imbalance → Check class distribution, add underrepresented classes
-│  ├─ Inconsistent labeling on weak classes → Re-label with tighter guidelines
-│  └─ Class definition overlaps another → Merge, split, or move the attribute to a second stage
-│
-├─ Good in evaluation, bad in production?
-│  ├─ Deployed at a default threshold → Use the evaluation's optimal (per-class) threshold
-│  └─ Distribution shift → Active Learning random sample from production, review, retrain
-│
-└─ Plateaued after several versions?
-   ├─ Changed several things per version → Change one variable, keep the test split fixed
-   ├─ Try different architecture → Switch YOLO to RF-DETR or vice versa
-   ├─ Try larger model size → Nano→Small, Small→Medium
-   ├─ Use Universe checkpoint → Transfer learn from domain-similar model
-   └─ Review augmentations → Over-augmentation can hurt; simplify
+Model misses the user's quality, latency, or cost target?
+├─ Establish a baseline: Dataset Health, version data and settings, evaluation, training history
+├─ Can the comparison data be trusted?
+│  ├─ Related video/session frames cross train and test → Investigate leakage
+│  ├─ Held-out examples miss deployment conditions → Inspect a representative production sample
+│  └─ Target class or condition is barely represented → Report uncertainty; improve coverage
+├─ Which failure is observed in the inspected examples?
+│  ├─ Confused classes → Check class boundaries and labeling standards before changing taxonomy
+│  ├─ Genuine false positives → Check missing labels, then collect negatives or adjust threshold
+│  ├─ Missed conditions → Collect those conditions or test resolution if detail was lost
+│  ├─ Loose boxes → Inspect label extents, source detail, resize, and crop settings
+│  └─ Evaluation good, production bad → Check threshold and distribution shift
+└─ No clear data cause, or a training-side hypothesis remains?
+   ├─ Augmentation or resolution implicated → Compare a supported recipe setting on unchanged data
+   ├─ Epoch curve still improving → Consider a bounded longer run
+   ├─ Quality/latency tradeoff → Compare a supported model size or architecture
+   └─ Initialization hypothesis → Compare compatible checkpoints deliberately
 ```
 
 For the full walkthrough behind each branch — the MCP evaluation recipe, the recommendation types and their triggers, root-cause deep dives (taxonomy, mislabeled data, inconsistent label standards, coverage gaps, too little data, bad data), and which data to add for each finding — see `skill://roboflow/roboflow-training-and-evaluation/model-diagnosis.md`.
@@ -130,14 +95,14 @@ MCP: `model_evals_list` → `model_evals_get_recommendations`, `model_evals_get_
 | AI Labeling | Upload unlabeled images > use AI-assisted labeling to annotate faster |
 | Augmentation | Version settings > enable flip, rotation, crop, mosaic, etc. to synthetically expand training set |
 
-Augmentation multiplies existing images; it does not add coverage or fix imbalance. Before collecting, decide *which* images with **Step 4 — Which Data to Add** in `skill://roboflow/roboflow-training-and-evaluation/model-diagnosis.md`; rules of thumb for how many are under **Step 3 — Not enough data**.
+Augmentation multiplies existing images; it does not add independent capture conditions or fix labels. Before collecting, decide *which* images with **Step 4 — Which Data to Add** in `skill://roboflow/roboflow-training-and-evaluation/model-diagnosis.md`. Choose an amount from the observed gap and review budget, then measure the effect.
 
 ### Class Imbalance
 
 | Symptom | Fix |
 |---|---|
 | Majority class dominates predictions | Add more images of minority classes |
-| Rare class has near-zero recall | Target 500+ annotations per class minimum |
+| Rare class has near-zero recall | Inspect misses and labels; collect examples of underrepresented conditions |
 | Check distribution | Look at per-class counts in dataset overview |
 
 If the minority class is also confused with another class, check **Step 3 — Taxonomy problems** in `skill://roboflow/roboflow-training-and-evaluation/model-diagnosis.md` before adding data: two overlapping classes stay confused however many examples you add.
@@ -155,26 +120,26 @@ Crop and stretch also show up as loose boxes (mAP@50 fine, mAP@50-95 poor); see 
 
 ### Overfitting
 
-Signs: Training loss drops but validation loss increases or plateaus.
+Do not infer overfitting from a plateau alone. Read recorded curves with `trainings_get(project_id, version_number, training_id, include_epochs=True)`; missing training losses cannot establish a train/validation gap. Sustained worsening validation quality and rising validation loss can support an overfitting hypothesis after checking split leakage and source differences.
 
 | Fix | How |
 |---|---|
 | Add more data | Upload + annotate, or fork from Universe |
-| Increase augmentation | New version with more augmentation steps |
+| Test augmentation or regularization | Compare a supported online recipe setting on the same ready version when baked data is unchanged |
 | Use smaller model | e.g., switch from Large to Medium |
 | Early stopping | Use "Stop Training Early" when graphs show divergence |
 
-Rule out leakage first: near-duplicate frames across train and test look like the opposite of overfitting (test too good) and a test set that differs from train looks like overfitting when it is a coverage gap. Both checks are in **Step 0** and **Step 3 — Bad data** in `skill://roboflow/roboflow-training-and-evaluation/model-diagnosis.md`.
+Near-duplicate frames across train and test can make the test score look too good, while a test set from a different source can mimic overfitting. Check both in **Step 0** and **Step 3 — Bad data** of `skill://roboflow/roboflow-training-and-evaluation/model-diagnosis.md` before interpreting the curves.
 
 ## Architecture Switching Guide
 
-Switch architecture or size only after the label, taxonomy, and coverage checks in **Step 3** of `skill://roboflow/roboflow-training-and-evaluation/model-diagnosis.md` come back clean; a bigger model trained on inconsistent labels learns the inconsistency faster.
+Use the relevant label, taxonomy, and coverage checks in **Step 3** of `skill://roboflow/roboflow-training-and-evaluation/model-diagnosis.md` to interpret failures. A supported architecture or size comparison can still be informative when no data cause is established. Explain the hypothesis and keep version data and evaluation policy compatible.
 
 | Current → Try | When |
 |---|---|
 | YOLO → RF-DETR | Want better accuracy, can accept slightly slower inference |
 | RF-DETR → YOLO | Need faster inference, edge deployment |
-| Small → Large (same family) | Have enough data (1000+ images), accuracy matters more than speed |
+| Small → Large (same family) | Test whether capacity improves the target metric enough to justify latency and cost |
 | Large → Small (same family) | Overfitting, or need faster inference |
 | Any → Roboflow Instant | Quick PoC, want results in minutes (OD only) |
 
@@ -185,11 +150,11 @@ Switch architecture or size only after the label, taxonomy, and coverage checks 
 | Speed | Minutes | Hours |
 | Cost | Free | Credits-based |
 | Task types | Object Detection only | All types |
-| Data size | <1000 images ideal | Any size |
+| Data size | Check current model and dataset eligibility | Check the chosen model's recipe and dataset requirements |
 | Preprocessing | None | Full control |
 | Augmentation | None | Full control |
-| Accuracy | Good for PoC | Production-grade |
-| **Use when** | Prototyping, validating concept | Production deployment |
+| Accuracy | Measure on representative data | Measure on representative data |
+| **Use when** | Prototyping or validating a concept | The task needs a supported trained model and controlled evaluation |
 
 ## mAP Field Reference
 
@@ -204,14 +169,11 @@ Both are mAP@50. Cast to number before comparing.
 
 ## Iterative Improvement Checklist
 
-1. **Check evaluation** -- Open Model Evaluation (or run the MCP tools above), review recommendations, confusion matrix, and per-class metrics
-2. **Identify weakest classes** -- Sort by lowest recall/precision; click the cells and look at the images
-3. **Diagnose root cause** -- Use decision tree above; for deep dives see `skill://roboflow/roboflow-training-and-evaluation/model-diagnosis.md`
-4. **Take action** -- Fix labels or taxonomy first; then add the specific data the diagnosis calls for; then adjust augmentation or switch architecture
-5. **Generate new version** -- New preprocessing/augmentation settings if needed
-6. **Train new model** -- Use previous version as checkpoint if prior model was decent
-7. **Compare** -- Check if mAP/precision/recall improved vs previous version
-8. **Repeat** -- Target: mAP >70% for production use (domain-dependent)
+1. **Define the target and baseline** -- Read `projects_health(project_id)`, `versions_get(project_id, version_number)`, relevant evaluation panels, and training history. Choose the metric, threshold policy, latency, and cost limits that match the task.
+2. **Inspect actual failures** -- Review weak classes, confusion cells, and representative images. State the hypothesis, evidence, changed variable, fixed conditions, and success criterion. Treat recommendations as leads.
+3. **Prepare a controlled experiment** -- Fix confirmed annotation issues through review, collect the missing condition, or test a training setting. Reuse a ready version when data and baked preprocessing stay fixed. For a recipe change, call `trainings_describe_recipe(project_id, version_number, model_type)` and edit its supported template; pass it as `train_recipe` to `trainings_create(project_id, version_number, model_type, train_recipe=...)` after required cost approval. Choose a compatible checkpoint deliberately; do not automatically reuse the prior model.
+4. **Measure the result** -- Track the returned run with `trainings_get(project_id, version_number, training_id, include_epochs=True)` when curves are useful; missing metrics are unavailable, not zero. Compare the target metric and regressions on compatible held-out data with the same threshold policy. Before cross-version scoring, call `model_evals_check_compatibility(model_id, project_id, version_number)` and inspect blocks, leakage, and class differences before `model_evals_create`.
+5. **Continue within scope** -- Report the measured effect and uncertainty, keep the control when a candidate regresses, then prepare the next useful test. Stop when the user's target is met or no useful experiment remains within authorized scope, available data, and resources; explain the limit. Request specific missing input or approval at its action boundary.
 
 ## Related Pages
 

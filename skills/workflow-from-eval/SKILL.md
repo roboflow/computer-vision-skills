@@ -1,6 +1,6 @@
 ---
 name: workflow-from-eval
-description: Build or improve a Roboflow Workflow using eval-driven search. Prefer this for open-ended business problems where the approach is unclear, or when comparing alternatives. A business goal plus images or video is enough to start; no existing Workflow or Eval is required. Build an example suite and scorecard the user approves, compare candidate Workflows, then tune and validate the winner. Use agent_chat for straightforward builds and edits, Workflow Evals tools for measuring one existing Workflow once, and training skills for training a model.
+description: Build or improve a Roboflow Workflow using eval-driven search. Prefer this for open-ended business problems where the approach is unclear, or when comparing alternatives. A business goal plus images or video is enough to start; no existing Workflow or Eval is required. Build an example suite and scorecard the user approves, compare candidate Workflows, then tune and validate the winner. Use agent_chat for straightforward builds and edits, Evals tools for measuring one existing Workflow once, and training skills for training a model.
 ---
 
 # Workflow from Eval
@@ -14,7 +14,15 @@ The user does not need to know this skill exists or ask for an Eval.
 
 Also use it to improve an existing Workflow by comparing approaches against examples and
 success criteria. Use agent_chat for straightforward builds and edits with a clear approach;
-use Workflow Evals tools directly to measure one existing Workflow once.
+use Evals tools directly to measure one existing Workflow once.
+
+If the Eval and candidates already exist, use the model comparison flow in
+[`search.md`](search.md#bulk-comparisons-of-existing-candidates) to compare a
+project's trained models, exact model IDs, or saved Workflows without building a
+separate Workflow for every model. Estimate its cost and get approval before the
+background start.
+
+For a quick app check, instant comparison scores model candidates or Workflow edits on ten labeled project images using Workflow credits, with sinks disabled. It runs in a browser session; keep the result as an Eval only if it is worth saving. Use the full Eval search below when the decision needs a broader approved suite and repeatable evidence.
 
 For example, "Here is a factory video; detect assembly mistakes for me" fits this skill.
 "Add OCR after this crop" is a direct edit. For video, explain the per-frame scoring boundary
@@ -35,7 +43,7 @@ search never saw, and tidy up. The user never has to learn what a Spec, Case, Bi
 Execution, or subjectKey is. If they ask, explain; otherwise keep those words out of the
 conversation.
 
-The Workflow Evals API contract (Spec, Dataset, Cases, bindings, Runs, results) ships with
+The Evals API contract (Spec, Dataset, Cases, bindings, Runs, results) ships with
 the engine: `workflow_evals_agent_manifest` lists its resources and
 `workflow_evals_agent_resource_get` reads them (`skill:workflow-evals`, `skill:create-eval`).
 Read them in preflight. This skill owns the protocol and the search; those resources own the
@@ -73,24 +81,7 @@ the images with the proposed answer printed on each one (contact sheets or a gri
 
 ## Talk like this
 
-| Say to the user | Means |
-| --- | --- |
-| the job, the goal | what the Workflow must answer per image |
-| examples, the test suite | Cases in the Eval Dataset |
-| answer key | ground truth |
-| scorecard | the Spec's Checks, in words |
-| must-never rule | a hard constraint that disqualifies a candidate |
-| candidate | one Workflow under test |
-| family | a group of candidates sharing an approach (VLM, detector plus logic, ...) |
-| round | one joint Run scoring every live candidate on the whole suite |
-| champion | the best candidate so far |
-| new examples | Cases added after the search, for validation |
-
-Speak the user's language (Portuguese if they write Portuguese) unless they ask for another;
-the intake asks which language the answers, names and report should use, because output
-names freeze after Phase 2. Keep every message to the user short: one table or one question
-at a time, plus the images. Before every Run, say what it is and what it costs: "round 2:
-14 candidates × 52 examples".
+Follow [these communication examples](communication.md) when explaining hypotheses, evidence, and next steps to the user.
 
 ## Preflight
 
@@ -186,11 +177,26 @@ Follow `ground-truth.md`.
 5. Coverage: if any answer value has fewer than 5 examples, sample the same source more
    densely around those moments first, then ask for new media. Ranking on a rare value
    carries that caveat until the suite grows.
-6. Build the Spec from the Goal Card (`intake.md` maps answer types to evaluators),
-   outcome checks only, the Dataset, the Eval, and the bindings
-   (`workflow_evals_bindings_suggest`, then `workflow_evals_bindings_validate`). Check the
-   Eval is `ready` with `workflow_evals_get`. Latency is measured in Phase 5 (a latency check
+6. Draft the Spec from the Goal Card (`intake.md` maps answer types to evaluators),
+   outcome checks only, and the bindings (`workflow_evals_bindings_suggest`, then
+   `workflow_evals_bindings_validate`). Test the draft on approved examples as below.
+   Then save the Spec, create the Eval with its Dataset and bindings, and check it is
+   `ready` with `workflow_evals_get`. Latency is measured in Phase 5 (a latency check
    disables execution reuse, so it stays out of the search Spec).
+
+Before saving the Spec or starting a paid Run, use `workflow_evals_test(spec, cases,
+binding_set?)` on one or a few approved examples to check the draft rules and bindings.
+Pass each Case as `{groundTruth, output}`: use the user's approved answer or an approved
+Eval Case for `groundTruth`, and an already obtained `workflows_run`, `workflow_specs_run`,
+or `models_infer` result for `output`. Preserve that output unchanged. A saved Eval's
+BindingSet can be reused; supply `binding_set` when the Spec declares outputs. An empty
+ground-truth detection list means nothing is present; a missing field skips the example.
+Only include `latencyMs` when measured. Scoring runs nothing and saves nothing, although
+obtaining a new output uses inference credits. An `unevaluable` result is a setup problem,
+not a low score: inspect its binding path, `availableFields`, and `suggestedPath`, then fix
+the mapping with `workflow_evals_bindings_suggest` and
+`workflow_evals_bindings_validate` and test again before the Run. The inline test covers
+only those examples; the full-suite verdict still comes from the Run.
 
 ### Phase 4: portfolio, smoke, joint scoring, tune and prune
 
@@ -259,7 +265,7 @@ Workflow version in one Run, and that a production miss becomes a new example.
 - Survivors are free only when execution reuse applies: the Spec has no latency check and the
   Dataset snapshot is unchanged. Correcting a Case or adding a latency check re-executes
   everything; say so when it happens.
-- A Run accepts up to 100 Executions. Stay at or below 60 live candidates, and watch how many
+- A Run accepts up to 400 Executions. Stay at or below 60 live candidates, and watch how many
   of them hit the same heavy native model at once (9 Qwen 27B candidates produced 131
   transient 500s in one Run).
 - One recovery attempt per failed call; up to two `retry_failed` per Run. If a joint Run is

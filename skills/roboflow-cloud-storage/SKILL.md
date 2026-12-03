@@ -1,13 +1,13 @@
 ---
 name: roboflow-cloud-storage
-description: Use when connecting cloud storage (AWS S3 / S3-compatible or Google Cloud Storage) to Roboflow to mirror images into a workspace — creating storage credentials, defining datasources (bucket-mirror configs), selecting objects with glob rules, validating access, and running/scheduling mirror jobs.
+description: Use when connecting cloud storage (AWS S3 / S3-compatible or Google Cloud Storage) to Roboflow to mirror images and videos into a workspace — creating storage credentials, defining datasources (bucket-mirror configs), selecting objects with glob rules, validating access, and running/scheduling mirror jobs.
 ---
 
 > **For agents:** This skill is authored in [`roboflow/computer-vision-skills`](https://github.com/roboflow/computer-vision-skills). If your client already has it loaded as a skill (for example from a Roboflow plugin), use that copy. The `skill://roboflow/<name>/SKILL.md` MCP resources serve the same skills for clients that don't have them loaded.
 
 # Cloud Storage (Datasources & Credentials)
 
-Mirror a cloud bucket's contents into a Roboflow workspace so new objects flow
+Mirror a cloud bucket's images and videos into a Roboflow workspace so new objects flow
 in automatically. Two pieces work together:
 
 - **Credential** — the secret Roboflow uses to reach the bucket (stored,
@@ -110,8 +110,49 @@ rule selects a subset and controls sync behavior:
    self-diagnose a bad credential/bucket **before** triggering.
 3. **Trigger** (`datasource_trigger`) — starts the mirror job; **consumes
    compute/storage credits**. Returns `{batchIds}`.
-4. **Poll** (`datasource_job_get` with a `batchId`) — `status`
+4. **Poll** (`datasource_job_get(config_id, job_id)` with a `batchId` as `job_id`) — `status`
    (running/completed/failed), per-stage `counters`, `errors`, timestamps.
+
+### Images held for screening
+
+For a datasource covered by an On Upload screening automation, new images and
+overwrites with changed pixels are held until its Workflow allows or redacts
+them. A changed-pixel overwrite detaches the prior Source from the bucket path;
+if screening rejects the replacement, that path can have no Source. An
+overwrite with unchanged pixels can update the existing Source in place.
+
+A completed mirror run can precede screening verdicts. Call
+`datasource_job_get(config_id, job_id)` with the datasource id and a `batchId`
+from `datasource_trigger`. In `counters.INGEST_FILE.meta`,
+`imageHeldForScreening` counts images held in this run, including changed-pixel
+overwrites; `imageScreeningSkipped` counts object versions an earlier sync
+already held that remain pending or were rejected. Neither counter is a count
+of available Sources. Check screening verdicts before treating held images as
+available.
+
+An On Sync automation may run a batch Workflow after the mirror. Its job waits
+for eligible new-image verdicts and search indexing, and can fail if no
+eligible images are admitted. It does not wait for held overwrites. Check the
+batch job separately from the mirror run before reporting its outcome.
+
+### Videos held for screening
+
+On a datasource with upload screening, a completed mirror run can precede the
+verdict and Source publication for a mirrored video. A held video remains
+pending and unavailable as a Source. Read
+`counters.INGEST_FILE.meta.videoScreeningSkipped` for unchanged video bytes
+that an earlier run held and that remain pending, were rejected, or failed
+permanently. This is a skip count, not a count of published Sources or new
+screening verdicts. When the upload ID is known, call
+`video_upload_status(video_id)` to check that video's status; wait for `uploaded`
+and use its final `videoId` before treating it as an available Source. A failed
+status does not publish a Source.
+
+If the footage at a bucket path changes, the mirror creates a new upload record
+for the new bytes. Existing Source links and annotations still refer to the
+original footage. A changed video held before its verdict is discarded for a
+later sync to ingest the new bytes. Do not treat an unchanged held or permanently
+failed version as a new upload merely because another mirror run completed.
 
 **Update** (`datasource_update`): only fields you pass change; to change the
 bucket pass `bucket_type` + `bucket_name` + `region` together.
@@ -131,9 +172,10 @@ fail.
 | `datasource_create` / `datasource_update` / `datasource_delete` | Manage a datasource |
 | `datasource_validate` | Check bucket access before a run |
 | `datasource_trigger` | Start a mirror run (consumes credits) |
-| `datasource_job_get` | Poll a mirror run's status and counters |
+| `datasource_job_get` | Poll a mirror run's status and counters, including skipped screened videos |
+| `video_upload_status` | Check a known mirrored video upload ID for its final status and video ID |
 
 ## Related Pages
 
-- `skill://roboflow/roboflow-data-management/SKILL.md` — what to do with the images once mirrored (tags, splits, versions, search)
+- `skill://roboflow/roboflow-data-management/SKILL.md` — video availability and what to do with mirrored images (tags, splits, versions, search)
 - `skill://roboflow/roboflow-product-navigation/SKILL.md` — the app's `settings/datasources` page
