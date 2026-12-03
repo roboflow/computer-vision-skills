@@ -11,14 +11,14 @@ description: Use when training Roboflow models, diagnosing why a model underperf
 
 ```
 Upload/Annotate Images
-  → Generate Dataset Version (preprocessing + augmentation + train/val/test split)
+  → Reuse a ready version with matching data and splits, or generate a new version
     → Pick Model Architecture + Size
       → Pick Checkpoint (COCO, Universe model, or previous version)
         → Train
           → Evaluate (auto-runs for paid users)
 ```
 
-**Version = frozen snapshot.** Changes to the project after version creation do not affect it. Configure preprocessing (resize, contrast, etc.) and augmentation (flip, rotate, mosaic, etc.) during version generation.
+**Version = frozen snapshot.** Check `versions_get`; reuse a ready version when its data and splits match. `versions_generate` applies baked transforms through the REST route. Use `trainings_describe_recipe` and `train_recipe` for online transforms. Read [version reuse and training recipes](./training-recipes.md) before starting runs.
 
 ## Available Model Architectures
 
@@ -131,7 +131,7 @@ models above.
 
 If you are comparing architectures rather than picking one, **include a NAS parent as one of the
 candidates** whenever the prerequisites are met — e.g. `rfdetr-medium` vs `yolo26m` vs
-`rfdetr-nas-parent`. Launch one `trainings_create` per candidate and keep each `trainingId`.
+`rfdetr-nas-parent`. Reuse the ready modern version, agree on parallel or sequential paid runs, launch one `trainings_create` per candidate, and keep each `trainingId`.
 
 Before comparing results, read [NAS results](./nas-results.md). It explains why a `recommended` child is not necessarily the highest-accuracy child and how to choose a fair comparison.
 
@@ -254,6 +254,7 @@ The MCP server exposes every evaluation panel. All require the `model-eval:read`
 | Action | Tool |
 |---|---|
 | Generate version | `versions_generate` |
+| Describe a model-specific training recipe | `trainings_describe_recipe(project_id, version_number, model_type)` |
 | Start training | `trainings_create` |
 | Find a training run | `trainings_list(project_id, version_number)` returns each run's `trainingId` and status |
 | Check a known training run | `trainings_get(project_id, version_number, training_id)`; use the paginated NAS path above for child model details |
@@ -272,6 +273,7 @@ The MCP server exposes every evaluation panel. All require the `model-eval:read`
 ## Related Pages
 
 - [`model-ids.md`](./model-ids.md) — exact training model IDs and COCO class coverage
+- `skill://roboflow/roboflow-training-and-evaluation/training-recipes.md` — ready-version reuse, model-specific recipes, and scheduling several paid runs
 - `skill://roboflow/roboflow-training-and-evaluation/model-diagnosis.md` — start here for "why is my model bad / how do I improve it": run Model Evaluation, read each panel, map symptoms to root causes, decide which data to add
 - `skill://roboflow/roboflow-training-and-evaluation/improvement-playbook.md` — diagnostic decision tree, confusion matrix and per-class metric guide, recommendation types, architecture switching, augmentation, overfitting, iterative checklist
 - `skill://roboflow/roboflow-training-and-evaluation/active-learning.md` — production feedback loop: Project Model Workflow block, Active Learning, review, and retraining
