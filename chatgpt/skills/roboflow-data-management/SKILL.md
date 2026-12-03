@@ -1,9 +1,21 @@
 ---
 name: roboflow-data-management
-description: Use when uploading images or videos, labeling, organizing datasets, creating Roboflow projects (detection/segmentation/keypoint/classification), tags, splits, versions, or RoboQL search.
+description: Upload images or videos; manually annotate, correct or review image labels and Auto Label results; organize Roboflow projects, batches, datasets, tags, splits and versions; search with RoboQL.
 ---
 
 # Data Management on Roboflow
+
+## Manual annotation in chat
+
+Use `annotation_editor_open` for “a few images to annotate,” labeling from scratch, missed boxes or reviewing Auto Label results. Read `skill://roboflow-apps/annotation-editor/SKILL.md` for supported project types and preparation. Auto Label is optional.
+
+Resolve attachments, selected project/Asset Library images, a batch or annotation job. If the source is unknown, ask whether they will supply files or mean existing Roboflow images. Reuse known project/classes; ask about labels or project type only to resolve a new destination. Do not request internal IDs or invent images.
+
+When asked to annotate, open once images/project are resolved. Offer manual versus automatic labeling only when intent is unclear. Upload or associate only intended images, wait for availability, and hide batch/job bookkeeping. Correct existing labels directly; Dataset acceptance, reassignment, splits and training remain separate. Format/count questions alone do not request an editor.
+
+Keep the exact multi-image set in one navigable editor. Reuse the upload's batch; do not reupload or recreate it for navigation. Never fan out single-image cards or substitute the whole project. Reload the app manual if earlier guidance said single-image-only. Use `image_ids` for an ordered set. Only where the current manual or live upload instructions advertise support, use `image_id: "batch:<batch_id>"` for a complete batch or `image_id: 'selection:["id-one","id-two"]'` when the host drops `image_ids`. Never expand a subset to a whole batch. Verify the returned count against the requested set before claiming success.
+
+If neither selection path is supported, explain the capability mismatch and offer an explicit fallback. Do not invent selector support, claim the product has no Next button or silently open separate cards. Website fallback: `/{workspace}/{project}/images/{imageId}` with resolved IDs/slugs and the current app origin. Verify the browser's account/workspace before treating it as available.
 
 Only upload images, videos or datasets the user has selected for this task, to the
 workspace and project they authorized. Confirm the source and destination
@@ -63,19 +75,19 @@ files to upload.
 
 ### MCP Image and Video Upload
 
-Use `image_upload_files` when the host supplies the user's selected files in the tool's `files` input. ChatGPT supplies attachment references, and Codex may accept absolute local paths and transfer them itself. If you would have to invent `download_url` or `file_id`, the host has no transfer bridge, so use the signed-URL flow below instead. Do not invent file references or pass file bytes through the model.
+Use `image_upload_files` when the host supplies selected files in `files`: ChatGPT attachment references or Codex absolute paths transferred by the host. Never invent `download_url`/`file_id` or pass bytes through the model; use the signed-URL fallback when no transfer bridge exists.
 
-The Roboflow server downloads the files, assembles a ZIP, and uploads it to storage. The client does not need to ZIP files or PUT to GCS. Accepts images plus annotation files, MP4/MOV for video-only projects, or one dataset ZIP on its own, up to 100 files / 1 GB total per call. For larger file counts, use one ZIP within the host and tool limits. This is a project media import, not general document storage.
+The server downloads, ZIPs and uploads the files; the client need not ZIP or PUT to GCS. Accepts images with annotations, MP4/MOV for video-only projects, or one dataset ZIP, up to 100 files / 1 GB per call. For more files, use one ZIP within host/tool limits. This imports project media, not general documents.
 
-Use `image_upload` when the host does not supply the files in the `files` input or cannot handle them, and the client can ZIP and HTTP PUT to the returned signed URL. An authentication, validation, or server error alone does not establish that the bridge is unavailable. If the sandbox cannot reach storage, do not repeatedly retry the PUT; use host-assisted transfer or the project's web uploader.
+Use `image_upload` when host transfer is unavailable or cannot handle the files and the client can ZIP and HTTP PUT to its signed URL. Auth, validation or server errors alone do not prove the bridge unavailable. If storage is unreachable, use host transfer or the project's web uploader instead of repeating PUTs.
 
-After either flow returns a `taskId` (and after the client PUT for the fallback), poll `image_upload_status` until it is `completed` or `failed`. Inspect `result.uploadErrors`, `annotationErrors` and `warnings`, even when the task completed. For every `result.videoIds` entry, also poll `video_upload_status` until `uploaded` or `failed`; `videosStaged` and ZIP completion do not prove video ingestion succeeded. Poll any returned video IDs even if another ZIP chunk failed. Use each final uploaded `videoId`, not the pre-deduplication ID. `result.videoIds` stops at 100 IDs, and `result.videosStaged` only counts videos from chunks that succeeded. If `result.videosStaged` exceeds the returned IDs or `result.failedChunks` is above 0, the task did not return every video ID: poll the IDs it did return and report the rest as unverified, with the counts. `images_search(project_id, media_types=["video"])` searches the whole project, not this import, so it can return older videos and miss pending or failed ones. Use a search result only as supporting evidence when it matches an uploaded file by name, never as proof that the import is complete.
+After either flow returns `taskId` (and the fallback's client PUT), poll `image_upload_status` to `completed` or `failed`. Inspect `result.uploadErrors`, `annotationErrors` and `warnings` even on completion. Poll every `result.videoIds` entry with `video_upload_status` to `uploaded` or `failed`, even if another ZIP chunk failed. ZIP completion/`videosStaged` prove staging only; use final uploaded `videoId` values because deduplication can change them. `videoIds` stops at 100; `videosStaged` counts only successful chunks. If staged videos exceed returned IDs or `result.failedChunks` > 0, poll known IDs and report the rest unverified, with counts. `images_search(project_id, media_types=["video"])` searches the whole project: it may return older videos and miss pending/failed ones. A filename match is supporting evidence, never proof of complete import.
 
 Both flows use the same image and annotation import behavior:
 
 - **Annotations are imported.** The zip can hold annotation files next to the images. They are parsed like in the web uploader: COCO JSON (`_annotations.coco.json`), YOLO TXT (with `data.yaml` or `classes.txt`), Pascal VOC XML, CreateML JSON, CSV, and more. Annotations are matched to images by file name. In classification projects, an image's parent folder name is its class.
 - **Folders set splits.** A `train/`, `valid/` or `test/` folder (also `training/`, `validation/`, `val/`, `testing/`) anywhere in an image or video's path sets its split. Other files use the `split` argument.
-- **Without upload screening, annotated images go straight into the Dataset.** There is no annotation job to accept, unless the workspace has annotation review turned on (then they wait in a review job). Images without annotations land in a batch (`batch_name`, default "Uploaded via API"); label them with `annotations_save` and `add_to_dataset=true`.
+- **Without upload screening, annotated images go straight into the Dataset.** There is no annotation job to accept, unless the workspace has annotation review turned on (then they wait in a review job). Images without annotations land in a batch (`batch_name`, default "Uploaded via API"). For manual labeling, resolve the imported image IDs and open `annotation_editor_open`; use `annotations_save` for programmatic labels. Do not add images to the Dataset merely to open or save in the editor.
 - **Duplicates still get their annotations.** An image already in the project is not stored again, but its annotation from the zip is saved. If it already has an annotation, that one is kept and the image is listed in `annotationErrors` as "Image was already annotated"; pass `annotation_overwrite=true` to replace it. Classification labels are always replaced.
 - **A failed chunk is safe to retry.** The zip is processed in chunks. If the status is `failed` with an `uploadErrors` entry like `chunk-0`, that chunk's images may be stored without their annotations. Upload the same zip again: stored images come back as duplicates and their missing annotations are saved. "Image was already annotated" for images that made it the first time is expected.
 
@@ -250,6 +262,8 @@ project.version(1).download("yolov8")
 Don't guess a project's type or license. Confirm both with the user before calling `projects_create`.
 
 ## MCP Tools Available
+
+For manual image labels or corrections, prefer `annotation_editor_open`; `annotations_save` is the programmatic write path.
 
 | Tool | Purpose |
 |------|---------|

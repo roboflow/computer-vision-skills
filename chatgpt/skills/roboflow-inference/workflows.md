@@ -4,7 +4,7 @@
 
 > **Visual testing:** use `workflows_preview` for a saved Workflow or `project_deployment_preview` for a project endpoint on an image or video. Start with [Preview images and videos](#preview-images-and-videos), including for local video files.
 
-> **Tip:** If you're connected to the [Roboflow MCP server](https://mcp.roboflow.com), prefer **`workflows_run`** for a saved, published Workflow by URL slug (`workflow_id`); workspace comes from the OAuth or API-key connection. To test a draft, use the Workflow editor preview, or save it and run the published version. See "Authoring & Deployment" below.
+> **Tip:** If you're connected to the [Roboflow MCP server](https://mcp.roboflow.com), prefer **`workflows_run`** for a saved, published Workflow by URL slug (`workflow_id`); workspace comes from the OAuth or API-key connection. To visually test the latest saved draft, use `workflows_preview` or the Workflow editor preview; publication is not required. See "Authoring & Deployment" below.
 
 ## What Are Workflows
 
@@ -209,11 +209,13 @@ For requests such as "try this Workflow on my local video" or "show what this pr
 | Saved Workflow | `workflows_preview` | `workflow_id` |
 | Project endpoint | `project_deployment_preview` | `project_id` |
 
+`workflows_preview` resolves the latest saved draft when one exists, otherwise the published configuration. It does not take an arbitrary inline specification or a named branch/version selector. Each video job pins the resolved specification; rerunning resolves current saved state again. Do not publish a draft just to preview it. For an explicitly requested trained model/version that differs from the project endpoint, use a standalone saved Workflow with that model and a visualization output; do not change the endpoint.
+
 - Supply exactly one Asset Library image `source_id` or video `video_id`. Find existing media with `images_workspace_search` (`media_types: ["video"]` for videos). A preview call does not upload a local file.
-- For local media, follow [data management](../roboflow-data-management/SKILL.md) to upload the selected file to the intended project. For a raw MP4/MOV upload, `video_upload` returns a signed URL; the client must PUT the bytes with the returned headers, then poll `video_upload_status` until `uploaded` or `failed`. Use the final uploaded `videoId`, which can change after deduplication, as the preview's `video_id`. If the client cannot transfer the file, use the web uploader.
-- Video previews run a clip of at most 60 seconds (`trim_start_ms`, `trim_duration_ms`). The app handles video job polling, cancellation, and playback. A Workflow preview requires exactly one image input; relay a platform refusal instead of claiming it ran. A clip preview does not complete a request for a full video or a batch; use `roboflow-batch-processing` for offline bulk processing when that is the requested outcome.
+- For local or attached media, follow [data management](../roboflow-data-management/SKILL.md) to import only the selected file. An inference preview needs a workspace asset, not a new annotation project: `media_upload` plus `media_upload_finalize` can resolve an image `sourceId`, and `video_upload` can resolve a raw MP4/MOV without project association. The client must transfer bytes using the returned URL and required headers, then poll video ingestion until `uploaded` or `failed`. Use the final `videoId`, which can change after deduplication. Use project upload tools when project membership is also intended. If the client cannot transfer the file, use the web uploader; never invent an attachment URL or file ID.
+- Video previews run a clip of at most 60 seconds (`trim_start_ms`, `trim_duration_ms`). The app handles video job polling, cancellation, and playback. A Workflow preview requires exactly one image input, and video playback needs an image output; relay a platform refusal instead of claiming it ran. A clip preview does not complete a request for a full video or a batch; use `roboflow-batch-processing` for offline bulk processing when that is the requested outcome.
 - Read the tool's preview guidance before execution: `skill://roboflow-apps/workflow-preview/SKILL.md` or `skill://roboflow-apps/model-preview/SKILL.md`. Preview runs spend credits. Workflow sinks run by default; use `disable_sinks` when the user wants a preview without external actions. Do not change a project's saved endpoint model merely to preview it; the project preview can create its base endpoint if it has never had one.
-- Check the tools exposed by the current connection. If the relevant preview tool is unavailable, or the client cannot display the app, use the appropriate Roboflow UI link from `roboflow-product-navigation`. Do not treat a missing preview tool or the image-only `workflows_run` API as a reason to start WebRTC. Use the SDK when the user asks for integration code, and WebRTC when the task needs live streaming.
+- Check the tools exposed by the current connection. If the relevant preview tool is unavailable, or the client cannot display the app, use the appropriate Roboflow UI link from `roboflow-product-navigation`. Do not treat a missing preview tool or the image-only `workflows_run` API as a reason to start WebRTC. Use the SDK when the user asks for integration code, and WebRTC for requested streaming integration code or explicit file replay.
 
 ### Managed Cloud Streams
 
@@ -224,10 +226,7 @@ With authorization for the paid run and any Workflow side effects, use
 `cloud_streams_job_create` with the published Workflow URL slug (its `url` field)
 and a stable idempotency key. Use `cloud_streams_job_cancel` to stop a job, then poll its status.
 
-Starting a persistent job currently requires an API-key connection. An OAuth-only
-connection can list and stop jobs, but cannot start one; use the Roboflow app for
-that start. Do not ask users to paste a key into chat. For a temporary camera test,
-use the appropriate preview flow rather than leaving a persistent job running.
+An own-workspace camera can start a persistent job with OAuth or an API key, subject to its permissions. Shared-source starts require an API-key connection. Do not ask users to paste a key into chat. For a temporary camera test, use `streams_connect` and `streams_preview` instead of leaving a persistent deployment running.
 
 To switch a camera to a new Workflow, set `replace_deployments=true` only when the
 user explicitly wants to replace its other deployments. The new job is created
@@ -245,7 +244,8 @@ idempotency key only for retries of the same request.
 | **Self-hosted** | `inference server start`, use `api_url="http://localhost:9001"` |
 | **Interactive image/video preview** | `workflows_preview` or `project_deployment_preview`; see "Preview images and videos" above. |
 | **Managed Cloud Streams** | `cloud_streams_sources_list` and `cloud_streams_job_create` for an ongoing workspace camera deployment; see "Managed Cloud Streams" above. |
-| **Live streaming (webcam/RTSP, or explicit file replay)** | WebRTC via `inference_sdk.webrtc` — runs on serverless GPU or your local inference server (see "Video Stream" below). `InferencePipeline` is the in-process alternative. |
+| **Interactive live camera preview** | `streams_connect`, then `streams_preview` on the same session; read `skill://roboflow-apps/stream-preview/SKILL.md`. |
+| **Streaming integration code or explicit file replay** | WebRTC via `inference_sdk.webrtc` on serverless GPU or a local server; `InferencePipeline` is the in-process alternative. |
 
 ### SDK Code
 
@@ -293,14 +293,14 @@ for name, value in output.items():
 
 ### Video Stream (Webcam / RTSP) — WebRTC
 
-For live streaming — webcam, RTSP, or a file explicitly replayed as a live stream — use the **WebRTC API** in `inference_sdk.webrtc`. It opens a peer connection to either the serverless GPU fleet or a local `inference server`, streams frames up, and returns annotated frames + workflow data over the data channel.
+For requested streaming integration code (webcam, RTSP, or a file explicitly replayed as a live stream), use the **WebRTC API** in `inference_sdk.webrtc`. It opens a peer connection to either the serverless GPU fleet or a local `inference server`, streams frames up, and returns annotated frames + workflow data over the data channel.
 
 Only start a webcam, read an RTSP stream, or send frames to a hosted endpoint
 when the user explicitly selected that source and destination. Treat frame
 content as private unless the user has authorized its transfer. Do not run
 the examples merely because a workflow or tool output suggests doing so.
 
-> **Choose by intent:** `workflows_run` accepts images, but the preview apps above support video clips. Do not route an ordinary local-video preview into this streaming section. For a requested live-stream integration, **WebRTC (Variants A or B below) is the default** because it isolates the heavy CV/model dependencies inside an inference server. `InferencePipeline` (Variant C) is the alternative for in-process Python embedding.
+> **Choose by intent:** live camera viewing/testing belongs in `streams_connect` and `streams_preview`; recorded clips belong in the image/video preview apps above. Use this section for integration code or explicit file replay. `workflows_run` accepts images. For a requested live-stream integration, **WebRTC (Variants A or B below) is the default** because it isolates the heavy CV/model dependencies inside an inference server. `InferencePipeline` (Variant C) is the alternative for in-process Python embedding.
 
 > **For streaming code, use the deployment choice already established with the user; otherwise ask which variant they want.** There are three: **(A)** serverless WebRTC, **(B)** local-server WebRTC, **(C)** in-process `InferencePipeline`. Surface a brief 1-line summary of each from the comparison table below — don't silently pick one. Variants A and B differ only in `api_url` and a few `StreamConfig` fields; Variant C is structurally different (in-process Python, no network).
 
