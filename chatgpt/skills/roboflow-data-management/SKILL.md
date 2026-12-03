@@ -5,6 +5,10 @@ description: Upload images or videos; manually annotate, correct or review image
 
 # Data Management on Roboflow
 
+## Auto Label batches
+
+For image batches, discover available models and current per-image credits with `autolabel_models_list`, preview a representative image with `autolabel_preview`, and start the chosen model with `autolabel_start` after approval for the paid job. Keypoint projects need a keypoint-compatible catalog entry or trained model and project skeletons. Action Recognition instead starts video segments with `model="video-segment"` and `model_type="foundational"`; the image catalog and preview do not apply. Supported catalog models can take labeled Dataset image IDs in `reference_examples`. A saved Workflow job uses `model_type="workflow"`, its URL slug, `workflow_output`, and `class_mapping`; inspect its published version and try a sample with `workflows_run`. Poll `autolabel_job_get` and report confirmed labeled, failed, and unresolved images, or each video's partial outcome. See [labeling guidance](labeling.md#auto-label-details) for arguments, limits, and outcome checks.
+
 ## Manual annotation in chat
 
 Use `annotation_editor_open` for “a few images to annotate,” labeling from scratch, missed boxes or reviewing Auto Label results. Read `skill://roboflow-apps/annotation-editor/SKILL.md` for supported project types and preparation. Auto Label is optional.

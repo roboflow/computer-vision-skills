@@ -50,14 +50,14 @@ Hold `Shift` + click or drag-select multiple annotations. Right-click for bulk a
 
 ## AI Labeling Features
 
-All AI labeling features consume credits. See `roboflow.com/credits` for rates.
+AI labeling jobs can consume credits. For Auto Label, use the workspace model catalog for current per-image charges; previews spend no credits. See `roboflow.com/credits` for other rates.
 
 | Feature | Trigger | What It Does | Best For |
 |---------|---------|--------------|----------|
 | **Label Assist** | Magic wand in annotator | Runs a trained model (yours or public) on each image as you navigate | Labeling after you have a trained model |
 | **Smart Polygon (SAM)** | `S` -> "Enhanced" | Segment Anything runs in-browser; hover for mask preview, click to apply | First dataset version, segmentation tasks |
 | **Box Prompting** | Box Prompting tool in toolbar | Draw 1+ example boxes, model finds similar objects in image | Many identical objects per image (screws, cells) |
-| **Auto Label** | Upload -> "Auto Label" | Foundation model (Grounding DINO / Grounded SAM / CLIP) labels entire batch | Common objects in bulk (vehicles, people, cans) |
+| **Auto Label** | Upload -> "Auto Label" or `autolabel_start` | A catalog model, trained model, or saved Workflow labels a batch; Action Recognition can label video segments | Bulk labeling for the project's annotation type |
 
 ### Label Assist Details
 
@@ -87,13 +87,17 @@ All AI labeling features consume credits. See `roboflow.com/credits` for rates.
 
 ### Auto Label Details
 
-1. Upload images -> select "Auto Label"
-2. Define classes + optional text descriptions
-3. "Generate Test Results" on 4-image subset (free, no credits)
-4. Adjust confidence per class
-5. "Auto Label with This Model" to run on full batch
+For an image batch, call `autolabel_models_list()` and choose an available entry whose `projectTypes` and `labelType` match the project. Follow the returned `guidance`, `isDefault`, `ontologyFormat`, `fixedConfidence`, `creditsPerImage`, and `providerCreditsPerImage` rather than a fixed model or price list. Provider credits, when present, are additional to the base credits, including when their value is zero. Preview a representative image with `autolabel_preview(project_id, model, image, ontology)` before starting a paid batch job. Preview creates no job and spends no credits, but is rate limited. Use the same ontology for `autolabel_start(project_id, batch_id, model, model_type="foundational")`. An ontology map runs from text prompt to project class, for example `{"a cat": "cat"}`; a list of class names is also accepted. Models with `ontologyFormat="classes"` use only the class names. Review predictions, missing classes, and block errors before choosing a model; ask before starting a paid job.
 
-Models used: Grounding DINO (detection), Grounded SAM (segmentation), CLIP (classification), or your own Roboflow-trained model.
+For keypoint projects, choose a catalog entry whose `projectTypes` includes `keypoint-detection` (such as `gemini-4-argon-keypoints`, when available), or use a trained keypoint model with `model_type="roboflow"`. The target classes need project skeletons. Preview retains each predicted keypoint's name, coordinates, and confidence. `keypoint_confidence_threshold` applies to trained keypoint models, not catalog keypoint models.
+
+For Action Recognition, use a batch of uploaded videos and call `autolabel_start(project_id, batch_id, model="video-segment", model_type="foundational", ontology={"a person jumps": "jump"})`. Skip the image catalog and preview. The ontology's values must be existing project classes; `model_options={"sampleFps": 4}` can set the sampling rate (0.5 to 12, default 8). A job labels every video in the batch, at most 50 videos of at most 30 minutes each. It replaces existing segments, while videos with frame annotations keep those annotations and receive no segments. Only `ontology`, `model_options`, `reviewer_email`, and `business_context` apply to video jobs.
+
+For Label by Example, first check `takesReferenceExamples` in the catalog. Only supported models accept `reference_examples` on `autolabel_preview` and `autolabel_start`: supply up to 10 image IDs from the same project's Dataset, each already labeled with boxes for the target classes. Find candidates with `images_search(in_dataset=true, class_name=...)`. With examples, use one prompt per class. Preview with the same examples before starting. A batch or review image does not qualify; the API can return `REFERENCE_EXAMPLE_NOT_FOUND` or `INVALID_REFERENCE_EXAMPLES`.
+
+For a saved Workflow on an image batch, use `workflows_list` to get its URL slug and `workflows_get` to inspect its outputs. Call `autolabel_start` with that slug as `model`, `model_type="workflow"`, required `workflow_output` (the predictions output), and required `class_mapping={"workflow class": "project class"}`. Unmapped Workflow classes are dropped. Optional `workflow_inputs` supplies non-image inputs; `workflow_image_input` names the image input if it is not `image`. Do not put that image input in `workflow_inputs`: Auto Label supplies each batch image. Set `confidence_thresholds` for every mapped project class, or use `default_confidence` (0.5 when omitted). The job runs the published Workflow version. `autolabel_preview` accepts catalog models only; use `workflows_run` on a sample image to inspect Workflow predictions. A folder-scoped OAuth connection cannot start Workflow or trained-model jobs; use a workspace API key connection when the API returns `FOLDER_SCOPED_TOKEN_REFERENCE`. Workflow Custom Python blocks can write to external services, so inspect the Workflow before starting it.
+
+Poll `autolabel_job_get(autolabel_job_id)` using the returned `jobId`. For image jobs, report `images.labeled`, `images.failed`, and `images.unresolved` when present. Unresolved work is not a confirmed failure; missing counters remain unknown. `failedImageIds` is capped, and `failedImageIdsComplete` says whether it names every counted failure. Neither terminal status nor `numImagesSentBack` proves that every requested image was labeled. For video jobs, inspect each video's status, `windowsFailed`, `unanalysedIntervals`, `truncated`, and `preserved`; a job can finish while some videos fail or remain partly labeled.
 
 ## Annotation Workflow
 
