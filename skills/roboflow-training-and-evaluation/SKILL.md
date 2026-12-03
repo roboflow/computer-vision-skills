@@ -213,6 +213,10 @@ Metrics vary by project type:
 | Semantic Segmentation | mIoU |
 | Multimodal | Perplexity |
 
+### Recorded training curves
+
+For validation trends, use `trainings_get(..., include_epochs=true)` with the `trainingId` from `trainings_list`. Read [Training curves](./training-curves.md) for units, missing metrics, NAS, and multi-stage runs.
+
 ## Model Evaluation (Paid Plans)
 
 Auto-runs after training. Access: Models > click model version > View Evaluation.
@@ -256,7 +260,7 @@ The MCP server exposes every evaluation panel. All require the `model-eval:read`
 | Generate version | `versions_generate` |
 | Start training | `trainings_create` |
 | Find a training run | `trainings_list(project_id, version_number)` returns each run's `trainingId` and status |
-| Check a known training run | `trainings_get(project_id, version_number, training_id)`; use the paginated NAS path above for child model details |
+| Check a known training run or its curves | `trainings_get(project_id, version_number, training_id, include_epochs=true)` for recorded curves; omit `include_epochs` for status and summary. Use the paginated NAS path above for child model details |
 | Get model info | `models_get` |
 | List models | `models_list` |
 | Find evaluations | `model_evals_list` |
@@ -272,6 +276,7 @@ The MCP server exposes every evaluation panel. All require the `model-eval:read`
 ## Related Pages
 
 - [`model-ids.md`](./model-ids.md) — exact training model IDs and COCO class coverage
+- `skill://roboflow/roboflow-training-and-evaluation/training-curves.md` — recorded validation metrics and losses by epoch
 - `skill://roboflow/roboflow-training-and-evaluation/model-diagnosis.md` — start here for "why is my model bad / how do I improve it": run Model Evaluation, read each panel, map symptoms to root causes, decide which data to add
 - `skill://roboflow/roboflow-training-and-evaluation/improvement-playbook.md` — diagnostic decision tree, confusion matrix and per-class metric guide, recommendation types, architecture switching, augmentation, overfitting, iterative checklist
 - `skill://roboflow/roboflow-training-and-evaluation/active-learning.md` — production feedback loop: Project Model Workflow block, Active Learning, review, and retraining
