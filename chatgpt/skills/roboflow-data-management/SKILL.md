@@ -221,7 +221,9 @@ For batch Auto Label, see `skill://roboflow/roboflow-data-management/labeling.md
 An uploaded OWLv2 model needs `autolabel_start` with `model_type='roboflow'`,
 its uploaded ID as `model`, and `ontology` mapping text prompts to output
 classes. `autolabel_models_list` quotes catalog models with separate
-`creditsPerImage` and additional `providerCreditsPerImage` values.
+`creditsPerImage` and additional `providerCreditsPerImage` values for estimated
+Roboflow credits; direct provider billing is excluded, including when the
+provider-credit value is zero.
 
 | Tool | Purpose |
 |------|---------|

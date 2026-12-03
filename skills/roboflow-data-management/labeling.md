@@ -95,7 +95,7 @@ For classification, GPT-6 Luna offers `gpt-6-luna-classification` for one class 
 
 Preview a representative image with `autolabel_preview(project_id, model, image, ontology)` and inspect missing classes, detection counts, and block errors. The preview creates no job and spends no credits, but is rate limited. Map prompts to output classes in `ontology`, for example `{"a city bus": "bus"}`; a class-name list also works. For entries with `ontologyFormat="classes"`, only class names are used. Start the chosen model with `autolabel_start(project_id, batch_id, model, model_type="foundational", ontology=..., size_filter=...)` using the same ontology. `size_filter` optionally sets inclusive pixel bounds such as `{"minWidth": 20, "maxHeight": 400}` on each label's box; classification ignores it. Review the batch cost and ask before starting the paid job.
 
-Quote `creditsPerImage` as the workspace Auto Label charge and `providerCreditsPerImage`, when present, as an additional provider charge. A zero provider value means no additional provider charge, not a free Auto Label job. Check `introductoryPrice` when present before estimating the current charge. Use the returned values rather than a fixed price. A trained Roboflow model uses `model_type="roboflow"` and its model ID, not a catalog foundation ID.
+Quote `creditsPerImage` as the workspace Auto Label charge and `providerCreditsPerImage`, when present, as estimated additional Roboflow credits for provider usage. Their sum estimates Roboflow credits, not total cost. When the workspace uses its own provider account, that provider can bill it directly even when `providerCreditsPerImage` is zero; direct provider charges are excluded from these fields. Check `introductoryPrice` when present and use returned values rather than a fixed price. A trained Roboflow model uses `model_type="roboflow"` and its model ID, not a catalog foundation ID.
 
 For keypoint projects, choose a catalog entry whose `projectTypes` includes `keypoint-detection` (such as `gemini-4-argon-keypoints`, when available), or use a trained keypoint model with `model_type="roboflow"`. The target classes need project skeletons. Preview retains each predicted keypoint's name, coordinates, and confidence. `keypoint_confidence_threshold` applies to trained keypoint models, not catalog keypoint models.
 
@@ -118,11 +118,9 @@ bounding boxes, not segmentation masks. The server detects the uploaded model
 type; do not set a `textPrompted` flag in `model_options`.
 
 For catalog foundation models, call `autolabel_models_list` before choosing a
-model. Each entry's `creditsPerImage` is the workspace's Auto Label charge per
-image; `providerCreditsPerImage` is the estimated additional provider-token
-charge per image. Read both fields when quoting a rate. A zero provider value
-means there is no additional provider charge for that entry, not that the Auto
-Label charge is zero. This list describes catalog models, not uploaded models.
+model and read both pricing fields as described above. They estimate Roboflow
+credits and exclude any direct provider billing. This list describes catalog
+models, not uploaded models.
 
 ### Video Auto Label
 
