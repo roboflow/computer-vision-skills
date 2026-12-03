@@ -17,6 +17,35 @@ Composable, multi-step computer vision pipelines built in a visual editor. Chain
 - Integrate external services (notifications, storage)
 - Single deploy for the entire pipeline
 
+### Compare many models or saved Workflows in an Eval
+
+For an existing ready Eval and a large set of candidates, use
+`workflow_evals_model_comparison_estimate` before running inference. Its `candidates`
+argument selects one project (`{"kind":"project","project":"<slug or id>"}`), exact
+inference model IDs (`{"kind":"modelIds","modelIds":["<project>/3"]}`), or saved
+Workflow IDs (`{"kind":"workflows","workflowIds":["<workflow id>"]}`). Project
+selection can set `includeNas`; the two explicit lists accept at most 400 distinct IDs.
+The comparison prepares the model Workflows or saved Workflow bindings and scores the
+eligible candidates in one background Eval Run. Use saved Workflow IDs, not URL slugs.
+
+Review the estimate's candidate and skipped counts, evaluated Case count,
+`inferenceCount`, and `cost` with the user. `cost.totalCredits: null` or
+`cost.inferenceEstimateComplete: false` means inference cost is not fully priced; reuse
+may lower it. Get explicit cost approval before
+`workflow_evals_model_comparison_start`. Pass the same `eval_id`, `candidates`, and
+optional `case_selection`, `execution_reuse`, and `inference_server` values used for
+the estimate, plus one UUIDv4 `idempotency_key`. Keep that key when retrying an
+uncertain start; do not submit a second comparison with a new key.
+
+Poll `workflow_evals_model_comparison_get(eval_id, comparison_id)` through its
+terminal state. Show `skippedCandidateCount` and `skippedCandidates` with their
+reasons; a skipped model or Workflow was not scored. `leaders` are provisional
+while `isFinal` is false or results are unavailable. After completion, page through
+`workflow_evals_model_comparison_rank(eval_id, comparison_id, check_id?, order_by?,
+offset?, limit?)` for the full ranking (at most 50 per page), choosing the scored
+check that matches the user's goal or ordering by latency. Report a final winner
+only from final, available results.
+
 ## Key Concepts
 
 | Concept | Description |

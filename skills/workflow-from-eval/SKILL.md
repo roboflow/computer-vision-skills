@@ -16,6 +16,12 @@ Also use it to improve an existing Workflow by comparing approaches against exam
 success criteria. Use agent_chat for straightforward builds and edits with a clear approach;
 use Workflow Evals tools directly to measure one existing Workflow once.
 
+If the Eval and candidates already exist, use the model comparison flow in
+[`search.md`](search.md#bulk-comparisons-of-existing-candidates) to compare a
+project's trained models, exact model IDs, or saved Workflows without building a
+separate Workflow for every model. Estimate its cost and get approval before the
+background start.
+
 For example, "Here is a factory video; detect assembly mistakes for me" fits this skill.
 "Add OCR after this crop" is a direct edit. For video, explain the per-frame scoring boundary
 in the Goal Card; this skill does not validate stateful video execution or temporal events.
