@@ -5,6 +5,10 @@ description: Upload images or videos; manually annotate, correct or review image
 
 # Data Management on Roboflow
 
+## Video Auto Label
+
+For an Action Recognition batch, choose the actions to label and their descriptions before starting `autolabel_start` with `model="video-segment"`, `model_type="foundational"`, and an ontology mapping each action description to an existing project class. Set `model_options={"sampleFps": n}` when a different sampling rate is needed; the rate applies to the whole job. The Roboflow website can preview segments for a selected video interval, but MCP `autolabel_preview(project_id, model, image, ontology)` accepts one image only and cannot preview video. See [video Auto Label guidance](labeling.md#video-auto-label) for action selection, website preview costs, and sampling.
+
 ## Manual annotation in chat
 
 Use `annotation_editor_open` for “a few images to annotate,” labeling from scratch, missed boxes or reviewing Auto Label results. Read `skill://roboflow-apps/annotation-editor/SKILL.md` for supported project types and preparation. Auto Label is optional.
