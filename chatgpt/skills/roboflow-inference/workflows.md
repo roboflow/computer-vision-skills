@@ -47,6 +47,8 @@ Read the `roboflow://workflows/blocks` MCP resource for the live catalog. Below 
 | OCR | `roboflow_core/ocr_model@v1` | Extract text from images. Inputs: `images`                                                                                                                      |
 | YOLO World | `roboflow_core/yolo_world_model@v1` | Open-vocab detection. Inputs: `images`, `class_list`                                                                                                            |
 
+**SAM 3 prompt limit:** Each `roboflow_core/sam3@v3` step accepts at most 16 `class_names` prompts. Count prompts per step before using a Workflow in an Auto Label pipeline; pipeline creation rejects a longer step before any job runs. Label fewer classes at a time or choose another model. This is separate from hosted `autolabel_start` with `model_type='foundational'`: the `sam3-rle` and `sam3-polygon` catalog entries allow up to 50 classes. Check their current `maxClasses` with `autolabel_models_list`; that catalog limit does not raise the Workflow step limit.
+
 ### Visualization
 
 | Block | Workflow `type` | What it does |
