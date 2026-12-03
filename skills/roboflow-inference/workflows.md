@@ -150,8 +150,13 @@ Pass that exact receipt as `branch_save` to `workflows_update` or
 `workflow_versions_save`. On a head conflict, read the draft again and reconcile
 the change before retrying; do not silently overwrite another edit. Preview a named branch with
 `workflow_branch_merge_preview` before `workflow_branch_merge`. Pass both heads
-from that preview. Merging changes Main but does not publish; overwriting Main on
-conflict requires the user's explicit intent. A receipt for Main already saves Main.
+from that preview. If the preview reports `status="nothing_to_merge"`, stop the
+normal merge even if `changes.merge` lists canvas layout changes: a normal merge
+would return `NOTHING_TO_MERGE`, and layout-only edits stay on the branch rather
+than changing Main. If the user explicitly wants Main replaced with the branch's
+complete document, including its layout, use `overwrite_main=true` with the
+previewed heads; this can also discard Main's other changes. Merging changes Main
+but does not publish. A receipt for Main already saves Main.
 
 ### Publishing with checks or manual approval
 
