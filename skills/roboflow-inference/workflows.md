@@ -188,6 +188,27 @@ Whichever mode authored it, these calls run the latest **published** version. Th
 
 **`workspace_name` (SDK only)** is your workspace URL slug — the path segment immediately after `app.roboflow.com/` when you're signed into the dashboard. If you only have an API key and need the slug programmatically, see [Finding your workspace slug](#finding-your-workspace-slug) below.
 
+### Test an Eval on existing outputs
+
+Use `workflow_evals_test(spec, cases, binding_set?)` to score a draft or saved Eval Spec
+on 1–25 examples before saving it or starting a paid Eval Run. Each Case has
+`groundTruth` from the user or an approved Eval Case and `output` already obtained
+from `workflows_run`, `workflow_specs_run`, or `models_infer`. Pass the full Workflow
+response, its `outputs` list, or the model result unchanged. Never turn a model's
+prediction into ground truth. An empty detection list is a deliberate negative
+example; a missing ground-truth field skips the example. Include `latencyMs` only
+when measured.
+
+If the Spec declares outputs, pass a `binding_set` that maps those output IDs to
+paths in the supplied result; a saved Eval's BindingSet works unchanged. For example,
+`{"outputs":{"detections":{"value":{"kind":"path","path":"$[0].predictions"}}}}`
+binds a detection output to its predictions list. Scoring saves nothing and runs
+no inference. Obtaining a new output can use credits. Inspect outcomes per example
+and check; `unevaluable` is a binding or input problem, not a low score. Use the
+reported path, `availableFields`, and `suggestedPath` to repair it with
+`workflow_evals_bindings_suggest` and `workflow_evals_bindings_validate`, then test
+again before a paid Run. This quick check does not replace a Run over the full suite.
+
 ### Finding your workspace slug
 
 If you only have an API key — no dashboard access in front of you — hit the root REST endpoint to resolve the workspace it belongs to:

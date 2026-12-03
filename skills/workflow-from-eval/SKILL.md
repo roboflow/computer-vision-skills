@@ -186,11 +186,26 @@ Follow `ground-truth.md`.
 5. Coverage: if any answer value has fewer than 5 examples, sample the same source more
    densely around those moments first, then ask for new media. Ranking on a rare value
    carries that caveat until the suite grows.
-6. Build the Spec from the Goal Card (`intake.md` maps answer types to evaluators),
-   outcome checks only, the Dataset, the Eval, and the bindings
-   (`workflow_evals_bindings_suggest`, then `workflow_evals_bindings_validate`). Check the
-   Eval is `ready` with `workflow_evals_get`. Latency is measured in Phase 5 (a latency check
+6. Draft the Spec from the Goal Card (`intake.md` maps answer types to evaluators),
+   outcome checks only, and the bindings (`workflow_evals_bindings_suggest`, then
+   `workflow_evals_bindings_validate`). Test the draft on approved examples as below.
+   Then save the Spec, create the Eval with its Dataset and bindings, and check it is
+   `ready` with `workflow_evals_get`. Latency is measured in Phase 5 (a latency check
    disables execution reuse, so it stays out of the search Spec).
+
+Before saving the Spec or starting a paid Run, use `workflow_evals_test(spec, cases,
+binding_set?)` on one or a few approved examples to check the draft rules and bindings.
+Pass each Case as `{groundTruth, output}`: use the user's approved answer or an approved
+Eval Case for `groundTruth`, and an already obtained `workflows_run`, `workflow_specs_run`,
+or `models_infer` result for `output`. Preserve that output unchanged. A saved Eval's
+BindingSet can be reused; supply `binding_set` when the Spec declares outputs. An empty
+ground-truth detection list means nothing is present; a missing field skips the example.
+Only include `latencyMs` when measured. Scoring runs nothing and saves nothing, although
+obtaining a new output uses inference credits. An `unevaluable` result is a setup problem,
+not a low score: inspect its binding path, `availableFields`, and `suggestedPath`, then fix
+the mapping with `workflow_evals_bindings_suggest` and
+`workflow_evals_bindings_validate` and test again before the Run. The inline test covers
+only those examples; the full-suite verdict still comes from the Run.
 
 ### Phase 4: portfolio, smoke, joint scoring, tune and prune
 
