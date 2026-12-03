@@ -353,7 +353,9 @@ Reuse an `idempotency_key` only for the same create request, and poll
 `video_pull_get(source_id)` for the connection test. Keep camera URLs and
 credentials out of chat when possible.
 
-With authorization for the paid run and any Workflow side effects, use
+For a time-windowed deployment, follow the scheduled-processing procedure below
+before creating any job, including a replacement. With authorization for the
+paid run and any Workflow side effects, use
 `cloud_streams_job_create(source_id, idempotency_key, workflow_url=...)` with the
 published Workflow URL slug (its `url` field), or pass an inline
 `workflow_specification`. For a trained workspace model, pass `model_id` instead
@@ -385,19 +387,36 @@ the job automatically.
 
 An own-workspace cloud camera can start a persistent job with OAuth or an API key, subject to its permissions. Shared-source starts require an API-key connection. Do not ask users to paste a key into chat. For a temporary cloud camera test, use `streams_connect` and `streams_preview` instead of leaving a persistent deployment running.
 
-For scheduled processing, create the own-camera job using the selected Workflow
-or model input above, a stable `idempotency_key`, and `recovery_policy='always'`. Then use
-`cloud_streams_job_schedule_set(job_id, schedule)` on the created job. A schedule
-has an IANA `timezone` and 1–14 weekly `windows`, each with `days` (Sunday = 0
+For scheduled processing, prepare the requested schedule and confirm that
+`cloud_streams_job_schedule_set` is available before creating a job. Prefer
+setting the schedule on an existing authorized own-camera job. The tool requires
+an active, enabled persistent job, not a one-run test or a stopped job; creation
+does not accept a schedule or a paused-start parameter. Before creating a new
+job, explain that it can immediately process frames, incur charges, and execute
+Workflow sinks outside the requested windows until the schedule takes effect.
+Obtain authorization for that initial unscheduled interval; without it, do not
+create the job.
+
+With that authorization, create the own-camera job using the selected Workflow
+or model input above, a stable `idempotency_key`, and `recovery_policy='always'`,
+then immediately call `cloud_streams_job_schedule_set(job_id, schedule)`. For
+either an existing or new job, use `cloud_streams_job_get(job_id)` to verify the
+attached schedule and current state. If attaching the schedule fails or cannot
+be confirmed on a newly created job, call `cloud_streams_job_cancel(job_id)` and
+poll `cloud_streams_job_get(job_id)` until it has stopped. If stopping cannot be
+verified, report the incomplete cleanup; do not claim the job is stopped or the
+scheduled deployment succeeded.
+
+A schedule has an IANA `timezone` and 1–14 weekly `windows`, each with `days` (Sunday = 0
 through Saturday = 6), `start`, and `end` in 24-hour `HH:mm` format. For example,
 `{"timezone":"America/Chicago","windows":[{"days":[1,2,3,4,5],"start":"08:00","end":"18:00"}]}`
 processes on weekdays. An end at or before its start falls on the next day;
 `00:00` to `00:00` covers the whole day. Pass `schedule=null` to the same tool
-to clear it. Use `cloud_streams_job_get(job_id)` to inspect the job: outside its
+to clear it only when continuous processing is authorized. Use
+`cloud_streams_job_get(job_id)` to inspect the job: outside its
 windows it is `waiting` with `waitingReason='schedule'`, without a processor or
 processing charges. It resumes at the next window, and a Restart keeps its
-schedule. A schedule applies only to an enabled persistent job, not a one-run
-test or a stopped job.
+schedule.
 
 
 To save a camera's own footage to the workspace Asset Library, use the source recording tools when they are available. This captures the camera's raw stream; it does not run a Workflow or create a Cloud Stream job. Find an own-workspace camera with `cloud_streams_sources_list`, then call `cloud_stream_recordings_list(source_id)` to check `available`, `unavailableReason`, and recordings already in progress. Connector cameras with a serving connector, URL cameras whose connection test passed, and RTMP/DJI sources in a recording-enabled cell are eligible. Uploaded files, temporary browser cameras, and another workspace's shared camera cannot be recorded. A streaming camera is unavailable when its current cell has no recorder. API keys need workspace-wide access; start and cancel require `video-inference-job:create` plus `image:create`, while list and get require `video-inference-job:read`.
