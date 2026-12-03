@@ -78,6 +78,14 @@ has requested that action and the source and destination have been checked.
 | **`workflows_run`** | Run the published Workflow by `workflow_id` (URL slug); workspace comes from the connection. Optional `parameters`. |
 | `workflow_specs_validate` | Validate an inline workflow spec without running it — use before any inline run. |
 
+### Custom RF-DETR training recipes
+
+Before customizing a training recipe, call `trainings_describe_recipe(project_id, version_number, model_type)` for the selected dataset version. Edit its `template` and pass the full recipe to `trainings_create(project_id, version_number, model_type, train_recipe=...)`. A missing `advice.default` in the schema does not by itself mean that a value is derived from the dataset.
+
+For RF-DETR detection and instance segmentation, `train_recipe.hyperparameters.num_queries` sets the maximum detections per image. An explicit value must be 1–600 and no greater than the encoder token count at the effective input resolution. The model rounds the resolution to its input grid first; the token count is `(rounded resolution / model patch size)²`. The schema gives the static range and rounding rule, while the training request checks the resolution-dependent cap.
+
+If `num_queries` is omitted, the effective value is the smaller of the model's default and that token count. Detection defaults are 300 for Atto and Nano through 2XL, and 200 for Femto and Pico. RF-DETR Seg defaults are 100 for Nano and Small, 200 for Medium and Large, and 300 for XL and 2XL. Leave the setting unset unless the task calls for a different count. Keypoint and semantic segmentation models do not expose it.
+
 ## Local tooling: when MCP isn't enough
 
 For most operations, prefer the Roboflow MCP tools above — they handle auth and need nothing installed locally. Reach for local Python packages only for the gaps: **integration scripts** (`inference-sdk`), **Batch Processing / Data Staging** (`inference-cli`), the **self-hosted server** (`inference-cli`), and asset scripts that need typed Python objects.
