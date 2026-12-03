@@ -223,8 +223,26 @@ When a user wants an ongoing deployment on their own workspace camera, check tha
 the Cloud Stream tools are available. Use `cloud_streams_sources_list` to find the
 camera and `cloud_streams_jobs_list` or `cloud_streams_job_get` to inspect jobs.
 With authorization for the paid run and any Workflow side effects, use
-`cloud_streams_job_create` with the published Workflow URL slug (its `url` field)
-and a stable idempotency key. Use `cloud_streams_job_cancel` to stop a job, then poll its status.
+`cloud_streams_job_create(source_id, idempotency_key, workflow_url=...)` with the
+published Workflow URL slug (its `url` field), or pass an inline
+`workflow_specification`. For a trained workspace model, pass `model_id` instead
+(`project_url/version` or `workspace_url/model_url`). Supply exactly one of
+`workflow_url`, `workflow_specification`, and `model_id`. Use a stable idempotency
+key for the same request. Use `cloud_streams_job_cancel` to stop a job, then poll
+its status.
+
+With `model_id`, the platform checks access to the model's project and generates
+a Workflow for this job; it does not save an editable Workflow. By default it
+draws task-appropriate predictions when a visualization is available. Pass
+`include_default_visualizations=false` with `model_id` for JSON results only:
+the job has no drawn video output (`imageOutput` is null). Some model task types
+have no default visualization; check any response `warnings` before promising
+annotated video. Do not pass `image_output` with `model_id`, since the generated
+Workflow chooses the output. A folder-scoped API key can use only models whose
+projects are in its granted folders. If the user needs to edit or reuse the
+pipeline, save an editable Workflow and deploy it by `workflow_url`. For an
+existing model stream, the stream page's **Save as Workflow** creates a copy
+without changing the running job.
 
 An own-workspace camera can start a persistent job with OAuth or an API key, subject to its permissions. Shared-source starts require an API-key connection. Do not ask users to paste a key into chat. For a temporary camera test, use `streams_connect` and `streams_preview` instead of leaving a persistent deployment running.
 
