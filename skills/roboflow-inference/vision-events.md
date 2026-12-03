@@ -4,6 +4,33 @@ Events are production inference records grouped into use cases. Discover a use
 case with `vision_events_use_cases_list`, then query with `vision_events_query`.
 These tools read and manage existing events; devices and Workflows produce them.
 
+## Use case folders and access
+
+Use `vision_events_use_cases_list` to find a use case and its `folderIds` before
+changing its placement. An empty list means the workspace root. A folder-scoped
+API key sees use cases only in its permitted folders, not the root. A member with
+limited folder access sees root use cases and use cases in folders they can open.
+The list omits use cases outside the caller's access; a direct request for one
+returns 404. Do not treat that 404 as proof that the use case does not exist.
+
+Create a use case with `vision_events_use_case_create(name, folder_ids)` when its
+folders are known. To change an existing use case, call
+`vision_events_use_case_folders_set(use_case_id, folder_ids)` with the **complete**
+desired folder list: omitted existing IDs are removed, and `[]` moves it to the
+workspace root. Check the current list and confirm the intended placement before
+replacing it. Folder changes require write access to every folder added or
+removed; a folder-scoped key cannot change folders. A 403 may mean insufficient
+folder access, and a 409 can mean another folder change won the race. Refresh
+the use case before retrying a conflict.
+
+Event frames follow their use case into its folders, including after a folder
+change. Vision Events checks a frame's exact folders. The Asset Library checks
+the frame's root folder, so someone who can open that root may find the frame
+there even without access to the use case's subfolder. Older frames outside the
+event lookback window may remain at their previous placement after a move.
+Videos have no folder placement: a use case with video-bearing events cannot be
+moved into folders, and an event in a foldered use case cannot attach a video.
+
 ## Retrieve event images
 
 `vision_events_query` returns image IDs in `events[].images[]`. Use `sourceId`
