@@ -224,7 +224,7 @@ Auto-runs after training. Access: Models > click model version > View Evaluation
 | **Confusion Matrix** | Ground truth vs predictions grid; click cells to see specific images; adjustable confidence threshold |
 | **Vector Explorer** | Interactive embedding clusters showing where model succeeds/fails |
 
-Deep link: `https://app.roboflow.com/{workspace}/{project}/evaluation/{versionId}`.
+Deep link: the `app_url` from `model_evals_get`.
 
 **When a user asks why a model is bad or how to improve it, start with `skill://roboflow/roboflow-training-and-evaluation/model-diagnosis.md`.** It maps every evaluation panel to a root cause (taxonomy, mislabeled data, inconsistent label standards, coverage gaps, too little data, bad data) and says which data to add next. The improvement playbook holds the compact decision tree and the training-side fixes (architecture, size, augmentation, overfitting).
 

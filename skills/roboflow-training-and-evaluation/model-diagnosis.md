@@ -55,7 +55,7 @@ This page is the entry point when a user asks "why is my model bad" or "how do I
 
 Model Evaluation runs automatically for paid workspaces after every training (and for uploaded weights). It scores the model on the **test and valid** splits. It can take minutes for hundreds of images and hours for thousands.
 
-**Web UI:** Project > Models > click the model version > **View Evaluation**. Deep link: `https://app.roboflow.com/{workspace}/{project}/evaluation/{versionId}`.
+**Web UI:** Project > Models > click the model version > **View Evaluation**. Deep link: the `app_url` that `model_evals_get` returns.
 
 **MCP recipe.** Run these in order; each reads one panel of the evaluation page.
 
