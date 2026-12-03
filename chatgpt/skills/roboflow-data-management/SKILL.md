@@ -148,7 +148,11 @@ The MCP `images_search` tool does not parse RoboQL. Its query is semantic text t
 
 ## Splits (Train / Valid / Test)
 
-Images are assigned to train, valid, or test splits. Splits are rebalanced during version generation (Step 2 in version creation). Augmentations only apply to train split.
+Project Dataset images and videos have train, valid, or test splits. Version generation also rebalances splits in step 2; augmentation applies only to train.
+
+To change existing Dataset splits, confirm weights and class selection, then call `datasets_rebalance_splits(project_id, train, valid, test, mode="rebalance", classes=["jump"])`. Weights are relative whole numbers and need not total 100. Omit `classes` for all Sources. `rebalance` moves the fewest eligible Sources; `shuffle` reassigns them. Poll the returned `taskId` with `async_tasks_get(task_id=taskId)` every 5 seconds until `status` is `completed` or `failed`.
+
+For Action Recognition and classification videos, class matching reads stored segment labels. With `classes=["jump"]`, jump-only videos may move; videos also labeled with unselected classes stay fixed; videos without jump, including unlabeled videos, are ignored.
 
 ## Dataset Versions
 
@@ -273,6 +277,7 @@ For manual image labels or corrections, prefer `annotation_editor_open`; `annota
 | `images_workspace_search` | RoboQL search across the workspace, e.g. `project:my-project split:valid` |
 | `image_upload_files` / `image_upload` / `image_upload_status` | Prefer host-assisted image uploads; use client ZIP + signed PUT when needed; poll the import task |
 | `images_screening_status` | Read the outcome of an image held for upload screening |
+| `datasets_rebalance_splits` / `async_tasks_get` | Rebalance existing Dataset splits, including class-filtered videos; poll the returned task to completion |
 | `versions_generate` | Generate a dataset version with preprocessing/augmentation |
 | `versions_get` | Inspect a version |
 | `versions_export` | Export a version in a given format |
