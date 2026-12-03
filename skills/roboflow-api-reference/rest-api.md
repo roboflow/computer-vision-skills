@@ -1,10 +1,10 @@
 # Roboflow Platform REST API Reference
 
-> **Tip:** If you're connected to the [Roboflow MCP server](https://mcp.roboflow.com), prefer its tools (`projects_*`, `versions_*`, `images_*`, `annotations_save`, `trainings_create`, …) over raw REST calls — they handle auth and typed responses for you. The REST patterns below stay relevant if you're not using MCP.
+> **Tip:** If you're connected to the [Roboflow MCP server](https://mcp.roboflow.com), prefer its tools (`projects_*`, `versions_*`, `images_*`, `annotations_save`, `trainings_create`, …) where available — they handle auth and typed responses for you. The Organization API below requires its own bearer key; ordinary workspace MCP credentials do not authenticate it.
 
 Base URL: `https://api.roboflow.com`
 
-All endpoints require `?api_key=YOUR_KEY` as a query parameter.
+The workspace endpoints below use `?api_key=YOUR_KEY` as a query parameter. The Organization API uses a separate bearer credential in the `Authorization` header.
 
 API keys can be managed programmatically for supported workspaces via the API Key Management endpoints; see [api-key-management.md](api-key-management.md). Users can also find theirs at **Workspace Settings > API Keys** in the Roboflow dashboard (`app.roboflow.com/{workspace}/settings/api`).
 
@@ -137,6 +137,23 @@ The version response includes model performance metrics (`map`, `precision`, `re
 | GET | `/{workspace}/workflows/{workflowUrl}` | Get a specific workflow |
 | POST | `/{workspace}/createWorkflow` | Create a new workflow |
 | POST | `/{workspace}/updateWorkflow` | Update a workflow |
+
+## Organization API
+
+The public Organization API at `https://api.roboflow.com/organizations` uses an **Organization API key** in `Authorization: Bearer <key>`. This key is separate from workspace and personal API keys and from MCP credentials. Do not send it as `?api_key=`, in a request body, or through the workspace MCP `api_keys_*` tools. An Organization admin creates the key in the Organization dashboard; its full `rf_org_...` value is shown only at creation. An Organization can have at most two active keys.
+
+The Organization must have both the **Organization Dashboard** and **Invitations** features enabled by a platform admin. Otherwise every Organization API route returns `403`. A missing, invalid, or revoked bearer key returns `401`. A key is bound to one Organization: a different `organizationId` in the path returns `404`. The API limits each key to 60 requests per minute; a `429` response includes `Retry-After`.
+
+| Method | Endpoint | Request | Response |
+|--------|----------|---------|----------|
+| GET | `/organizations` | Bearer key only | `{ "id": "...", "name": "..." }` for the key's Organization; use `id` in the paths below |
+| POST | `/organizations/{organizationId}/invitations` | JSON `{ "email": "person@example.com", "credits": 4 }` | `{ "invitation": { ... }, "created": true/false, "emailSent": true/false }`; `201` for a new invitation, `200` when a pending one is reused |
+| GET | `/organizations/{organizationId}/invitations?status=pending&cursor=...` | Optional `status` (`pending`, `accepted`, or `expired`) and `cursor` | `{ "invitations": [ ... ], "nextCursor": "..." or null }` |
+| GET | `/organizations/{organizationId}/workspaces` | Bearer key only | `{ "workspaces": [{ "id": "...", "name": "...", "url": "...", "credits": 4, "attachedAt": "..." }] }` |
+
+Invitations are listed newest first, up to 100 per page. Follow `nextCursor` until it is `null`; pass each cursor back unchanged with the same status filter. An invitation summary includes `id`, `email`, monthly `credits`, `status`, `createdAt`, `createdByEmail`, `emailSentAt`, `expiresAt`, `acceptedAt`, and `workspaceId`. `expired` is determined at read time. The workspace list reports monthly included credits, including monthly equivalents for annual plans; fields may be `null` when unavailable.
+
+The email is normalized to lowercase. `credits` must be a positive integer within the Organization's `maxCreditsPerWorkspace` limit, which defaults to the free Core plan's included credits when unset. A new invitation expires after 14 days. Repeating a request for an email with an unexpired pending invitation returns that invitation rather than creating another; its existing credits are retained even if the repeat request specifies a different amount. If its email was already sent, the repeat sends no new email. If delivery failed or was never completed, the repeat may send a new link for the same invitation. Check both `created` and `emailSent` before reporting that a new invitation was created or delivered. The invited person must accept the email link to create the workspace.
 
 ## Common Patterns
 
