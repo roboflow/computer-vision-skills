@@ -194,6 +194,16 @@ inference rf-cloud data-staging create-batch-of-images \
   --batch-id my-batch --data-source references-file --references refs.jsonl
 ```
 
+Each staged image is limited to **20 MiB (20971520 bytes)**. Check individual
+image file sizes before staging, including files named by cloud paths or
+reference URLs. An oversized direct image upload returns HTTP 413; an oversized
+image in a sharded, cloud-storage, or references ingest can instead appear as
+an ingest failure. If staging fails, run `inference rf-cloud data-staging
+list-ingest-details --batch-id my-batch` and inspect the source files or URLs
+for images over the limit. `batch_processing_staging_batch_get(batch_id="my-batch")`
+also reports `ingest.failed` and `ingest.statusCounts`; fix or resize the
+oversized images and stage again before starting a paid job.
+
 Images vs videos is a choice you make, not something inferred from the path:
 `create-batch-of-images` and `create-batch-of-videos` both accept every data
 source. Pick the one matching the content.
