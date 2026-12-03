@@ -26,7 +26,7 @@ Upload/Annotate Images
 
 | Architecture | Sizes | Default Resolution | Notes |
 |---|---|---|---|
-| **RF-DETR** | Pico, Nano, Small, Base, Medium, Large, XL, 2XL | 384-880 (varies by size) | Best accuracy among named sizes; see RF-DETR NAS |
+| **RF-DETR** | Atto, Femto, Pico, Nano, Small, Base, Medium, Large, XL, 2XL | 380-880 (varies by size) | Best accuracy among named sizes; see RF-DETR NAS |
 | Roboflow 3.0 | Fast, Accurate, Medium, Large, XL | 640x640 | YOLOv8-based. Medium+ require paid plan |
 | YOLO26 | n/s/m/l/x | 640x640 | Also supports seg + pose |
 | YOLOv12 | n/s/m/l/x | 640x640 | OD only |
@@ -58,6 +58,7 @@ Upload/Annotate Images
 |---|---|---|
 | ViT | Base | 224x224 |
 | ResNet | 18/34/50/101 | 224x224 |
+| ConvNeXt | Nano, Tiny, Small, Base, Large | 224x224 |
 | DINOv3 | Base, Small | 224x224 |
 
 ### Keypoint / Pose
@@ -99,6 +100,8 @@ Follow this flowchart to pick the right model. Start at Step 1.
 ## Model ID Reference
 
 Read [`model-ids.md`](./model-ids.md) before calling a training tool. It contains the exact supported `model_id` values and the COCO class reference. Do not guess model IDs.
+
+To customize training, call `trainings_describe_recipe(project_id, version_number, model_type)` first. Edit its `template`, then pass it to `trainings_create(..., model_type=..., train_recipe=...)`. See [`model-ids.md`](./model-ids.md) for tuning limits and resolution rules.
 
 ## Model Selection Quick Guide
 
@@ -254,6 +257,7 @@ The MCP server exposes every evaluation panel. All require the `model-eval:read`
 | Action | Tool |
 |---|---|
 | Generate version | `versions_generate` |
+| Describe training recipe | `trainings_describe_recipe(project_id, version_number, model_type)` |
 | Start training | `trainings_create` |
 | Find a training run | `trainings_list(project_id, version_number)` returns each run's `trainingId` and status |
 | Check a known training run | `trainings_get(project_id, version_number, training_id)`; use the paginated NAS path above for child model details |

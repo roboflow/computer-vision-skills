@@ -2,11 +2,21 @@
 
 Use these exact `model_id` values. Do not guess: wrong IDs cause training failures.
 
+RF-DETR Atto, Femto, and Pico are object detection sizes licensed under PML-1.0; they are not RF-DETR Seg sizes.
+
+## Custom training recipes
+
+Call `trainings_describe_recipe(project_id, version_number, model_type)` for the selected dataset version. Its `schema` lists valid hyperparameters, supported online preprocessing and augmentation, and resolution rules; its `template` is a ready-to-submit recipe. Change only settings needed for the user's goal, then pass the whole template as `trainings_create(project_id, version_number, model_type=..., train_recipe=...)`. Omitted hyperparameters keep the server's tuned defaults. Check recipe availability and validation errors before starting a paid run.
+
+For RF-DETR detection and instance segmentation, `train_recipe.hyperparameters.num_queries` controls the maximum detections per image. Leave it unset for the model size's effective default unless the task needs a different count. An explicit value must be 1-600 and cannot exceed the encoder token count at the recipe's effective input resolution; lowering resolution may lower that cap. The recipe schema gives the static 1-600 bound and the model's resolution rounding rule; the platform also validates the resolution-dependent token cap when training starts. Keypoint and semantic segmentation models do not expose this setting.
+
+For DINOv3, custom training resolution is rounded to the nearest multiple of 16 pixels (minimum 16) to match its patch grid. Check the effective resolution before comparing runs or estimating image detail.
+
 ## Object Detection
 
 | Family | model_id values |
 |---|---|
-| **RF-DETR** (named-model default) | `rfdetr-pico`, `rfdetr-nano`, `rfdetr-small`, `rfdetr-base`, `rfdetr-medium`, `rfdetr-large`, `rfdetr-xlarge`, `rfdetr-2xlarge` |
+| **RF-DETR** (named-model default) | `rfdetr-atto`, `rfdetr-femto`, `rfdetr-pico`, `rfdetr-nano`, `rfdetr-small`, `rfdetr-base`, `rfdetr-medium`, `rfdetr-large`, `rfdetr-xlarge`, `rfdetr-2xlarge` |
 | YOLO26 | `yolo26n`, `yolo26s`, `yolo26m`, `yolo26l`, `yolo26x` |
 | YOLOv12 | `yolov12n`, `yolov12s`, `yolov12m`, `yolov12l`, `yolov12x` |
 | YOLOv11 | `yolov11n`, `yolov11s`, `yolov11m`, `yolov11l`, `yolov11x` |
@@ -39,6 +49,7 @@ Use these exact `model_id` values. Do not guess: wrong IDs cause training failur
 |---|---|
 | ViT | `vit-base-patch16-224-in21k` |
 | ResNet | `resnet18`, `resnet34`, `resnet50`, `resnet101` |
+| ConvNeXt | `convnext_nano`, `convnext_tiny`, `convnext_small`, `convnext_base`, `convnext_large` |
 | DINOv3 | `vit_base_patch16_dinov3.lvd1689m`, `vit_small_patch16_dinov3.lvd1689m` |
 
 ## Semantic Segmentation

@@ -73,6 +73,7 @@ has requested that action and the source and destination have been checked.
 | `models_get` | Get details for a trained model |
 | `models_infer` | Run single-model inference on one image via serverless API |
 | `trainings_create` | Start training a model on a dataset version |
+| `trainings_describe_recipe` | Get a model-specific recipe template and tuning limits before customizing `trainings_create(..., train_recipe=...)` |
 | `trainings_list` | Find runs and their `trainingId` for a project and version |
 | `trainings_get` | Check a known run with `project_id`, `version_number`, and `training_id`; for NAS model details use the paginated path in the training skill |
 | **`workflows_run`** | Run the published Workflow by `workflow_id` (URL slug); workspace comes from the connection. Optional `parameters`. |
