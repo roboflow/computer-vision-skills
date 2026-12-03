@@ -121,6 +121,8 @@ Search images via the Images page search bar, or with the MCP `images_workspace_
 
 The MCP `images_search` tool does not parse RoboQL. Its query is semantic text that ranks results without filtering them, so `split:valid` there changes nothing. It filters only through its own parameters (tag, class, Dataset, batch, annotation job). Use `images_workspace_search` for splits and other RoboQL filters.
 
+For videos, pass `media_types=["video"]` to either search tool (both default to images only). `images_search(project_id, class_name="running", media_types=["video"])` can find videos with a segment labeled `running`. With `images_workspace_search`, use `project:<slug> class:running` or `project:<slug> min-annotations:2` and the same `media_types` argument. Class and annotation-count filters count labeled video segments, one annotation per segment; per-frame boxes are not indexed for search. A video without labeled segments does not match `class:null` or these annotation-count filters.
+
 ### Filters
 
 | Filter | Example | Description |
@@ -212,6 +214,8 @@ Available at project sidebar -> "Analytics". Shows:
 - Image dimension insights (size + aspect ratio distribution)
 - Annotation heatmap (click-drag to filter images by region)
 - Object count histogram (click bars to see matching images)
+
+For videos in the Dataset, class distribution and annotation counts include labeled segments, one count per segment. Unlabeled videos have no segment class; per-frame boxes do not contribute to these segment counts.
 
 ## Classes
 
