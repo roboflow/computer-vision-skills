@@ -118,9 +118,8 @@ bounding boxes, not segmentation masks. The server detects the uploaded model
 type; do not set a `textPrompted` flag in `model_options`.
 
 For catalog foundation models, call `autolabel_models_list` before choosing a
-model and read both pricing fields as described above. They estimate Roboflow
-credits and exclude any direct provider billing. This list describes catalog
-models, not uploaded models.
+model and read both pricing fields as described above. This list describes
+catalog models, not uploaded models.
 
 ### Video Auto Label
 

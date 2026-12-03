@@ -214,8 +214,7 @@ For manual labels, prefer `annotation_editor_open`. For oriented edits, use `ann
 For batch Auto Label, see `skill://roboflow/roboflow-data-management/labeling.md`.
 An uploaded OWLv2 model needs `autolabel_start` with `model_type='roboflow'`,
 its uploaded ID as `model`, and `ontology` mapping text prompts to output
-classes. `autolabel_models_list` quotes catalog models with separate
-`creditsPerImage` and additional `providerCreditsPerImage` values.
+classes. For catalog pricing fields, see [Auto Label Details](labeling.md#auto-label-details).
 
 | Tool | Purpose |
 |------|---------|
