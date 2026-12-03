@@ -95,7 +95,7 @@ Workspace -> Project -> Version -> Model
 | Version detail | `/{workspace}/{project}/{version}` | Version summary, image counts per split |
 | Training | `/{workspace}/{project}/{version}/train` | Start training on this version |
 | Training results | `/{workspace}/{project}/{version}/train/results` | mAP, precision, recall, confusion matrix |
-| Model evaluation | `/{workspace}/{project}/models/{modelId}` | Recommendations, per-class metrics, confusion matrix, metrics explorer, vector explorer (paid plans). `modelId` is the `modelId` of the evaluation. To open one evaluation, use the `app_url` from `model_evals_get` |
+| Model evaluation | `/{workspace}/{project}/models/{modelId}` | Recommendations, per-class metrics, confusion matrix, metrics explorer, vector explorer (paid plans). `modelId` is the `modelId` of the evaluation. To open one evaluation, use the `app_url` from `model_evals_get`, when it returns one |
 | Export | `/{workspace}/{project}/{version}/export` | Download in various formats (COCO, YOLO, VOC, etc.) |
 | Version images | `/{workspace}/{project}/{version}/images` | Browse images in this version |
 
