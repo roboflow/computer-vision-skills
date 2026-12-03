@@ -32,6 +32,7 @@ Base URL: `https://app.roboflow.com`
 
 | Intent | Web URL | Alternatives |
 |--------|---------|-------------|
+| Create project in a folder | `/{ws}` -> open the destination folder -> New Project | MCP: `folders_list()` for visible IDs, then `projects_create(folder_id=<chosen id>)`; check annotation groups in `projects_list` and `trash_list`. On a root-placement 403, choose an authorized folder, not root. |
 | Search images | `/{ws}/{proj}/images` -> search bar | MCP: `images_search` (semantic), `images_workspace_search` (RoboQL) |
 | Filter by class/tag/split | `/{ws}/{proj}/images` -> filter panel | MCP: `images_workspace_search`, e.g. `project:<slug> split:valid` |
 | Add tags to images | `/{ws}/{proj}/images` -> select images -> Tag | -- |

@@ -241,6 +241,8 @@ Annotation group = the category encompassing all classes in a project. Projects 
 
 Folders group projects for organization. SSO workspaces can restrict folder access to specific team members.
 
+Before `projects_create`, use `folders_list()` to find visible destinations. Pass the chosen `id` as `folder_id`. A folder-scoped key can create in authorized folders; omitting `folder_id` selects its sole root, but multiple roots require an explicit destination. A 403 can mean inaccessible folder, missing destination, or restricted root placement: explain it and choose an authorized folder with the user; never retry at root. A 409 means the requested or default folder is missing or unusable; refresh the list. An empty list means none visible to this key, not none in the workspace.
+
 | Action | How |
 |--------|-----|
 | Create | "+ New Folder" from workspace view |
@@ -268,6 +270,7 @@ For manual image labels or corrections, prefer `annotation_editor_open`; `annota
 | Tool | Purpose |
 |------|---------|
 | `projects_create` | Create a new project (specify type and an unused annotation group unless sharing is intended) |
+| `folders_list` | Find visible destination folder IDs before project creation |
 | `projects_list` / `projects_get` | List or get project details |
 | `images_search` | Semantic search inside one project, with tag, class, Dataset, batch and job filters (no RoboQL) |
 | `images_workspace_search` | RoboQL search across the workspace, e.g. `project:my-project split:valid` |

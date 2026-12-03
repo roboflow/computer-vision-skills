@@ -40,7 +40,7 @@ Workspace -> Project -> Version -> Model
 
 | Page | URL Pattern | What's There |
 |------|-------------|--------------|
-| Workspace projects | `/{workspace}` | Project list, asset library tab, create new project |
+| Workspace projects | `/{workspace}` | Project list, folders, asset library tab, create new project; open the intended folder before creating when root placement is restricted |
 | Home | `/{workspace}/home` | Dashboard, recent activity, quick actions |
 | Asset Library | `/{workspace}?tab=asset-library` | Cross-project image library (tab on projects page) |
 | Browse images | `/{workspace}/browse` | Browse all workspace images |
@@ -131,6 +131,8 @@ Workspace -> Project -> Version -> Model
 ## Project Types
 
 When creating a project, choose one (cannot be changed later):
+
+For MCP creation, use `folders_list()` to find visible folders and pass the chosen `id` to `projects_create(folder_id=...)`. A folder-scoped key with several roots needs an explicit destination. If root placement returns 403, choose an authorized folder instead of retrying at root. Check `projects_list` and `trash_list` for a reused annotation group before creating; see `skill://roboflow/roboflow-data-management/SKILL.md`.
 
 | Type | Use Case |
 |------|----------|
