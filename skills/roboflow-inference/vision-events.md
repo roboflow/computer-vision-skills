@@ -33,6 +33,38 @@ Vision Events gallery for images still unavailable through those paths.
   not additional filters. When updating a saved filter, leaving `group`
   out preserves it; `group=null` removes it explicitly.
 
+## Event comments
+
+Comments are notes on an event, separate from operator feedback. They do not
+mark an event correct or incorrect, change its feedback status, or establish
+that a review is correct. Find the event and its `timestamp` with
+`vision_events_query` before commenting. When several events share an
+`eventId`, pass the selected event's exact timestamp to
+`vision_events_comments_list(use_case_id, event_id, timestamp)` and
+`vision_events_comment_create(use_case_id, event_id, body, timestamp)`;
+omitting it selects the most recent event with that ID. Use the timestamp as
+returned, including its fractional seconds and offset.
+
+List comments before editing or deleting to get `commentId`, `eventTimestamp`,
+`canEdit` and `canDelete`. Use
+`vision_events_comment_edit(use_case_id, event_id, comment_id, body)` only when
+`canEdit` is true. Only the author can edit, and editing replaces the current
+body while preserving earlier text in `revisions`. Use
+`vision_events_comment_delete(use_case_id, event_id, comment_id)` only when
+`canDelete` is true and the user has confirmed deletion. The author or a member
+with Manage Vision Events permission can delete. A deleted comment remains in
+the thread with an empty body and its earlier text in `revisions`; it cannot be
+edited or restored. A raw API key comments as that key, so another key cannot
+edit its comments.
+
+If a create, edit or delete response is lost or a server error leaves its
+outcome uncertain, list the comments before trying again. For an edit or
+deletion, pass the comment's `eventTimestamp` to the list call and inspect its
+current body, deletion state and revisions. A second create could duplicate a
+comment, a second edit could overwrite newer text, and a second deletion could
+record another revision. If the first create is absent, confirm it failed
+before posting again; it may still be saving.
+
 ## Deleting events and optional media
 
 Ask the user to confirm the use case, event IDs and whether media should also be
