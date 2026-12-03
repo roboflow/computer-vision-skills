@@ -113,6 +113,26 @@ rule selects a subset and controls sync behavior:
 4. **Poll** (`datasource_job_get` with a `batchId`) — `status`
    (running/completed/failed), per-stage `counters`, `errors`, timestamps.
 
+For a datasource covered by an On Upload screening automation, new images and
+overwrites with changed pixels are held until its Workflow allows or redacts
+them. A changed-pixel overwrite detaches the prior Source from the bucket path;
+if screening rejects the replacement, that path can have no Source. An
+overwrite with unchanged pixels can update the existing Source in place.
+
+A completed mirror run can precede screening verdicts. Call
+`datasource_job_get(config_id, job_id)` with the datasource id and a `batchId`
+from `datasource_trigger`. In `counters.INGEST_FILE.meta`,
+`imageHeldForScreening` counts images held in this run, including changed-pixel
+overwrites; `imageScreeningSkipped` counts object versions an earlier sync
+already held that remain pending or were rejected. Neither counter is a count
+of available Sources. Check screening verdicts before treating held images as
+available.
+
+An On Sync automation may run a batch Workflow after the mirror. Its job waits
+for eligible new-image verdicts and search indexing, and can fail if no
+eligible images are admitted. It does not wait for held overwrites. Check the
+batch job separately from the mirror run before reporting its outcome.
+
 **Update** (`datasource_update`): only fields you pass change; to change the
 bucket pass `bucket_type` + `bucket_name` + `region` together.
 **Delete** (`datasource_delete`): removes the config, **not** already-mirrored

@@ -41,7 +41,18 @@ batch; the two input paths differ only in **who fills that batch**:
 
 "Datasource" and "bucket mirror" are one thing: a datasource is the
 user-facing name for a bucket-mirror config, the importer that fills the
-Asset Library. It never runs Workflows itself.
+Asset Library. An On Sync automation can run a Workflow after the mirror. On a
+datasource covered by On Upload screening, new images and changed-pixel
+overwrites are held until the screening Workflow allows or redacts them;
+mirror completion alone does not make them available Sources. Changed-pixel
+overwrites detach the prior Source from the bucket path, which can remain
+without a Source after rejection. The On Sync batch job waits for eligible
+new-image verdicts and search indexing, and can fail if none are admitted. It
+does not wait for held overwrites. Inspect that job separately from the mirror
+run. Use `datasource_job_get(config_id, job_id)` to read
+`counters.INGEST_FILE.meta.imageHeldForScreening` and
+`counters.INGEST_FILE.meta.imageScreeningSkipped`; these count held images and
+previously held object versions, respectively, not available Sources.
 
 In pipeline terms: a staged job is the T of an ETL flow (no load ever
 happens), and an Asset Library job is the T of an ELT flow — the load
