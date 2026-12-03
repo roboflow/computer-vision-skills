@@ -213,6 +213,11 @@ Available at project sidebar -> "Analytics". Shows:
 - Annotation heatmap (click-drag to filter images by region)
 - Object count histogram (click bars to see matching images)
 
+Use `projects_health(project_id, regenerate=False)` to get the project health report. It returns a saved report when one exists; the first call generates one and can take a couple of minutes. Set `regenerate=True` to recompute it after dataset changes when current counts matter.
+
+- For oriented object detection, oriented boxes contribute to annotation and per-class counts. The heatmap uses each rotated box's upright bounding rectangle.
+- For text-image pair projects, an image with at least one text annotation counts as annotated. An absent or empty `textAnnotations` list counts as unannotated, not as a null (deliberately empty) annotation.
+
 ## Classes
 
 Managed at Project Settings -> Classes.
