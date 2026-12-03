@@ -72,7 +72,7 @@ Base URL: `https://app.roboflow.com`
 | Get API snippet for model | `/{ws}/{proj}/deploy` | -- |
 | Run inference on image | `/{ws}/{proj}/deploy` -> Try tab | MCP: `models_infer` |
 | Set up dedicated deployment | `/{ws}/deployments?tab=dedicated` | API |
-| View edge devices | `/{ws}/deployment-manager/devices` | -- |
+| View edge devices and their camera feeds | `/{ws}/deployment-manager/devices` | MCP: `devices_list`, then `devices_streams_list` for the selected device; Cloud Stream preview and recording require a separate cloud source. |
 | Batch processing | `/{ws}/deployments?tab=batch` | -- |
 | Monitor model performance | `/{ws}/vision-events` | -- |
 | Upload custom model weights | `/{ws}/{proj}/deploy` -> Upload | Python SDK: `version.deploy(model_type, path)` |

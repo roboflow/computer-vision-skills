@@ -27,7 +27,7 @@ has requested that action and the source and destination have been checked.
 >
 > `workflows_run` executes the latest published version, not an unpublished draft. Draft testing does not require publishing. See [workflows](./workflows.md) "Authoring & Deployment" for the full flow.
 
-> **For interactive live cameras:** use `streams_connect` to connect or watch a phone, webcam or network camera, then `streams_preview` to test a Workflow on the same session. Read `skill://roboflow-apps/stream-preview/SKILL.md`; reuse an open card for changes and playback diagnosis. Ongoing deployments use [managed Cloud Streams](./workflows.md#managed-cloud-streams). Use WebRTC/SDK code when integration code or explicit file replay is requested, not as the default response to “show my camera.” Ordinary recorded-file tests use the image/video preview apps.
+> **For live cameras:** resolve whether the selected feed runs on an edge device or is a Cloud Stream source before opening a camera app or starting processing. Use the current request, recent selection and device/stream state; a newer explicit selection takes precedence. RTSP or camera type alone does not identify the processing location. For an existing edge feed, use `devices_list` and `devices_streams_list` as needed, then the supported device tools; see [devices](./devices.md). For a cloud source, use `streams_connect` to connect or watch it, then `streams_preview` to test a Workflow on that session. Read `skill://roboflow-apps/stream-preview/SKILL.md`; reuse an open card for changes and playback diagnosis. Ongoing cloud deployments use [managed Cloud Streams](./workflows.md#managed-cloud-streams). If the target remains ambiguous, ask one focused edge-versus-cloud question before opening a connection flow or starting processing. A request to connect a new camera with no edge clues can use cloud setup. Use WebRTC/SDK code when integration code or explicit file replay is requested. Ordinary recorded-file tests use the image/video preview apps.
 
 ## Devices and production events
 
@@ -51,8 +51,8 @@ has requested that action and the source and destination have been checked.
 - **Dedicated** -- need consistent latency, large models (Florence 2), or high throughput. Development and production tiers available. Subdomain: `<name>.roboflow.cloud`.
 - **Self-hosted** -- deploy Roboflow Inference via Docker on your own hardware (Jetson, cloud VMs, RPi). Same API surface as serverless -- just change `api_url`.
 - **Batch Processing** -- runs a Workflow on uploaded images/videos asynchronously. No real-time requirement. Results delivered as JSON.
-- **Interactive live camera** -- use `streams_connect` and `streams_preview` for viewing and temporary Workflow testing in chat.
-- **Managed Cloud Streams** -- use the Cloud Stream tools for an ongoing workspace-camera deployment. Own-camera starts support OAuth or API keys; shared-source starts require an API key. See [managed Cloud Streams](./workflows.md#managed-cloud-streams).
+- **Interactive cloud camera** -- use `streams_connect` and `streams_preview` for viewing and temporary Workflow testing on a Cloud Stream source in chat.
+- **Managed Cloud Streams** -- use the Cloud Stream tools for an ongoing cloud-source deployment. Own-camera starts support OAuth or API keys; shared-source starts require an API key. See [managed Cloud Streams](./workflows.md#managed-cloud-streams).
 - **Streaming integration code (webcam/RTSP, or explicit file replay)** -- use the already established runtime or resolve that choice before writing code. This is separate from opening the camera app:
   - **(A) Serverless GPU + WebRTC** — zero setup, just an API key; per-minute credits, plan-tiered (`webrtc-gpu-small/medium/large`).
   - **(B) Local inference server + WebRTC** — `pip install inference-cli && inference server start` (Docker recommended); lowest latency, isolates the heavy CV/model deps inside the server.

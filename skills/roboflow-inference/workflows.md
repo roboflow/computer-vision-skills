@@ -221,14 +221,21 @@ For requests such as "try this Workflow on my local video" or "show what this pr
 
 ### Managed Cloud Streams
 
-When a user wants an ongoing deployment on their own workspace camera, check that
-the Cloud Stream tools are available. Use `cloud_streams_sources_list` to find the
-camera and `cloud_streams_jobs_list` or `cloud_streams_job_get` to inspect jobs.
+When a user wants an ongoing camera deployment, first resolve the selected
+source and processing location. For an existing edge feed, inspect it with
+`devices_list` and `devices_streams_list` as needed and follow [device guidance](./devices.md);
+do not infer a cloud source from an RTSP URL. If edge and cloud remain plausible,
+ask which destination the user means before starting a deployment. For a cloud
+source, check that the Cloud Stream tools are available. Use
+`cloud_streams_sources_list` to find the camera and `cloud_streams_jobs_list`
+or `cloud_streams_job_get` to inspect jobs. Cloud Stream preview and source
+recording require a cloud source; an edge feed's absence from this list does not
+mean the device feed is disconnected.
 With authorization for the paid run and any Workflow side effects, use
 `cloud_streams_job_create` with the published Workflow URL slug (its `url` field)
 and a stable idempotency key. Use `cloud_streams_job_cancel` to stop a job, then poll its status.
 
-An own-workspace camera can start a persistent job with OAuth or an API key, subject to its permissions. Shared-source starts require an API-key connection. Do not ask users to paste a key into chat. For a temporary camera test, use `streams_connect` and `streams_preview` instead of leaving a persistent deployment running.
+An own-workspace cloud camera can start a persistent job with OAuth or an API key, subject to its permissions. Shared-source starts require an API-key connection. Do not ask users to paste a key into chat. For a temporary cloud camera test, use `streams_connect` and `streams_preview` instead of leaving a persistent deployment running.
 
 To switch a camera to a new Workflow, set `replace_deployments=true` only when the
 user explicitly wants to replace its other deployments. The new job is created

@@ -3,6 +3,23 @@
 Use the live tool schemas for parameters and permissions. Device changes require
 user authorization; an accepted command or saved patch does not prove it is live.
 
+## Existing edge camera feeds
+
+When a camera, feed or stream might belong to an edge device, use the selected
+device and recent conversation before choosing a cloud path. Check plausible
+devices with `devices_list`, then their configured streams with
+`devices_streams_list(device_id)`; use `devices_streams_get(device_id, stream_id)`
+for the selected stream's current state. RTSP alone does not mean the feed is a
+Cloud Stream source. An edge feed missing from `cloud_streams_sources_list` is
+not necessarily disconnected. No configured managed streams does not prove the
+device's inference server or its models are unused; another client may call it.
+Use device tools for supported edge operations;
+`devices_streams_capture_frame` can save a live or inference frame to a project
+when permitted. It does not provide live video preview or recording. If the
+requested edge operation is unavailable, explain the limit and offer the
+device's Camera page when appropriate. Set up a separate cloud source only if
+the user chooses cloud processing.
+
 ## Secure gateways
 
 `devices_create` accepts `runtime` and `secure_gateway_id`. Creating a device of
