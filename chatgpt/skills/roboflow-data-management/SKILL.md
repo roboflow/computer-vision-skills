@@ -189,7 +189,7 @@ Applied to train images only. Configurable max version size (e.g., 3x = source +
 | 90 deg Rotate | yes | yes | Basic |
 | Crop | yes | yes | Basic |
 | Rotation | yes | yes | Basic |
-| Shear | yes | yes | Basic |
+| Shear (except oriented-object-detection) | yes | yes | Basic |
 | Grayscale | yes | no | Basic |
 | Hue | yes | no | Basic |
 | Saturation | yes | no | Basic |
@@ -201,6 +201,8 @@ Applied to train images only. Configurable max version size (e.g., 3x = source +
 | Motion Blur | yes | yes | Basic |
 | Cutout | yes | no | Enhanced (paid) |
 | Mosaic | yes | no | Enhanced (paid) |
+
+For `oriented-object-detection` projects, enabled Shear is rejected when saving augmentation settings or generating a version. A rejected generation request leaves project settings intact. Disable Shear before generating a version; it remains available for supported project types.
 
 ## Dataset Analytics
 
