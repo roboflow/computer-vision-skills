@@ -188,6 +188,8 @@ When Rapid is excluded → resume the decision tree at Step 13: Universe model s
 
 ## Checkpoint Training
 
+`trainings_create(project_id, version_number, checkpoint=..., stages=...)`: Top-level and stage checkpoints must be public or in the credential's workspace. OAuth members need `train_model` to train and `get_weights` for private weights. HTTP 403 `checkpoint_access_denied` (`details.checkpoint`) means no training started. Do not retry unchanged or substitute weights; tell the user which checkpoint failed and let them choose the next step.
+
 | Option | When to use |
 |---|---|
 | **Public Checkpoint** (COCO) | First model version, default recommended |

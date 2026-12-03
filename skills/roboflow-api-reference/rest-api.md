@@ -117,6 +117,8 @@ curl -X POST "https://api.roboflow.com/my-workspace/my-project/generate?api_key=
 curl -X POST "https://api.roboflow.com/my-workspace/my-project/1/train?api_key=KEY"
 ```
 
+For a starting `checkpoint`, including one in a multi-stage training's `stages`, the checkpoint must be public or owned by the credential's workspace. An OAuth access token also requires the signed-in member to have `train_model` permission in the training workspace and `get_weights` permission for private starting weights. A raw API key can use public checkpoints or private ones from its own workspace. If access is refused, the API returns HTTP 403 with code `checkpoint_access_denied` and `details.checkpoint`; training does not start. Resolve access or ask the user to choose another checkpoint before trying again.
+
 Training status is included in the version GET response (`GET /{workspace}/{project}/{version}`) under the `version.train` field. There is no separate training-status endpoint.
 
 ## Models

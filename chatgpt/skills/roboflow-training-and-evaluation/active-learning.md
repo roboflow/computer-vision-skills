@@ -45,7 +45,7 @@ Collecting every frame is rarely useful. Three common approaches:
 
 1. **Review in Roboflow** — Images land in Active Learning review queues. Saved predictions appear as pre-annotations, so annotation is correction rather than drawing from scratch.
 2. **Annotate** — Accept, correct, or discard pre-annotations. Use AI-assisted labeling for blank images.
-3. **Generate a new version and retrain** — Use the previous model as the checkpoint to preserve what it already knows.
+3. **Generate a new version and retrain** — Use the previous model as the checkpoint to preserve what it already knows, provided it is public or belongs to the credential's workspace. An OAuth member also needs `get_weights` permission for private weights. If access is denied, let the user choose how to proceed.
 
 ## Connecting to Model Diagnosis
 
