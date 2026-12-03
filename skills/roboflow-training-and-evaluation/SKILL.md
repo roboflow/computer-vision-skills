@@ -249,9 +249,7 @@ Evaluation panel reads require the `model-eval:read` scope and return `409 model
 
 ## Viewing & Comparing Models
 
-- **Models page:** Project sidebar > Models. Shows all Instant + fine-tuned models with metrics, architecture, license, dataset version used.
-- **Universe tab:** Starred Universe models available for transfer learning.
-- **Visualize:** Quick test on test-set images, uploaded images, or webcam. Works for OD, segmentation, classification, keypoint. Not supported for multimodal.
+Project > Models lists trained and Instant models; Universe holds starred models. Preview on test images, uploads, or webcam for detection, segmentation, classification, and keypoints (not multimodal). A labeled project's ten-image app comparison shortlists models; each run uses Workflow credits. See [model diagnosis](./model-diagnosis.md#comparing-candidates) before selecting one.
 
 ## MCP Tools Reference
 

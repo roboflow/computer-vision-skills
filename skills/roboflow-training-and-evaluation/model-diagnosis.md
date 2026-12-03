@@ -14,6 +14,10 @@ Two rules:
 
 This page is the entry point when a user asks "why is my model bad" or "how do I improve it". The companion `skill://roboflow/roboflow-training-and-evaluation/improvement-playbook.md` is the compact version: a decision tree for a fast answer, the short tables for reading an evaluation, and the training-side fixes (Insufficient Data, Class Imbalance, Wrong Augmentation, Overfitting, Architecture Switching, Instant vs Full Training). This page is the long form behind each branch of that tree; sections below name the playbook section that holds the fix.
 
+## Comparing candidates
+
+The app's instant comparison scores model candidates on the same ten labeled project images and lets you inspect their predictions side by side. Each candidate consumes Workflow credits. Use the result to spot differences, then check whether they hold on more representative labeled images before selecting a model. The comparison runs in a browser session; it is not an MCP tool or a replacement for a full Model Evaluation.
+
 ## Quick Reference: Symptom → Cause → First Action
 
 | Symptom | Check first | Most likely cause | First action |

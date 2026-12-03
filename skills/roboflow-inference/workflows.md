@@ -15,6 +15,12 @@ Composable, multi-step computer vision pipelines built in a visual editor. Chain
 - Integrate external services (notifications, storage)
 - Single deploy for the entire pipeline
 
+### Instant comparisons in the app
+
+In the Roboflow app, compare model candidates or Workflow edits on the same ten labeled images from a project. The app scores their predictions against those labels so you can inspect the ranking and individual images before choosing a candidate. Each candidate runs inference and uses Workflow credits; the comparison disables Workflow sinks so preview runs do not send outputs to external destinations. Results stay in the session unless you choose to keep the comparison as an Eval. Treat this as a quick check on ten images, then validate a choice on more representative cases when needed.
+
+In the Workflow editor, compare unsaved edits with the last saved version, or a saved draft with the published version. The comparison is offered when a version uses a trained model with labeled project images. Saving a draft does not publish it. These are browser-session app flows, not MCP tools; use the app editor for instant comparisons. For larger comparisons inside an existing Eval, see [`workflow-from-eval/search.md`](../workflow-from-eval/search.md).
+
 ## Key Concepts
 
 | Concept | Description |

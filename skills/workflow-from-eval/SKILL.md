@@ -16,6 +16,8 @@ Also use it to improve an existing Workflow by comparing approaches against exam
 success criteria. Use agent_chat for straightforward builds and edits with a clear approach;
 use Workflow Evals tools directly to measure one existing Workflow once.
 
+For a quick app check, instant comparison scores model candidates or Workflow edits on ten labeled project images using Workflow credits, with sinks disabled. It runs in a browser session; keep the result as an Eval only if it is worth saving. Use the full Eval search below when the decision needs a broader approved suite and repeatable evidence.
+
 For example, "Here is a factory video; detect assembly mistakes for me" fits this skill.
 "Add OCR after this crop" is a direct edit. For video, explain the per-frame scoring boundary
 in the Goal Card; this skill does not validate stateful video execution or temporal events.
