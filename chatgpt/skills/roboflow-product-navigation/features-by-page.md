@@ -96,6 +96,7 @@ Base URL: `https://app.roboflow.com`
 |--------|---------|-------------|
 | Search for datasets | `universe.roboflow.com` -> search | MCP: `universe_search` |
 | Search for models | `universe.roboflow.com` -> search (filter: has model) | MCP: `universe_search` |
+| Read an exact public project or version link | `universe.roboflow.com/{user}/{proj}` (optionally `/dataset/{version}` or `/model/{version}`) | MCP: `projects_get(project_id="{user}/{proj}")`; for a named version, `versions_get(project_id="{user}/{proj}", version_number={version})`. Report an unavailable exact link; do not substitute a search result. |
 | Fork dataset to workspace | `universe.roboflow.com/{user}/{proj}` -> Fork | -- |
 | Try a pretrained model | `universe.roboflow.com/{user}/{proj}/model` | MCP: `models_infer` with universe model ID |
 | Download dataset | `universe.roboflow.com/{user}/{proj}` -> Download | Python SDK: `rf.universe(user, proj).version(v).download(fmt)` |

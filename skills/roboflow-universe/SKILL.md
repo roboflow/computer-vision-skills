@@ -23,7 +23,9 @@ Open repository of 1M+ computer vision datasets and 50K+ pre-trained models at `
 
 ### MCP Tool
 
-Use `universe_search` to find datasets/models programmatically. Pass a descriptive query (e.g. "hard hat detection construction site").
+When the user supplies a Universe project link such as `https://universe.roboflow.com/{owner}/{project}`, keep that exact owner and project. Call `projects_get(project_id="{owner}/{project}")` to read the public project. For a link naming a version, such as `/dataset/{version}` or `/model/{version}`, also call `versions_get(project_id="{owner}/{project}", version_number={version})`. If the exact project or version is unavailable, say that the supplied link could not be resolved and ask the user to check it. Do not replace it with a similarly named result from search.
+
+Use `universe_search` to discover datasets/models when the user asks for alternatives or describes a topic without an exact project link. Pass a descriptive query (e.g. "hard hat detection construction site").
 
 When someone must **choose a dataset after seeing it** (previews, classes, license, image counts), share the Universe links from the results so they can browse the listings before deciding.
 
@@ -137,6 +139,10 @@ Fork the dataset, then train your own model using the forked data. Use a Univers
 | Segmentation | mAP, precision, recall |
 
 ## MCP Tool Reference
+
+`projects_get(project_id="{owner}/{project}")` — Read the exact public project from a Universe link.
+
+`versions_get(project_id="{owner}/{project}", version_number={version})` — Read the exact version named in a dataset or model link.
 
 `universe_search` — Search Universe for datasets/models.
 
