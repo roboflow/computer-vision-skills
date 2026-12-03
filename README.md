@@ -156,7 +156,8 @@ The `npx skills` CLI works with any agent that reads `SKILL.md` files from `.cla
 
 - **roboflow-api-reference**: REST API and inference API references
 - **roboflow-batch-processing**: running a Workflow over many images or videos with batch processing, monitoring jobs, and downloading results
-- **roboflow-cloud-storage**: connecting S3/GCS buckets to mirror images into a workspace
+- **roboflow-cloud-storage**: connecting S3/GCS buckets to mirror images and videos into a workspace
+- **roboflow-custom-apps**: finding, creating, editing, and previewing Custom Apps, with signed-in publication guidance
 - **roboflow-custom-weights-upload**: uploading locally trained model weights (YOLO, RF-DETR, YOLO-NAS, PaliGemma, Florence-2) with the Python SDK
 - **roboflow-data-management**: uploading images, labeling, dataset organization
 - **roboflow-inference**: running inference, workflows, workflow templates

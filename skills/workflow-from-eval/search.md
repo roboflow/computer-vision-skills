@@ -2,8 +2,56 @@
 
 The job decides the architecture more than any threshold does, so the search starts wide and
 narrows. Every round is one Run that scores every live candidate on the whole suite. A Run
-takes up to 100 Executions; keep live candidates at or below 60, and fewer when most of them
+takes up to 400 Executions; keep live candidates at or below 60, and fewer when most of them
 call the same heavy native model.
+
+## Bulk comparisons of existing candidates
+
+When a ready Eval already has approved Cases and checks, compare a project's finished
+models, exact inference model IDs, or saved Workflow IDs with the model comparison
+tools. This path prepares compatible model Workflows and bindings in the background;
+it does not require hand-writing one Subject and BindingSet per candidate. Use
+`candidates={"kind":"project","project":"<slug or id>","includeNas":true}`
+for a project (set `includeNas` deliberately),
+`{"kind":"modelIds","modelIds":["<project>/3", ...]}` for exact model versions,
+or `{"kind":"workflows","workflowIds":["<saved Workflow id>", ...]}` for saved
+Workflows. Explicit lists contain at most 400 distinct IDs. A saved Workflow
+whose outputs cannot be bound to the Eval's checks can be skipped as
+`needs_bindings`; inspect all skipped reasons.
+
+1. Call `workflow_evals_model_comparison_estimate(eval_id, candidates,
+   case_selection?, execution_reuse?, inference_server?)`. Use all approved
+   Cases unless the user approved a narrower scope. Review the resolved
+   candidates, skipped candidates, Case and inference counts, and `cost`.
+   `cost.totalCredits` can be null and `cost.inferenceEstimateComplete` false when
+   prices are unknown, especially for saved Workflows. Reused outputs can
+   lower inference charges. Explain the estimate and uncertainty, then get
+   the user's explicit approval for the paid comparison.
+2. Call `workflow_evals_model_comparison_start` once with the same arguments
+   and a UUIDv4 `idempotency_key`. Save that key and the returned
+   comparison `id` for later calls as `comparison_id`. If the response is lost,
+   retry only with the same key;
+   a fresh key could start another paid comparison. The accepted response
+   means preparation started, not that the candidates were scored.
+3. Poll `workflow_evals_model_comparison_get(eval_id, comparison_id)` while
+   its state is `preparing`, `starting`, or `running`. It ends as
+   `completed`, `partially_completed`, `failed`, or `cancelled`. Report
+   `skippedCandidateCount` and the named `skippedCandidates` with reasons
+   separately from failed Executions. `leaders` holds at most five
+   candidates and is provisional while `isFinal` is false or
+   `progress.unavailableResultCount` is positive.
+4. Page through `workflow_evals_model_comparison_rank(eval_id,
+   comparison_id, check_id?, order_by?, offset?, limit?)` for the full
+   ranking (up to 50 per page). Its rows cover finished candidates with
+   available results; `total` and `unavailableResultCount` describe what
+   is missing. Choose the scored `check_id` that matches the Goal Card;
+   `order_by="latency"` is available when speed is the criterion. The
+   default check is the first scoring check, or latency if none scored.
+   Name a winner only from final, available results; explain ties,
+   failed Cases and missing results before presenting a recommendation.
+
+For a search that designs and tunes new Workflow architectures, continue with
+the portfolio and joint Run process below.
 
 ## Candidates are saved Workflows with descriptive names
 
@@ -107,16 +155,38 @@ Say what the Run is before starting it: "round 1: 13 candidates × 77 examples".
   and continue until the Run reaches a terminal state. Show meaningful progress changes and
   surface failures promptly; do not wait a fixed interval before the first poll. In testing,
   13 × 77 took 5 minutes, 9 × 77 with retries 12 minutes.
+- If Eval setup, preview, or Run start is refused with 403 and the upstream
+  `error.details.reason` is `model_unavailable`, read
+  `details.models` for the affected step, provider, model, reason, and offered `recovery`
+  codes (`omittedModelCount` means more steps were omitted). Nothing was saved or run. Explain
+  the offered remedy: use or add a provider key, choose a model available through Roboflow,
+  or upgrade only when `upgrade_plan` is offered. Ask before changing a model the user chose;
+  do not retry the same request. A billing or credit refusal is a separate problem.
 - If the server rejects the joint Run, split in halves and retry once, then one Run per
   candidate, and record the error (code, message, requestId) in the report.
 
 ## Reading a round
 
-1. If `retry.allowed` on the finished Run, call `workflow_evals_runs_retry_failed`, up to
-   twice. Native model backends return transient 500s under load (131 of 693 Cases in a Run
-   with nine Qwen 27B candidates; two retries settled all of them). Export is refused on a
-   partially completed Run with retryable Cases unless `allow_pending_retries` is set; use
-   that only to read diagnostics.
+1. Diagnose an incomplete Run before retrying: read
+   `workflow_evals_runs_get(eval_id, run_id)` and
+   `workflow_evals_executions_list(eval_id, run_id)` to identify affected Executions,
+   then `workflow_evals_executions_get(eval_id, run_id, execution_id)` for each.
+   In each `summary.caseOutcomes`, `failed` and `failureReasons` count runtime or scoring
+   failures; a completed Case with a failed quality Check still counts as `completed` and
+   needs result review, not an operational retry. `skipped` and `cancelled` are separate
+   from failures. The Run's `summary.inputReadinessSkippedCases` counts distinct Cases
+   excluded before execution and is not included in `caseOutcomes.skipped`; report it
+   separately. Run outcome counts are per Execution × Case. If
+   `executionsWithoutCaseBreakdown` is nonzero, older Executions lack reliable reason and
+   skip counts: inspect their Execution summaries and do not treat the Run breakdown as
+   complete. `failureReasons.unknown` means no recognized stored reason; browser-reported
+   reasons come from browser capture, not a server diagnosis.
+   If the diagnosed Run has `retry.allowed` and `retryableFailed` Cases, use
+   `workflow_evals_runs_retry_failed` for operational failures, up to twice; then read the
+   Run and Executions again. Native backends have returned transient 500s under load, but
+   do not assume that is the cause of another Run. Export is refused on a partially
+   completed Run with retryable Cases unless `allow_pending_retries` is set; use that only
+   to read diagnostics.
 2. Export once (`workflow_evals_exports_start`, JSON, then `exports_get_job` with
    `async_task_id`), download the artifact with a script, and run `rounds/analyze.py` on it:
    per candidate, gate errors, errors per Check, errors per answer value, median and p90
@@ -173,6 +243,15 @@ Compare only compatible checks, ground-truth snapshots, scoring populations, and
 measured runtime/reuse conditions. Separate and label incompatible historical runs; show
 latency as unavailable when unmeasured, and do not invent an aggregate quality score. Trace
 metrics to saved Run/Execution ids and suite revisions, not screenshot captions.
+
+For historical Runs of one Eval, page through `workflow_evals_runs_list(eval_id, limit?,
+cursor?)` and compare the Run summaries before interpreting score deltas. Matching
+**non-null** `datasetSnapshotFingerprint` values establish the same Cases and ground truth;
+matching **non-null** `compiledSpecFingerprint` values establish the same checks. Both must
+match to compare scores across Runs, and the scored Case selection and runtime/reuse
+conditions must also be comparable. A null fingerprint on either Run does not establish
+that dimension, even if both are null; do not infer comparability from equal Case or Check
+counts alone. Present results separately when comparability cannot be established.
 
 If temporal context helps explain a transition, optionally render a short saved clip or frame
 sequence with `draw-vision`. Align predictions to actual source timestamps and mark unscored

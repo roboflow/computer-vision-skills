@@ -72,9 +72,9 @@ Base URL: `https://app.roboflow.com`
 | Get API snippet for model | `/{ws}/{proj}/deploy` | -- |
 | Run inference on image | `/{ws}/{proj}/deploy` -> Try tab | MCP: `models_infer` |
 | Set up dedicated deployment | `/{ws}/deployments?tab=dedicated` | API |
-| View edge devices | `/{ws}/deployment-manager/devices` | -- |
+| View edge devices and their camera feeds | `/{ws}/deployment-manager/devices` | MCP: `devices_list`, then `devices_streams_list` for the selected device; Cloud Stream preview and recording require a separate cloud source. |
 | Batch processing | `/{ws}/deployments?tab=batch` | -- |
-| Monitor model performance | `/{ws}/vision-events` | -- |
+| Monitor Vision Events by use case, site or station | `/{ws}/vision-events` | Site/station boards appear when admins configure their metadata keys. Counts cover the workspace lookback; trends compare its recent and earlier halves. MCP event search: `vision_events_query` with a use case ID. The leaderboard route requires a Firebase web session. |
 | Upload custom model weights | `/{ws}/{proj}/deploy` -> Upload | Python SDK: `version.deploy(model_type, path)` |
 
 ## Workflows
@@ -88,23 +88,35 @@ Base URL: `https://app.roboflow.com`
 | Deploy workflow | `/{ws}/workflows/{id}` -> Deploy | Inference SDK, REST API |
 | List available blocks | `/{ws}/workflows/{id}` -> block palette | MCP: `workflow_blocks_list` |
 
+## Custom Apps
+
+| Intent | Web URL | Alternatives |
+|--------|---------|-------------|
+| Find or view a published Custom App | `/{ws}/apps`; published app at `/{ws}/apps/run/{appId}` | `view_apps` grants published-app viewing. MCP: `apps_list`, `apps_read` when available; see `skill://roboflow/roboflow-custom-apps/SKILL.md` |
+| Create or edit a Custom App draft | `/{ws}/apps` -> builder | `manage_apps` grants draft authoring. MCP: `apps_read_source`, `apps_read_contract`, `apps_create`, `apps_write_files` when available; see `skill://roboflow/roboflow-custom-apps/SKILL.md` |
+| Prepare a private draft preview | `/{ws}/apps/preview/{appId}` | `manage_apps` grants draft previews. MCP: `apps_preview` when available; see `skill://roboflow/roboflow-custom-apps/SKILL.md` |
+| Publish a Cloud App | `/{ws}/apps/preview/{appId}` -> Publish | Requires `publish_apps` and a matching ready preview; Agent and OAuth publish calls are disabled. See `skill://roboflow/roboflow-custom-apps/SKILL.md` |
+
 ## Universe (Pretrained Models & Datasets)
 
 | Intent | Web URL | Alternatives |
 |--------|---------|-------------|
 | Search for datasets | `universe.roboflow.com` -> search | MCP: `universe_search` |
 | Search for models | `universe.roboflow.com` -> search (filter: has model) | MCP: `universe_search` |
+| Read an exact public project or version link | `universe.roboflow.com/{user}/{proj}` (optionally `/dataset/{version}` or `/model/{version}`) | MCP: `projects_get(project_id="{user}/{proj}")`; for a named version, `versions_get(project_id="{user}/{proj}", version_number={version})`. Report an unavailable exact link; do not substitute a search result. |
 | Fork dataset to workspace | `universe.roboflow.com/{user}/{proj}` -> Fork | -- |
 | Try a pretrained model | `universe.roboflow.com/{user}/{proj}/model` | MCP: `models_infer` with universe model ID |
 | Download dataset | `universe.roboflow.com/{user}/{proj}` -> Download | Python SDK: `rf.universe(user, proj).version(v).download(fmt)` |
 
 ## Team & Workspace Management
 
+For a new project, use `folders_list` to choose a visible destination and `projects_create(folder_id=...)` when needed. A scoped key with one root defaults there; several roots require an explicit folder. A 403 can mean denied folder or root placement; a 409 means an unusable folder. See `skill://roboflow/roboflow-data-management/project-folder-placement.md` for the full flow and annotation-group check.
+
 | Intent | Web URL | Alternatives |
 |--------|---------|-------------|
 | Invite team member | `/{ws}/settings/members` -> Invite | -- |
 | Change member role | `/{ws}/settings/members` -> click member | -- |
-| Create project folders | `/{ws}` -> Folders section | -- |
+| Create project folders | `/{ws}` -> Folders section | MCP: `folders_list` lists visible folders; it does not create one |
 | Set folder permissions | `/{ws}` -> Folder -> Settings | -- |
 | View/change plan | `/{ws}/settings/plan` | -- |
 | Check credit usage | `/{ws}/settings/usage` | -- |

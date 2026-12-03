@@ -9,27 +9,31 @@ description: Diagnose why a model underperforms before changing anything — run
 
 Two rules:
 
-1. **Diagnose before you change anything.** Run Model Evaluation, find the single biggest failure, and confirm its cause by looking at the images behind it.
-2. **More data is usually the right answer, but the diagnosis decides *which* data.** Adding images labeled to a bad standard, or to a taxonomy that overlaps, makes the model worse and the problem harder to see.
+1. **Inspect before choosing an experiment.** Use Model Evaluation, Dataset Health, version settings, and training history as available. Look at the images behind the largest relevant failure before assigning a cause.
+2. **Choose one informative change.** Data collection, annotation review, threshold adjustment, and training settings are candidates. State the evidence and success criterion, then compare the result on compatible held-out data.
 
 This page is the entry point when a user asks "why is my model bad" or "how do I improve it". The companion `skill://roboflow/roboflow-training-and-evaluation/improvement-playbook.md` is the compact version: a decision tree for a fast answer, the short tables for reading an evaluation, and the training-side fixes (Insufficient Data, Class Imbalance, Wrong Augmentation, Overfitting, Architecture Switching, Instant vs Full Training). This page is the long form behind each branch of that tree; sections below name the playbook section that holds the fix.
+
+## Comparing candidates
+
+The app's instant comparison scores model candidates on the same ten labeled project images and lets you inspect their predictions side by side. Each candidate consumes Workflow credits. Use the result to spot differences, then check whether they hold on more representative labeled images before selecting a model. The comparison runs in a browser session; it is not an MCP tool or a replacement for a full Model Evaluation.
 
 ## Quick Reference: Symptom → Cause → First Action
 
 | Symptom | Check first | Most likely cause | First action |
 |---|---|---|---|
-| Overall mAP very low (< 30%) | Dataset Health: image + annotation counts, missing annotations; project type | Too little data, broken/missing labels, wrong project type, resize destroying small objects | Fix labels and counts before any training change (see **Not enough data**, **Mislabeled data**) |
+| Overall quality misses the user's target | Dataset Health, version settings, failure examples, project type | Label, coverage, preprocessing, or model limitations | Inspect failures and choose the most informative supported test |
 | Train split metrics high, test low | `map-results` per split; how splits were made | Overfitting, or test set from a different distribution, or the reverse: train leaked into test | Check for duplicate/near-duplicate frames across splits (**Step 3 — Bad data**); if clean, see **Overfitting** in the playbook |
 | mAP@50 fine, mAP@50-95 / mAP@75 poor | `map-results` `map50` vs `map50_95`; box tightness on clicked cells | Inconsistent box extents between labelers, low training resolution, crop augmentation | Write a box-extent rule, relabel the weakest class, raise resolution (see **Improve localization / IoU**) |
 | One class has low recall | Performance by Class; `missed_detection` recommendation | Too few examples, small objects, high visual variety, occlusion | Add that class specifically under the conditions where it is missed |
-| Two classes confused both ways | Confusion matrix off-diagonal pair; `wrong_class` | Taxonomy overlap or labeler disagreement | Test a merge with version-level Modify Classes; or write a boundary rule and relabel |
+| Two classes confused both ways | Confusion matrix off-diagonal pair; inspect examples from both sides | Taxonomy overlap, labeler disagreement, or inadequate distinguishing data | Check the class boundary; agree on any class change before testing a merge |
 | Background false-positive column full | Click the cell, toggle Ground Truth vs Predictions; `overconfident_fp` | **Unlabeled real objects in ground truth** (most common), no negative images, threshold too low | If the "false positives" are real objects: label them. Otherwise add null and hard-negative images |
 | Small-object bucket low | `map-results` `byObjectSize.small` | Objects too small at training resolution, resize mode, crop | Tile preprocessing, higher resolution, dynamic crop, capture closer; check **Wrong Augmentation** in the playbook if crop is on |
 | One vector cluster has low F1 | Vector Explorer; sample the cluster | A condition (lighting, camera, angle, background) the dataset under-covers | Name the condition, tag those images, collect more of exactly that |
 | Precision/recall swing hard with threshold | Confidence sweep | Threshold left at a default rather than the F1-optimal value | Deploy at the optimal threshold (global or per class); this is a deployment fix, not a data fix |
-| `dataset_health` recommendation | Split sizes on the version | Test or valid split too small to trust any metric | Regenerate the version with a bigger held-out split before iterating |
-| Great in evaluation, bad in production | Compare production images to the test set | Test set does not represent deployment (camera, lighting, distance, resolution) | Turn on Active Learning, review a random production sample, add it to all splits |
-| Metrics barely move version to version | What changed between versions | Several variables changed at once, or the bottleneck is labels not data | Change one thing per version; audit labels of the weakest class; only then the playbook's **Architecture Switching Guide** |
+| `dataset_health` recommendation | Split sizes and target-class coverage | The metric may be noisy or miss important conditions | Explain uncertainty; improve held-out coverage while preserving a comparable control |
+| Great in evaluation, bad in production | Compare a representative production sample to held-out examples | Test set may not represent deployment (camera, lighting, distance, resolution) | Review the sample; add independent examples to training and held-out data, establishing a new control if test membership changes |
+| Metrics barely move version to version | Changes, run variation, failure examples, and training curves | The tested change may not address the bottleneck | Revise the hypothesis; test a relevant data, recipe, size, or architecture change |
 
 ## Step 0 — Decide What "Better" Means and Trust the Test Set
 
@@ -48,8 +52,8 @@ This page is the entry point when a user asks "why is my model bad" or "how do I
 
 - **Held out and representative.** The test split should look like deployment: same cameras, distances, lighting, and object mix. If deployment conditions are missing from the test set, a high score means nothing.
 - **No leakage.** Near-duplicate images across train and test inflate every metric. Video is the usual culprit: consecutive frames from one clip end up in both splits. Keep all frames from one video, session, or scene in the same split, and lower the frame sampling rate on upload. Roboflow drops exact duplicates on upload, not near-duplicates.
-- **Big enough.** The evaluation engine currently flags a `dataset_health` recommendation when the test split has fewer than 50 images, or, on versions without augmentation, when test is under 5% or valid under 10% of the dataset. Below those sizes a single image moves the number.
-- **Stable across versions.** Keep the same images in the test split from one version to the next so a metric change means the model changed, not the exam. Add new images to all splits; do not rebalance the test split when regenerating.
+- **Enough evidence for this decision.** The evaluation engine may flag small test or valid splits. Inspect target-class and condition coverage and disclose uncertainty; no universal image count establishes production readiness.
+- **Stable across versions.** Keep held-out test membership, metric, and threshold policy fixed for a controlled comparison. Put new examples into train and validation for iteration; establish a new control if corrected labels or test coverage change the ground truth.
 
 ## Step 1 — Run the Evaluation
 
@@ -92,7 +96,7 @@ The engine currently emits five recommendation types. The triggers are current p
 | `wrong_class` | The most common off-diagonal pair (correct location, wrong class) | Taxonomy overlap or labeler disagreement between the two classes, far more often than model capacity | Check whether the confusion is symmetric. If both directions are populated, the classes are not separable as defined: merge, redefine, or write a boundary rule |
 | `class_imbalance` | A class with fewer than `max(30, 0.05 × √total instances)` instances, or under 25% of the median class count | The model has not seen enough of the class to learn it | Add images of that class specifically; augmentation does not fix imbalance (playbook: **Class Imbalance**) |
 | `overconfident_fp` | A class with ≥ 30 predictions, ≥ 30 false positives, and precision under 65% | Very often **real objects that were never labeled** (the model is right, the ground truth is wrong); otherwise missing negative examples or a threshold that is too low | Open the background false-positive cell and toggle Ground Truth vs Predictions before doing anything else |
-| `dataset_health` | Test < 50 images, or test < 5% / valid < 10% on unaugmented versions | The metrics are too noisy to act on | Regenerate with a larger held-out split, then re-evaluate |
+| `dataset_health` | The engine flags small test or valid splits | The estimate may be noisy, especially for rare conditions | Inspect coverage and uncertainty; expand held-out data if needed and establish a new control |
 
 ### Performance by Class
 
@@ -133,7 +137,7 @@ Drag the confidence slider (or pass `confidence` to the MCP tool) to see whether
 |---|---|---|
 | Labelers draw boxes differently (tight vs padded, include vs exclude shadows/handles/occluded parts) | Click diagonal cells and compare box edges across images labeled in different jobs (`job:<id>` search) | Write an explicit box-extent rule; relabel the class with the widest variation |
 | Training resolution too low for the object size | `byObjectSize.small` far below medium/large | Raise the model's training resolution; use Tile preprocessing for high-resolution sources; Dynamic Crop around a parent class |
-| Resize mode distorts aspect ratio | Dimension Insights shows wide aspect ratios; "Stretch to" resize in the version | Use "Fit within" or a letterbox resize |
+| Resize mode distorts aspect ratio | Dimension Insights shows wide aspect ratios; "Stretch to" resize in the version | Use "Fit within" where supported; for oriented detection, generate the next version with "Fit (black edges) in" or another offered format. Existing versions remain usable. |
 | Crop or aggressive augmentation cuts objects | mAP@50-95 dropped after adding augmentation | Reduce crop, disable it for small objects, compare against a version without it (playbook: **Wrong Augmentation**) |
 | Mixed annotation types (polygons converted to boxes vs hand-drawn boxes) | Some boxes hug the object, others do not | Standardize on one annotation method for the class |
 | Objects genuinely tiny in frame | Small-object bucket low even at high resolution | Capture closer or with a longer lens; the model cannot localize what it cannot see |
@@ -154,7 +158,7 @@ The evaluation embeds every image, projects to 2D, and clusters them. Each clust
 
 1. Open the weakest cluster (or filter `model_evals_get_image_predictions` by `cluster.id`).
 2. Look at a dozen images and name what they share.
-3. Tag them, then collect more images of exactly that condition for all splits.
+3. Tag them, then collect independent examples of that condition. Keep held-out examples separate; establish a new control if test membership changes.
 
 This is the most reliable way to turn "the model is bad sometimes" into a concrete collection list.
 
@@ -215,8 +219,8 @@ The dataset never shows the model what it fails on.
 | | |
 |---|---|
 | **Signs** | Low mAP across all classes; `class_imbalance` recommendations; large gap between train and test metrics; the model improves every time data is added |
-| **Heuristics** | Order-of-magnitude rules only: roughly 100–200 well-labeled instances per class before a class is learnable at all; 500+ per class for robust results; 1,000+ images before a larger model size pays off. Instances matter more than images for rare classes |
-| **Fix** | Add real images of the weak classes. Augmentation multiplies what you have but does not add new information, so it cannot fix imbalance or coverage. Fork a domain-similar Universe dataset, then check it matches your cameras and labeling standard. Use Roboflow Rapid or Instant to bootstrap a labeler for your own images (playbook: **Roboflow Instant vs Full Training**). Use the previous model as the checkpoint when retraining. Roboflow-specific ways to get more data are tabulated under **Insufficient Data** in the playbook |
+| **Decision** | Inspect the weak class's examples, condition mix, label quality, and held-out coverage. Counts show where to look; they do not establish a universal minimum or a cause by themselves |
+| **Fix** | Collect real images of the missing class or condition under a consistent labeling standard. Augmentation cannot create independent capture conditions. Check a domain-similar Universe dataset against the camera and labeling standard before using it. Choose an initialization deliberately when retraining; prior model weights are a separate experiment, not the default. See **Insufficient Data** in the playbook |
 
 ### Bad data
 
@@ -228,17 +232,17 @@ The dataset never shows the model what it fails on.
 
 ### Model-side causes
 
-If labels are consistent, coverage is adequate, and the class list is learnable, the remaining levers are the model's. Each has a section in `skill://roboflow/roboflow-training-and-evaluation/improvement-playbook.md`:
+Training-side experiments may be useful when the inspected failures support them, even if every data check is not settled. When evidence identifies a label or coverage problem, address that through the appropriate review or collection flow. See `skill://roboflow/roboflow-training-and-evaluation/improvement-playbook.md`:
 
 | Lever | Playbook section |
 |---|---|
 | mAP dropped after augmentation; orientation- or color-sensitive classes; small objects cropped away | **Wrong Augmentation** |
 | Train high, test low, no leakage | **Overfitting** |
-| Plateaued on clean data; need more accuracy or more speed | **Architecture Switching Guide** |
+| Quality or speed target remains unmet; compare model capacity or architecture on compatible data | **Architecture Switching Guide** |
 | Proof of concept in minutes vs production training | **Roboflow Instant vs Full Training** |
 | Small dataset, otherwise healthy | **Insufficient Data** (Universe fork, AI labeling, augmentation) |
 
-Reach for them after the data checks above, not before, because they cost credits and cannot fix a data problem.
+Before a paid training experiment, inspect `versions_get(project_id, version_number)` and call `trainings_describe_recipe(project_id, version_number, model_type)` for its supported settings. Keep the version when only online recipe settings change. Compare the control and candidate with the same held-out data and metric policy; disclose settings that an architecture change requires you to alter.
 
 ## Step 4 — Which Data to Add
 
@@ -251,21 +255,19 @@ Use the diagnosis to decide what goes into the next batch. "More of the same" on
 | Background false positives (after confirming the labels are complete) | Null images of the deployment scene with no target, plus hard negatives: look-alike objects, reflections, printed pictures of the target | Add more positives; that raises confidence on false alarms too |
 | Two classes confused | Contrastive examples: both classes side by side, and the borderline cases the boundary rule now settles | Add only the majority class of the pair |
 | Small objects missed | Higher-resolution captures, closer viewpoints, images where the object is small but clearly visible | Upscale existing images |
-| Coverage gap (a named condition) | That condition specifically, across all splits, under the same labeling standard | A random grab bag |
-| Good in eval, bad in production | A random sample of production images collected through Active Learning, reviewed and added to train, valid, and test | Hand-picked "interesting" production frames only |
+| Coverage gap (a named condition) | That condition under the same labeling standard, reserving independent held-out examples | A random grab bag |
+| Good in eval, bad in production | A representative production sample through Active Learning; use reviewed examples for training and independent examples for evaluation | Hand-picked "interesting" production frames only |
 | Small dataset, otherwise healthy | More of everything, keeping class balance and condition mix | Duplicate frames from the same clips |
 
-**How much, and how.** Add in batches of roughly 20–30% of the current dataset, retrain, and re-evaluate before adding the next batch. Change one thing per version so the metric delta has one explanation. As a starting share, a few percent up to about 10% null background images is enough for most detection projects; more if false positives on empty scenes are the main complaint.
+**How much, and how.** Choose a batch from the observed coverage gap and available annotation budget, then measure whether the targeted error moves. Preserve a held-out control and vary one hypothesis at a time. Add null background images only when inspected false positives show that genuine empty deployment scenes are missing; choose their share from the deployment mix and measured error.
 
 ## Step 5 — Iterate
 
-1. **Baseline.** Record mAP@50, mAP@50-95, per-class recall and precision for the current version, on the test split, at the optimal threshold.
-2. **One change.** Relabel, merge, add a batch, or change one training setting. Not several.
-3. **Keep the exam fixed.** Same test-split membership, same metric, same split, same threshold policy when comparing.
-4. **Retrain from the previous checkpoint** when the prior model was decent and the data change is incremental; start from a public checkpoint after large taxonomy or labeling changes.
-5. **Re-evaluate and compare.** Did the targeted class or cluster move? Did anything else regress?
-6. **Stop when** the metric meets the use-case target from Step 0, or when three consecutive data batches move it by less than the run-to-run noise. Then switch to model-side levers (playbook: **Architecture Switching Guide**, **Wrong Augmentation**), or accept the model and tune the threshold.
-7. **Hand the loop to production.** Once the model is deployed, Active Learning keeps supplying the conditions it still fails on. Filter collection by low confidence or by the weak classes rather than sampling everything.
+1. **Baseline.** Read `projects_health(project_id)`, `versions_get(project_id, version_number)`, the relevant evaluation, and training history. Record the task's target metric, regressions to watch, threshold policy, and known uncertainty.
+2. **Choose a test.** State the inspected failure, hypothesis, changed variable, fixed conditions, and success criterion. Correct confirmed labels through review, collect a missing condition, or test a supported recipe, size, architecture, or initialization.
+3. **Prepare training.** When data and baked preprocessing stay fixed, reuse the ready version. For a training setting, call `trainings_describe_recipe(project_id, version_number, model_type)`, edit its supported template, and use `trainings_create(project_id, version_number, model_type, train_recipe=...)` only within the user's authorization and cost approval. Reproduce the original initialization when establishing a control after corrected data; use a compatible prior-model checkpoint only for a deliberate comparison.
+4. **Measure.** Use `trainings_get(project_id, version_number, training_id, include_epochs=True)` for recorded curves; absent metrics cannot prove convergence or overfitting. Compare the target metric and regressions on the same held-out data and threshold policy. Before cross-version evaluation, use `model_evals_check_compatibility(model_id, project_id, version_number)` and inspect blocks, leakage, and class differences before `model_evals_create`.
+5. **Continue or stop.** Report the measured effect and uncertainty. Preserve the control if the candidate regresses; prepare another informative experiment within scope. Stop when the user's target is met or no useful next test remains with available capabilities, data, and resources. If external data, a review decision, or approval is needed, name that specific action.
 
 ## Related Pages
 

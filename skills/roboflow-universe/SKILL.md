@@ -23,7 +23,9 @@ Open repository of 1M+ computer vision datasets and 50K+ pre-trained models at `
 
 ### MCP Tool
 
-Use `universe_search` to find datasets/models programmatically. Pass a descriptive query (e.g. "hard hat detection construction site").
+When the user supplies a Universe project link such as `https://universe.roboflow.com/{owner}/{project}`, keep that exact owner and project. Call `projects_get(project_id="{owner}/{project}")` to read the public project. For a link naming a version, such as `/dataset/{version}` or `/model/{version}`, also call `versions_get(project_id="{owner}/{project}", version_number={version})`. If the exact project or version is unavailable, say that the supplied link could not be resolved and ask the user to check it. Do not replace it with a similarly named result from search.
+
+Use `universe_search` to discover datasets/models when the user asks for alternatives or describes a topic without an exact project link. Pass a descriptive query (e.g. "hard hat detection construction site").
 
 When someone must **choose a dataset after seeing it** (previews, classes, license, image counts), share the Universe links from the results so they can browse the listings before deciding.
 
@@ -92,11 +94,22 @@ Fork = copy a Universe dataset into your workspace (no download/re-upload needed
 1. Open dataset on Universe
 2. Click **Download Dataset** button
 3. Choose **Train a model with this dataset** (full fork) or **Train from a portion of this dataset** (partial clone)
-4. Dataset copies into your workspace
+4. Wait for the fork to finish before using the dataset in your workspace
 
 After forking you can: rename classes, add/remove images, generate versions, train models.
 
 **Requires:** Logged-in Roboflow account.
+
+For an MCP fork, call `projects_fork` with either the Universe project `url` or its
+`source_project` slug. The response queues the copy and returns a `taskId`; it does
+not confirm that any images were copied. Poll `async_tasks_get(task_id=taskId)`
+until `status` is `completed` or `failed`. A destination with upload screening can
+remain pending while each image receives a verdict. Rejected or failed images are
+excluded, as are images still without a verdict after a day. A `completed` task
+can leave a partial copy, and a `failed` task may also have copied some images.
+Check the task result and use `projects_get` to compare the destination image
+count with the expected source count before describing it as a full copy. If
+the counts cannot be verified, report the copy as unverified.
 
 ## Downloading a Dataset
 
@@ -111,6 +124,14 @@ For local/notebook training instead of Roboflow cloud training.
 Supports all standard export formats (COCO, YOLO, VOC, CreateML, TFRecord, etc.).
 
 Path: Project page > **Download Dataset** button > choose method.
+
+With MCP, call `versions_export(project_id="<owner-workspace>/<public-project>", version_number=1, export_format="coco")` to check or request a public version's export without forking it. Use the owner workspace and project from its Universe URL, the actual version number, and the format the user wants. The public project must remain public; a private project in another workspace cannot be exported this way.
+
+Except for the benchmark workspaces listed below, API exports from another workspace count against the calling workspace across all its API keys and OAuth tokens. Each distinct project/version/format counts once in a window; checking an already admitted target again does not use another slot. The default cap is 100 targets per day. During a workspace's first 30 days, a weekly cap also applies: 20 for free or trial workspaces, 100 for paid workspaces. A raised `foreignExportsPerDay` cap exempts a workspace from the weekly cap and raises its daily cap. Exports of the caller's own projects do not count. The daily and weekly windows start with the first admitted export in each window.
+
+If the API returns `429` with `foreign_export_daily_limit_exceeded` or `foreign_export_weekly_limit_exceeded`, use its `Retry-After` value (seconds until that window resets) before trying a new target again. Do not repeatedly retry a rejected export. See `skill://roboflow/roboflow-api-reference/rest-api.md` for the REST response details.
+
+When exporting a public version through `versions_export(project_id, version_number, export_format)` or the REST API, projects owned by the `roboflow-100`, `rf100-vl`, `rf100-vl-fsod`, `rf20-vl`, and `rf20-vl-fsod` workspaces consume neither the calling workspace's daily nor weekly foreign-export allowance. The exemption follows the owning workspace; other public projects can still count against those limits.
 
 ## Using a Universe Model
 
@@ -137,6 +158,10 @@ Fork the dataset, then train your own model using the forked data. Use a Univers
 | Segmentation | mAP, precision, recall |
 
 ## MCP Tool Reference
+
+`projects_get(project_id="{owner}/{project}")` — Read the exact public project from a Universe link.
+
+`versions_get(project_id="{owner}/{project}", version_number={version})` — Read the exact version named in a dataset or model link.
 
 `universe_search` — Search Universe for datasets/models.
 
