@@ -88,6 +88,15 @@ Base URL: `https://app.roboflow.com`
 | Deploy workflow | `/{ws}/workflows/{id}` -> Deploy | Inference SDK, REST API |
 | List available blocks | `/{ws}/workflows/{id}` -> block palette | MCP: `workflow_blocks_list` |
 
+## Custom Apps
+
+| Intent | Web URL | Alternatives |
+|--------|---------|-------------|
+| Find or view a published Custom App | `/{ws}/apps`; published app at `/{ws}/apps/run/{appId}` | `view_apps` grants published-app viewing. MCP: `apps_list`, `apps_read` when available; see `skill://roboflow/roboflow-custom-apps/SKILL.md` |
+| Create or edit a Custom App draft | `/{ws}/apps` -> builder | `manage_apps` grants draft authoring. MCP: `apps_read_source`, `apps_read_contract`, `apps_create`, `apps_write_files` when available; see `skill://roboflow/roboflow-custom-apps/SKILL.md` |
+| Prepare a private draft preview | `/{ws}/apps/preview/{appId}` | `manage_apps` grants draft previews. MCP: `apps_preview` when available; see `skill://roboflow/roboflow-custom-apps/SKILL.md` |
+| Publish a Cloud App | `/{ws}/apps/preview/{appId}` -> Publish | Requires `publish_apps` and a matching ready preview; Agent and OAuth publish calls are disabled. See `skill://roboflow/roboflow-custom-apps/SKILL.md` |
+
 ## Universe (Pretrained Models & Datasets)
 
 | Intent | Web URL | Alternatives |
