@@ -152,11 +152,19 @@ Enable at project creation: "Share image annotations with other projects". Look 
 
 Reusing a group name that another project already has, including a project in the Trash, shares annotations the same way. Uploads of images that project already annotated then fail with "Image was already annotated". Pick an unused name unless sharing is intended; `projects_list` and `trash_list` show each project's `annotation` group.
 
+## Oriented boxes
+
+For `oriented-object-detection`, use `annotations_get(project_id, image_ids)` on a server that supports this project type. Read at most 25 images per call and check annotation validity before treating an empty result as unlabeled. Each `obb` is `[center x, center y, width, height, angle]` in image pixels; the angle is clockwise radians. Keep the ordered axes and full angle, even for squares. The class heading policy determines whether the local +x edge represents a semantic front. It belongs to the project class, not an individual box; changing it does not rewrite geometry. A version freezes the policy for training and evaluation.
+
+For imports, ordinary COCO boxes and five-column YOLO TXT cannot preserve native orientation. Confirm a supported native format and heading policy before uploading. Imported classes without heading metadata are undirected. Copying annotations into an oriented project requires matching heading settings for every source class in the destination; raw image copies are allowed. An oriented annotation group cannot include another project type, even if that project is in the Trash. Oriented projects sharing a group keep separate heading policies.
+
+`annotations_save` accepts annotation files for supported project formats, not arbitrary native read envelopes. Its current YOLO TXT example is axis-aligned and loses the angle. Verify the connected tool and API accept a native oriented write format before using it. The website editor's native save route is not an MCP tool.
+
 ## MCP Tools Available
 
 | Tool | Purpose |
 |------|---------|
-| `annotations_save` | Save annotations (bboxes, polygons, classifications) to a project image |
+| `annotations_save` | Save an annotation file in a format supported by the project's task; do not use axis-aligned YOLO TXT or the native read envelope as an oriented-box write |
 | `annotation_batches_list` | List all batches in a project |
 | `annotation_batches_get` | Get details of a specific batch |
 | `annotation_jobs_create` | Create a labeling job (assign batch to team members) |

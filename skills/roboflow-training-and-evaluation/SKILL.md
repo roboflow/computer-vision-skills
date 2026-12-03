@@ -18,7 +18,7 @@ Upload/Annotate Images
           → Evaluate (auto-runs for paid users)
 ```
 
-**Version = frozen snapshot.** Changes to the project after version creation do not affect it. Configure preprocessing (resize, contrast, etc.) and augmentation (flip, rotate, mosaic, etc.) during version generation.
+**Version = frozen snapshot.** Project changes do not affect it. Set preprocessing and augmentation during generation. For native oriented detection, read [oriented-detection.md](./oriented-detection.md).
 
 ## Available Model Architectures
 

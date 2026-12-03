@@ -30,6 +30,7 @@ not be reversible.
 | Type | Annotation Format | Use Case |
 |------|-------------------|----------|
 | Object Detection | Bounding box (polygon/mask auto-converted) | Locate objects with boxes |
+| Oriented Object Detection | Rotated rectangle with native angle and per-class heading policy | Locate objects whose orientation matters |
 | Instance Segmentation | Polygon, Mask | Pixel-level per-object boundaries |
 | Semantic Segmentation | Polygon, Mask | Pixel-level class regions |
 | Keypoint Detection | Keypoints (skeleton) | Pose/skeleton estimation |
@@ -37,6 +38,8 @@ not be reversible.
 | Multi-Label Classification | Image-level labels | Multiple classes per image |
 
 Project type is set at creation and **cannot be changed later**.
+
+For rotated labels, use `projects_create(project_type="oriented-object-detection")` when the connected tool offers that type; the website's creation UI requires workspace rollout. `annotations_get(project_id, image_ids)` reads native geometry where supported. Preserve `[center x, center y, width, height, angle]` and the per-class heading policy. See [labeling.md](./labeling.md#oriented-boxes) for read and write limits.
 
 ## Uploading Data
 
@@ -86,6 +89,7 @@ After either flow returns `taskId` (and the fallback's client PUT), poll `image_
 Both flows use the same image and annotation import behavior:
 
 - **Annotations are imported.** The zip can hold annotation files next to the images. They are parsed like in the web uploader: COCO JSON (`_annotations.coco.json`), YOLO TXT (with `data.yaml` or `classes.txt`), Pascal VOC XML, CreateML JSON, CSV, and more. Annotations are matched to images by file name. In classification projects, an image's parent folder name is its class.
+- **Oriented imports need a native format.** Ordinary COCO boxes and five-column YOLO TXT lose orientation. Check the import format and heading policy; see [labeling.md](./labeling.md#oriented-boxes).
 - **Folders set splits.** A `train/`, `valid/` or `test/` folder (also `training/`, `validation/`, `val/`, `testing/`) anywhere in an image or video's path sets its split. Other files use the `split` argument.
 - **Without upload screening, annotated images go straight into the Dataset.** There is no annotation job to accept, unless the workspace has annotation review turned on (then they wait in a review job). Images without annotations land in a batch (`batch_name`, default "Uploaded via API"). For manual labeling, resolve the imported image IDs and open `annotation_editor_open`; use `annotations_save` for programmatic labels. Do not add images to the Dataset merely to open or save in the editor.
 - **Duplicates still get their annotations.** An image already in the project is not stored again, but its annotation from the zip is saved. If it already has an annotation, that one is kept and the image is listed in `annotationErrors` as "Image was already annotated"; pass `annotation_overwrite=true` to replace it. Classification labels are always replaced.
@@ -237,6 +241,8 @@ Annotation group = the category encompassing all classes in a project. Projects 
 
 **Reusing a group name shares annotations, even with a project in the Trash.** The group is just the `annotation` name given at creation. A new project created with a name that another project already uses (trashed projects included) silently joins that group: images uploaded to it that already exist in the workspace come with their annotations, and uploading them with annotations fails with "Image was already annotated". Unless the user wants shared annotations, check the `annotation` values from `projects_list` and `trash_list` before `projects_create` and pick a name no other project uses.
 
+Oriented projects cannot share a group with another project type, including one in the Trash. Each oriented project keeps its own heading policy.
+
 ## Project Folders
 
 Folders group projects for organization. SSO workspaces can restrict folder access to specific team members.
@@ -263,7 +269,7 @@ Don't guess a project's type or license. Confirm both with the user before calli
 
 ## MCP Tools Available
 
-For manual image labels or corrections, prefer `annotation_editor_open`; `annotations_save` is the programmatic write path.
+For manual labels, prefer `annotation_editor_open`. Use `annotations_save` only with a format verified for the project's task; see [labeling.md](./labeling.md#oriented-boxes) for oriented limits.
 
 | Tool | Purpose |
 |------|---------|

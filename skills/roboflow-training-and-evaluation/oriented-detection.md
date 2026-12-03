@@ -1,0 +1,5 @@
+# Native oriented detection
+
+Treat `oriented-object-detection` as its own project and model task. Labels use native `[center x, center y, width, height, angle]` geometry in image pixels with clockwise radians. Preserve the ordered sides and angle through version generation, including for squares. The per-class heading policy says whether the local +x edge has a semantic front. A generated version freezes that policy, so a later project heading change does not change an existing version or trained model's metadata.
+
+Read current labels with `annotations_get(project_id, image_ids)` on an MCP server that supports oriented projects. Check annotation validity before interpreting an empty result. The usual axis-aligned detection recommendations do not establish support for native oriented training: inspect the available oriented model choices and the version's export before launching a training. The platform requires a native oriented version and matching export; an export still being prepared can defer training. Evaluate orientation and heading results as well as localization, using the version's frozen policy.
