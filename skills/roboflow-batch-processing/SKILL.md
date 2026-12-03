@@ -52,7 +52,9 @@ already happened, via uploads or a datasource mirror.
 - The workspace needs the batch-processing feature. Gated calls fail with a
   402 "Batch processing is not enabled for this workspace. Upgrade your plan
   or contact sales at https://roboflow.com/sales."
-- Jobs consume credits; the workspace must have a positive balance.
+- Jobs use the workspace's applicable billing terms. A new per-call job requires
+  a credit-based workspace with available credits; check the workspace's terms
+  before estimating or starting a paid run.
 - The Workflow must already exist in the workspace (`workflows_list`,
   `workflows_create`). Jobs reference it by `workflow_id`; there is no
   inline-spec option.
@@ -211,6 +213,31 @@ shows every staged batch in the workspace (inputs and job results).
 
 ## 3. Start the job
 
+### Billing for new jobs
+
+Where per-call Batch billing has been enabled and the job qualifies, newly
+admitted image and video jobs charge standard model calls at 0.50 times the
+applicable Serverless model rate for image jobs and 0.45 times that rate for
+video jobs. These are launch multipliers, not fixed credit prices. The model
+rate depends on the model and current pricing, and eligible volume discounts
+and workspace credit conversion still apply. Worker compute time is not
+charged on these per-call jobs. Custom Python and vision-language model (VLM)
+usage keeps its ordinary duration charges without the Batch multiplier; a VLM
+with frames but no duration uses the ordinary per-image fallback rate.
+
+Per-call admission is conditional on the region's pricing and shard recovery
+rollout, job configuration, and a credit-based workspace. A request that is
+incompatible with per-call billing can fail with HTTP 400; missing regional
+readiness can fail with HTTP 503. Do not assume an unaccepted job will fall
+back to worker-compute billing or change a workspace's billing plan to make it
+eligible. An accepted job keeps the billing policy stored at creation on
+retry or resume, including a legacy compute-time policy or an earlier frozen
+multiplier. The job metadata's billing summary reports usage, but does not
+expose its frozen multiplier. If the stored policy cannot be verified, avoid
+a definitive restart quote. Replayed hosted calls on an unfinished shard can
+be charged again. For a cost estimate, use the `roboflow-plans-and-pricing`
+skill to verify current rates and the workspace's applicable terms.
+
 CLI, images:
 
 ```bash
@@ -265,8 +292,8 @@ job over the whole batch:
    than about a second of model time, CPU workers will crawl through a large
    batch: take `gpu`.
 2. **Inspect the Workflow spec** (`workflows_get`): count the model steps and
-   note their sizes. One small fine-tuned detector/classifier: `cpu` is the
-   cheapest and usually enough. Several models chained, or any large
+   note their sizes. One small fine-tuned detector/classifier: `cpu` is
+   usually enough. Several models chained, or any large
    foundation model (SAM family, CLIP, OCR, VLM blocks): `gpu`.
 
 Videos multiply per-frame work with `--max-video-fps`, so lean `gpu` there

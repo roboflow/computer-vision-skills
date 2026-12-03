@@ -49,6 +49,24 @@ When helping users estimate costs:
    - **High volume / continuous** → Self-hosted via inference server/inference-sdk
    - **Predictable production load** → Dedicated deployment
 
+For Batch Processing, first establish whether the job is newly admitted under
+per-call billing or already has a stored billing policy. Where per-call pricing
+is active and the new image or video job qualifies, standard model calls use
+the current model-specific Serverless rate multiplied by 0.50 for image jobs
+or 0.45 for video jobs, then applicable volume discounts and workspace credit
+conversion. Worker compute time is not charged on those jobs. Custom Python
+and VLM duration usage retains its ordinary rate without that multiplier; a
+VLM with frames but no duration uses the ordinary per-image fallback rate.
+These multipliers do not establish a fixed credit or dollar estimate: verify
+current published model rates, job usage assumptions, rollout eligibility, and
+the workspace's actual billing terms. A new job incompatible with per-call
+billing can receive HTTP 400, while missing regional readiness can produce
+HTTP 503. Accepted jobs retain their stored policy on retry or resume,
+including legacy compute-time billing or an earlier multiplier. The job
+metadata's billing summary does not expose its frozen multiplier, so avoid a
+definitive existing-job quote if the stored policy cannot be verified.
+Replayed hosted calls on unfinished shards can incur additional usage.
+
 ## Where to Check
 
 | What | URL |
