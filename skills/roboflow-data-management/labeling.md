@@ -50,14 +50,14 @@ Hold `Shift` + click or drag-select multiple annotations. Right-click for bulk a
 
 ## AI Labeling Features
 
-All AI labeling features consume credits. See `roboflow.com/credits` for rates.
+AI labeling jobs can consume credits. Check `autolabel_models_list` for current Auto Label pricing; previews spend no credits. See `roboflow.com/credits` for other rates.
 
 | Feature | Trigger | What It Does | Best For |
 |---------|---------|--------------|----------|
 | **Label Assist** | Magic wand in annotator | Runs a trained model (yours or public) on each image as you navigate | Labeling after you have a trained model |
 | **Smart Polygon (SAM)** | `S` -> "Enhanced" | Segment Anything runs in-browser; hover for mask preview, click to apply | First dataset version, segmentation tasks |
 | **Box Prompting** | Box Prompting tool in toolbar | Draw 1+ example boxes, model finds similar objects in image | Many identical objects per image (screws, cells) |
-| **Auto Label** | Upload -> "Auto Label" | Foundation model (Grounding DINO / Grounded SAM / CLIP) labels entire batch | Common objects in bulk (vehicles, people, cans) |
+| **Auto Label** | Upload -> "Auto Label" or `autolabel_start` | A catalog or trained model labels an image batch | Bulk labeling for the project's annotation type |
 
 ### Label Assist Details
 
@@ -87,13 +87,15 @@ All AI labeling features consume credits. See `roboflow.com/credits` for rates.
 
 ### Auto Label Details
 
-1. Upload images -> select "Auto Label"
-2. Define classes + optional text descriptions
-3. "Generate Test Results" on 4-image subset (free, no credits)
-4. Adjust confidence per class
-5. "Auto Label with This Model" to run on full batch
+For an image batch, call `autolabel_models_list()` first. Select an entry that is `available` and supports the project's `projectTypes`, `labelType`, and, for classification, `multilabel` setting. Read its `guidance`, `ontologyFormat`, `fixedConfidence`, class limits, and pricing. `isDefault` identifies the workspace's **object detection** default; it does not identify the segmentation or classification default. Catalog results and an explicit user choice take precedence over static examples. An unavailable entry can include `unavailableReason`; do not assume a model is usable just because its ID appears in a list.
 
-Models used: Grounding DINO (detection), Grounded SAM (segmentation), CLIP (classification), or your own Roboflow-trained model.
+When no model was chosen, object detection starts with GPT-6.1 Terra (`gpt-6-1-terra-boxes`) on free or trial workspaces and GPT-6.2 Sol (`gpt-6-2-sol-boxes`) on paid workspaces or when usage is unknown. Instance segmentation starts with the corresponding `gpt-6-1-terra-sam3-masks` or `gpt-6-2-sol-sam3-masks` when available; otherwise the API can fall back to `sam3-rle`. Single-label and multi-label classification start with `gpt-6-1-terra-classification` and `gpt-6-1-terra-multi-label-classification`, respectively. These are starting candidates: check the returned catalog and preview representative data before choosing.
+
+For classification, GPT-6 Luna offers `gpt-6-luna-classification` for one class per image and `gpt-6-luna-multi-label-classification` for multiple classes. The single-label model requires 2 to 255 classes; the multi-label model permits up to 400. Both use class names or saved descriptions and report a probability per class. Set `confidence_thresholds` by output class when the acceptance threshold matters; `default_confidence` applies to all classes unless overridden. Compare previews with GPT-6.1 Terra when accuracy matters, particularly for fine-grained or similar classes. Check `available` and the catalog's limits before selecting Luna.
+
+Preview a representative image with `autolabel_preview(project_id, model, image, ontology)` and inspect missing classes, detection counts, and block errors. The preview creates no job and spends no credits, but is rate limited. Map prompts to output classes in `ontology`, for example `{"a city bus": "bus"}`; a class-name list also works. For entries with `ontologyFormat="classes"`, only class names are used. Start the chosen model with `autolabel_start(project_id, batch_id, model, model_type='foundational', ontology, size_filter)` using the same ontology. `size_filter` optionally sets inclusive pixel bounds such as `{"minWidth": 20, "maxHeight": 400}` on each label's box; classification ignores it. Review the batch cost and ask before starting the paid job.
+
+Quote `creditsPerImage` as the workspace Auto Label charge and `providerCreditsPerImage`, when present, as an additional provider charge. A zero provider value means no additional provider charge, not a free Auto Label job. Check `introductoryPrice` when present before estimating the current charge. Use the returned values rather than a fixed price. A trained Roboflow model uses `model_type='roboflow'` and its model ID, not a catalog foundation ID.
 
 ## Annotation Workflow
 

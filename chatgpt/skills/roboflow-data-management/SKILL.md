@@ -5,6 +5,8 @@ description: Upload images or videos; manually annotate, correct or review image
 
 # Data Management on Roboflow
 
+For image batch Auto Label, use `autolabel_models_list` to check compatible, available models and current per-image charges. Preview a representative image with `autolabel_preview(project_id, model, image, ontology)`, then, after paid-job approval, use `autolabel_start(project_id, batch_id, model, model_type='foundational', ontology, size_filter)`. See [labeling guidance](labeling.md#auto-label-details) for defaults, GPT-6 Luna classification limits, per-class thresholds, and pricing.
+
 ## Manual annotation in chat
 
 Use `annotation_editor_open` for “a few images to annotate,” labeling from scratch, missed boxes or reviewing Auto Label results. Read `skill://roboflow-apps/annotation-editor/SKILL.md` for supported project types and preparation. Auto Label is optional.
