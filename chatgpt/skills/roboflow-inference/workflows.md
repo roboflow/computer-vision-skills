@@ -151,9 +151,18 @@ the edit. For a specific named branch, use the Workflow document ID with
 Pass that exact receipt as `branch_save` to `workflows_update` or
 `workflow_versions_save`. On a head conflict, read the draft again and reconcile
 the change before retrying; do not silently overwrite another edit. Preview a named branch with
-`workflow_branch_merge_preview` before `workflow_branch_merge`. Pass both heads
-from that preview. Merging changes Main but does not publish; overwriting Main on
-conflict requires the user's explicit intent. A receipt for Main already saves Main.
+`workflow_branch_merge_preview` before calling
+`workflow_branch_merge(workflow_id=..., branch_id=..., expected_head_version_id=...,
+expected_main_head_version_id=..., message=...)`. Pass the branch and Main heads
+from that same preview. Use the optional `message` to describe the merge in the
+user's words. The API trims it, treats a blank message as absent, and rejects a
+message over 2000 characters. Its first line (up to 120 characters) titles the
+merged Main version; without a message, the branch name is used.
+
+If either head changes, preview again and reconcile before retrying. A merge
+conflict leaves Main unchanged; only set `overwrite_main=true` when the user
+explicitly wants to discard Main's conflicting changes. Merging changes Main
+but does not publish. A receipt for Main already saves Main.
 
 ### Publishing with checks or manual approval
 
