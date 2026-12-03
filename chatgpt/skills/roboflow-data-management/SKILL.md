@@ -7,7 +7,7 @@ description: Upload images or videos; manually annotate, correct or review image
 
 ## Manual annotation in chat
 
-Use `annotation_editor_open` for “a few images to annotate,” labeling from scratch, missed boxes or reviewing Auto Label results. Read `skill://roboflow-apps/annotation-editor/SKILL.md` for supported project types and preparation. Auto Label is optional.
+Use `annotation_editor_open` for “a few images to annotate,” labeling from scratch, missed boxes or reviewing Auto Label results. It opens an image editor, not the native Action Recognition video editor. For video job review, use the website video editor or the job review tools described in `skill://roboflow/roboflow-data-management/labeling.md`. Auto Label is optional. Read `skill://roboflow-apps/annotation-editor/SKILL.md` for supported image project types and preparation.
 
 Resolve attachments, selected project/Asset Library images, a batch or annotation job. If the source is unknown, ask whether they will supply files or mean existing Roboflow images. Reuse known project/classes; ask about labels or project type only to resolve a new destination. Do not request internal IDs or invent images.
 

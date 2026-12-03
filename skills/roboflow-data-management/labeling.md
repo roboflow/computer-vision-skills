@@ -5,7 +5,7 @@ description: Annotation tools, AI labeling features (Label Assist, Smart Polygon
 
 # Labeling & Annotation on Roboflow
 
-For manual labeling or correction in a chat that supports MCP apps, use `annotation_editor_open` and read `skill://roboflow-apps/annotation-editor/SKILL.md`. It can open blank or already labeled images, including a batch or Auto Label selection, without moving them into an annotation job or Dataset. The controls and team workflows below describe the full Roboflow website; they are not a claim that every feature is present in the chat editor.
+For manual image labeling or correction in a chat that supports MCP apps, use `annotation_editor_open` and read `skill://roboflow-apps/annotation-editor/SKILL.md`. It can open blank or already labeled images, including a batch or Auto Label selection, without moving them into an annotation job or Dataset. It opens an image editor, not the native video editor. The controls and team workflows below describe the full Roboflow website; they are not a claim that every feature is present in the chat editor.
 
 ## Annotation Tools
 
@@ -125,9 +125,11 @@ Batches can only be deleted from Unassigned. Move back first if needed.
 
 ### Review Mode
 
-Reviewer sees images in Approved / Rejected / To Do tabs:
-- **Approve** — image moves to Dataset
-- **Reject** — image returns to Annotating for rework
+For an Action Recognition job in Review, open its video in the Roboflow website's native video editor. The reviewer can approve or reject the video with the on-screen controls or `A` / `R`, and undo a decision with Undo or `U`. The editor waits for pending video annotation saves before applying a decision. A failed save prevents the decision; resolve it before retrying. The reviewer can continue to the next video after a decision.
+
+Review changes the video's status within its job: `approved`, `rejected`, or `annotated` after Undo. It does not itself accept the video into the Dataset. Accepting reviewed work into the Dataset is a separate job action; rejection marks work for rework.
+
+For MCP review, page through `annotation_jobs_images_list(project_id, job_id, limit, after)` to get the job's item IDs; in an Action Recognition job these are video Source IDs despite the tool's image wording. Use `annotation_jobs_review_image(project_id, job_id, image_id=<video Source ID>, status="approved"|"rejected"|"annotated")` for an explicit decision or undo. Confirm the project, job, video and intended status with the user before changing a review decision. Do not use `annotation_editor_open` to open a video.
 
 ### Collaboration Features
 
@@ -160,3 +162,5 @@ Reusing a group name that another project already has, including a project in th
 | `annotation_batches_list` | List all batches in a project |
 | `annotation_batches_get` | Get details of a specific batch |
 | `annotation_jobs_create` | Create a labeling job (assign batch to team members) |
+| `annotation_jobs_images_list` | Page through job item IDs; Action Recognition job items are video Source IDs |
+| `annotation_jobs_review_image` | Approve, reject or undo one job item by setting its review status |
