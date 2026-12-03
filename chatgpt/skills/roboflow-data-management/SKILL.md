@@ -105,7 +105,9 @@ as such rather than retrying the upload to bypass screening.
 
 ## Tags
 
-Tags are free-form labels on images for organization and filtering.
+Tags label image and video Sources for organization and filtering.
+
+For a video's Source tags and metadata, use `images_search(project_id, media_types=['video'], fields=['id','name','filename','tags','user_metadata'])`. Use the returned Source `id`, not a video segment ID, in `images_update_metadata(image_id=<video Source ID>, metadata={...}, remove_metadata=[...], add_tags=[...], remove_tags=[...])`. Pass only the changes requested: `metadata` sets keys, `remove_metadata` deletes keys, and the tag lists add or remove tags. Search again to verify the saved values. The video editor's Tags and Metadata panel can also show and edit them when access allows.
 
 | Action | How |
 |--------|-----|
@@ -270,6 +272,7 @@ For manual image labels or corrections, prefer `annotation_editor_open`; `annota
 | `projects_create` | Create a new project (specify type and an unused annotation group unless sharing is intended) |
 | `projects_list` / `projects_get` | List or get project details |
 | `images_search` | Semantic search inside one project, with tag, class, Dataset, batch and job filters (no RoboQL) |
+| `images_update_metadata` | Set or remove Source metadata and tags, including on videos |
 | `images_workspace_search` | RoboQL search across the workspace, e.g. `project:my-project split:valid` |
 | `image_upload_files` / `image_upload` / `image_upload_status` | Prefer host-assisted image uploads; use client ZIP + signed PUT when needed; poll the import task |
 | `images_screening_status` | Read the outcome of an image held for upload screening |
