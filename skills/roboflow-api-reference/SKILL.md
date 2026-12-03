@@ -84,7 +84,7 @@ result = model.predict("image.jpg", confidence=40).json()
 ## Rate Limits
 
 - Serverless API: rate limits vary by plan
-- File upload max: 20 MB
+- Upload limits depend on the transfer method; see [Uploading Data](../roboflow-data-management/uploading-data.md).
 
 ## Related Pages
 

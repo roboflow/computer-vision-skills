@@ -173,7 +173,7 @@ inference rf-cloud data-staging export-batch \
 ### Notes and constraints
 
 - **Async only** — minutes-to-hours latency depending on volume and hardware. Not for real-time.
-- **Pricing**: per job; GPU jobs cost more than CPU. See [`roboflow-plans-and-pricing`](../roboflow-plans-and-pricing/SKILL.md).
+- **Pricing**: see [`roboflow-plans-and-pricing`](../roboflow-plans-and-pricing/SKILL.md#cost-estimation-guidance) for per-call eligibility, stored job policies, and cost estimation.
 - **Image-references ingest** requires signed URLs from trusted sources; arbitrary public URLs are rejected — stage to a local directory or cloud-storage path instead.
 
 Full reference: [Roboflow Batch Processing docs](https://docs.roboflow.com/deploy/batch-processing).

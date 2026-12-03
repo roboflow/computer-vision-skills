@@ -83,7 +83,7 @@ project.upload(
 )
 ```
 
-Image limits: max 20 MB, max 16400x10900 px. Duplicate images are skipped.
+See [Uploading Data](../roboflow-data-management/uploading-data.md) for project image import limits and duplicate handling.
 
 ## Versions
 
