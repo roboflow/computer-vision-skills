@@ -3,6 +3,28 @@
 Use the live tool schemas for parameters and permissions. Device changes require
 user authorization; an accepted command or saved patch does not prove it is live.
 
+## Free-plan Roboflow OS Lite
+
+On a free workspace without Device Monitoring, create a camera device with
+`devices_create(device_name=..., device_type="edge", os="roboflow-os", os_lite=true)`.
+The workspace can have up to three OS Lite devices. Creation returns no install
+session (`installId: null`); use `devices_os_image_get` to select a supported
+board and build its OS Lite image. Offline QR provisioning, device duplication,
+secure gateways and folder placement are unavailable in this tier.
+
+OS Lite supports camera streams from RTSP URLs, USB cameras and test patterns,
+plus live viewing and running Workflows on those streams. Use the device stream
+tools for supported stream actions. With `devices_update_config(config=...)`,
+limit changes to camera streams and their Workflows, camera viewing controls,
+timezone or device name. A successful config save can still be staged or deferred;
+check `devices_get_config` before treating it as active.
+
+Device Monitoring is required for Asset Library video streams, industrial cameras,
+the RTSP Simulator service, other service management, network probes and PoE
+resets. An RTSP camera URL is supported on OS Lite; installing or configuring an
+RTSP Simulator service is a separate, gated operation. Paid workspaces retain
+full device access, and a free workspace with Device Monitoring has full access.
+
 ## Secure gateways
 
 `devices_create` accepts `runtime` and `secure_gateway_id`. Creating a device of
