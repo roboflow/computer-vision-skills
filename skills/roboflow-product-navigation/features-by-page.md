@@ -61,7 +61,7 @@ Base URL: `https://app.roboflow.com`
 | Train specific version | `/{ws}/{proj}/{version}/train` | MCP: `trainings_create` |
 | Check training status | `/{ws}/{proj}/{version}` (shows progress bar) | MCP: `trainings_get` with project, version, and `training_id`; use `trainings_list` to find the run |
 | View training results (mAP, etc.) | `/{ws}/{proj}/{version}/train/results` | MCP: `models_get` |
-| View model evaluation (recommendations, per-class, confusion matrix, vector explorer) | `/{ws}/{proj}/models/{modelId}` -> View Evaluation | MCP: `model_evals_list` then `model_evals_get_*`; `model_evals_get` returns the `app_url` of one evaluation when its model still exists; see `skill://roboflow/roboflow-training-and-evaluation/model-diagnosis.md` |
+| View model evaluation (recommendations, per-class, confusion matrix, vector explorer) | `/{ws}/{proj}/models/{modelId}` -> View Evaluation | MCP: `model_evals_list` then `model_evals_get_*`; `model_evals_get` returns the `app_url` of one evaluation, when it has one; see `skill://roboflow/roboflow-training-and-evaluation/model-diagnosis.md` |
 | Cancel training | `/{ws}/{proj}/{version}` -> Cancel button | -- |
 | Use Roboflow Instant (auto-train) | Triggers on batch approval | -- |
 
