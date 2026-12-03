@@ -37,7 +37,7 @@ Model not good enough?
 ├─ mAP@50 fine but mAP@50-95 / mAP@75 poor (finds objects, boxes are loose)?
 │  ├─ Box extents vary between labelers/jobs → Write a box-extent rule, relabel the worst class
 │  ├─ Small-object bucket low → Increase training resolution, Tile preprocessing, capture closer
-│  └─ Crop/stretch in the version → Reduce crop, use "Fit within" resize
+│  └─ Crop/stretch in the version → Reduce crop; use "Fit within" for supported project types, or "Fit (black edges) in" for oriented detection
 │
 ├─ High false positives (model sees objects that aren't there)?
 │  ├─ Click the background FP cell → Are the "false positives" real objects?

@@ -20,6 +20,8 @@ Upload/Annotate Images
 
 **Version = frozen snapshot.** Changes to the project after version creation do not affect it. Configure preprocessing (resize, contrast, etc.) and augmentation (flip, rotate, mosaic, etc.) during version generation.
 
+Choose resize by project type. For oriented detection, `versions_generate(project_id, preprocessing)` accepts `Fit (black edges) in`; it rejects `Stretch to`, `Fit within`, and `Fit (reflect edges) in` for new versions. Older versions remain usable. Confirm preprocessing before generation; see `skill://roboflow/roboflow-data-management/SKILL.md` for the request shape.
+
 ## Available Model Architectures
 
 ### Object Detection

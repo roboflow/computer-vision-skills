@@ -157,7 +157,7 @@ A version is a **frozen snapshot** of the dataset at a point in time. Changes to
 | Step | Effect |
 |------|--------|
 | Auto-Orient | Strips EXIF, normalizes orientation |
-| Resize | Stretch to / Fit within / Fit (black edges) / Fit (white edges) |
+| Resize | Choose by project type. Oriented object detection supports Fill (with center crop) in, Fit (black edges) in, and Fit (white edges) in; other project types have different choices. |
 | Grayscale | Convert RGB to single channel |
 | Auto-Adjust Contrast | Contrast Stretching / Histogram Equalization / Adaptive (CLAHE) |
 | Isolate Objects | Crop each bbox into separate image (converts OD to classification) |
@@ -168,6 +168,8 @@ A version is a **frozen snapshot** of the dataset at a point in time. Changes to
 | Filter Null | Control percentage of unannotated images |
 | Filter by Tag | Require / Exclude / Allow images by tag |
 | Random Sample | Sample a percentage of images per split |
+
+For an `oriented-object-detection` project, use `Fit (black edges) in` as the usual aspect-preserving resize. New oriented versions reject `Stretch to`, `Fit within`, and `Fit (reflect edges) in`. Stretching distorts rotated boxes, and reflected edges do not carry their geometry. With `versions_generate`, pass the project slug and a request-shaped preprocessing option, for example `versions_generate(project_id="my-project", preprocessing={"resize": {"width": 640, "height": 640, "format": "Fit (black edges) in"}})`. Confirm the user's preprocessing choice before generating; an existing version made with an older resize format remains usable.
 
 ### Augmentation Options
 
