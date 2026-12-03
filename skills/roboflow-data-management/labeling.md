@@ -152,11 +152,22 @@ Enable at project creation: "Share image annotations with other projects". Look 
 
 Reusing a group name that another project already has, including a project in the Trash, shares annotations the same way. Uploads of images that project already annotated then fail with "Image was already annotated". Pick an unused name unless sharing is intended; `projects_list` and `trash_list` show each project's `annotation` group.
 
+## Oriented boxes
+
+For `oriented-object-detection`, use `annotations_get(project_id, image_ids)` on a server that supports this project type. Read at most 25 images per call and check `annotation_valid` before treating an empty result as unlabeled. Each `obb` is `[center_x, center_y, width, height, angle]` in image pixels; the angle is clockwise radians. Keep the ordered axes and full angle, even for squares. The `class_heading` map describes whether each project's class has a semantic front along the local +x edge; a missing class entry defaults to front enabled. Heading is not a box field. Changing the project's policy does not rewrite geometry. A version freezes the policy for training and evaluation.
+
+For imports, use native COCO OBB JSON. Ordinary COCO boxes and five-column YOLO TXT cannot preserve orientation. Imported classes without heading metadata are undirected. Copying annotations into an oriented project requires matching heading settings for every source class in the destination; raw image copies are allowed. An oriented annotation group cannot include another project type, even if that project is in the Trash. Oriented projects sharing a group keep separate heading policies.
+
+When `annotations_save_oriented(project_id, image_id, expected_group_version, boxes, is_null)` is available, read the image first and pass its `annotation_group_version`. Send the **complete replacement** box list, including boxes to keep. Each box needs `id`, `label`, `type: "oriented-box"`, and a finite `obb` with positive ordered width and height. To mark the image explicitly null, send `boxes=[]` and `is_null=true`. A stale revision fails; read again, reconcile, and retry. After a timeout, read again before retrying because the save may have succeeded. This tool does not change class heading, job status, or Dataset membership.
+
+Where the connected catalog instead supports COCO OBB through `annotations_save(project_id, image_id, annotation_content, annotation_name)`, send a COCO OBB JSON document with `images`, `categories`, and `annotations` containing `obb` arrays, using a `.json` annotation name. Verify that format on the connected server before writing. This file path has its own overwrite behavior and does not offer `expected_group_version`; do not treat it as a revision-checked native replacement. Never pass the `annotations_get` envelope or axis-aligned YOLO TXT as an oriented write. The website editor's native save route is not an MCP tool.
+
 ## MCP Tools Available
 
 | Tool | Purpose |
 |------|---------|
-| `annotations_save` | Save annotations (bboxes, polygons, classifications) to a project image |
+| `annotations_save_oriented` | When available, replace the complete oriented box list using the revision from `annotations_get` |
+| `annotations_save` | Save a supported annotation file; use verified COCO OBB JSON for oriented projects, never axis-aligned YOLO TXT or the native read envelope |
 | `annotation_batches_list` | List all batches in a project |
 | `annotation_batches_get` | Get details of a specific batch |
 | `annotation_jobs_create` | Create a labeling job (assign batch to team members) |
