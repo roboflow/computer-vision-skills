@@ -122,7 +122,7 @@ The MCP `images_search` tool does not parse RoboQL. Its query is semantic text t
 | `split:` | `split:train` | Filter by split |
 | `job:` | `job:<JOB_ID>` | Filter by annotation job |
 | `class:` | `class:helmet` | Has annotation with class |
-| `metadata:` | `metadata:key=value` | Filter by user metadata |
+| `metadata:` | `metadata:key=value`, `metadata:score>-1` | Filter by user metadata; use `<`, `>`, `<=`, or `>=` with numeric values, including unquoted negative numbers |
 | `project:` | `project:my-project` | Filter by project (workspace search) |
 | `dataset:` | `dataset:my-project` | Images in the project's Dataset; `project:my-project NOT dataset:my-project` finds the ones not in it yet |
 | `sort:` | `sort:updated` | Sort results |
@@ -135,6 +135,8 @@ The MCP `images_search` tool does not parse RoboQL. Its query is semantic text t
 - `AND`, `OR`, `NOT`, parentheses: `class:helmet AND NOT (tag:v1 OR tag:v2)`
 - Inverted filter with `-`: `-class:vest`
 - Comparison operators on numeric filters: `>`, `<`, `>=`, `<=`, `=` (e.g., `class:helmet>=3`)
+
+For numeric metadata, write comparisons such as `metadata:score<0`, `metadata:score> -1`, `metadata:score<=0.5`, and `metadata:score>=-1`. Keep negative operands unquoted: `images_workspace_search(query='metadata:score>-1')` searches the workspace for scores above negative one. If a RoboQL query returns 400, inspect the reason in the response and correct the rejected query before retrying.
 
 ## Splits (Train / Valid / Test)
 
