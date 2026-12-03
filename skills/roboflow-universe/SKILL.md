@@ -92,11 +92,21 @@ Fork = copy a Universe dataset into your workspace (no download/re-upload needed
 1. Open dataset on Universe
 2. Click **Download Dataset** button
 3. Choose **Train a model with this dataset** (full fork) or **Train from a portion of this dataset** (partial clone)
-4. Dataset copies into your workspace
+4. Wait for the fork to finish before using the dataset in your workspace
 
 After forking you can: rename classes, add/remove images, generate versions, train models.
 
 **Requires:** Logged-in Roboflow account.
+
+For an MCP fork, call `projects_fork` with either the Universe project `url` or its
+`source_project` slug. The response queues the copy and returns a `taskId`; it does
+not confirm that any images were copied. Poll `async_tasks_get(task_id=taskId)`
+until `status` is `completed` or `failed`. A destination with upload screening can
+remain pending while each image receives a verdict. Rejected or failed images are
+excluded, so even a `completed` task can leave a partial copy. Check the task
+result and compare the destination image count with the expected source count
+before describing it as a full copy. If the counts cannot be verified, report
+the copy as unverified rather than assuming it is complete.
 
 ## Downloading a Dataset
 

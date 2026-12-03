@@ -54,6 +54,15 @@ Project type is set at creation and **cannot be changed later**.
 
 **Limits:** Max 20 MB per image, max 16,400 x 10,900 px. Duplicate images are skipped automatically.
 
+For a public Universe dataset, `projects_fork` accepts either its `url` or its
+`source_project` slug and returns a `taskId`, not a finished dataset. Poll
+`async_tasks_get(task_id=taskId)` until `status` is `completed` or `failed`.
+Upload screening in the destination can keep the task pending while images are
+reviewed; rejected or failed images are excluded from the copy. Even a completed
+task can have fewer images than the source. Inspect the task result and compare
+the destination image count with the expected source count before calling the
+fork a full copy. If the counts cannot be verified, say so.
+
 ### Video Upload
 
 For native MP4/MOV uploads into a video-only project such as Action Recognition, prefer `image_upload_files` when the host supplies the videos in its `files` input. It packages the selected videos into a ZIP server-side; the platform stages each one as a native video. It does not extract frames. Image projects skip zipped videos, and video-only projects skip images; inspect the upload warnings.
@@ -269,6 +278,7 @@ For manual image labels or corrections, prefer `annotation_editor_open`; `annota
 |------|---------|
 | `projects_create` | Create a new project (specify type and an unused annotation group unless sharing is intended) |
 | `projects_list` / `projects_get` | List or get project details |
+| `projects_fork` / `async_tasks_get` | Start a Universe fork and poll its task; verify copied image counts after completion |
 | `images_search` | Semantic search inside one project, with tag, class, Dataset, batch and job filters (no RoboQL) |
 | `images_workspace_search` | RoboQL search across the workspace, e.g. `project:my-project split:valid` |
 | `image_upload_files` / `image_upload` / `image_upload_status` | Prefer host-assisted image uploads; use client ZIP + signed PUT when needed; poll the import task |
