@@ -11,14 +11,18 @@ description: Use when training Roboflow models, diagnosing why a model underperf
 
 ```
 Upload/Annotate Images
-  → Generate Dataset Version (preprocessing + augmentation + train/val/test split)
+  → Reuse a ready version with matching data and splits, or generate a new version
     → Pick Model Architecture + Size
       → Pick Checkpoint (COCO, Universe model, or previous version)
         → Train
           → Evaluate (auto-runs for paid users)
 ```
 
-**Version = frozen snapshot.** Changes to the project after version creation do not affect it. Configure preprocessing (resize, contrast, etc.) and augmentation (flip, rotate, mosaic, etc.) during version generation.
+**Version = frozen snapshot.** Check `versions_get`; reuse a ready version when its data and splits match. `versions_generate` applies baked transforms through the REST route. Use `trainings_describe_recipe` and `train_recipe` for online transforms. Read [version reuse and training recipes](./training-recipes.md) before starting runs.
+
+Choose resize by project type. For oriented detection, `versions_generate(project_id, preprocessing)` accepts `Fit (black edges) in`; it rejects `Stretch to`, `Fit within`, and `Fit (reflect edges) in` for new versions. Older versions remain usable. Confirm preprocessing before generation; see `skill://roboflow/roboflow-data-management/SKILL.md` for the request shape.
+
+For native oriented detection, read [oriented-detection.md](./oriented-detection.md).
 
 ## Available Model Architectures
 
@@ -26,7 +30,7 @@ Upload/Annotate Images
 
 | Architecture | Sizes | Default Resolution | Notes |
 |---|---|---|---|
-| **RF-DETR** | Pico, Nano, Small, Base, Medium, Large, XL, 2XL | 384-880 (varies by size) | Best accuracy among named sizes; see RF-DETR NAS |
+| **RF-DETR** | Atto, Femto, Pico, Nano, Small, Base, Medium, Large, XL, 2XL | 380-880 (varies by size) | Best accuracy among named sizes; see RF-DETR NAS |
 | Roboflow 3.0 | Fast, Accurate, Medium, Large, XL | 640x640 | YOLOv8-based. Medium+ require paid plan |
 | YOLO26 | n/s/m/l/x | 640x640 | Also supports seg + pose |
 | YOLOv12 | n/s/m/l/x | 640x640 | OD only |
@@ -58,13 +62,17 @@ Upload/Annotate Images
 |---|---|---|
 | ViT | Base | 224x224 |
 | ResNet | 18/34/50/101 | 224x224 |
+| ConvNeXt | Nano, Tiny, Small, Base, Large | 224x224 |
 | DINOv3 | Base, Small | 224x224 |
 
 ### Keypoint / Pose
 
 | Architecture | Sizes | Default Resolution |
 |---|---|---|
+| **RF-DETR Pose** (`rfdetr-keypoint-two-stage`) | Detector and keypoint head selected separately | See the project's training recipe |
 | YOLO-pose | v8/v11/v26 (n/s/m/l/x each) | 640x640 |
+
+Pretrained RF-DETR Pose covers the COCO human body skeleton. For custom skeletons, see [model IDs](./model-ids.md#keypoint--pose). Honor explicit choices.
 
 ### Multimodal / VLM
 
@@ -82,14 +90,14 @@ Upload/Annotate Images
 Follow this flowchart to pick the right model. Start at Step 1.
 
 1. **Task type?** OD / Instance Seg / Keypoint → Step 2. Classification / Semantic Seg / VLM → use specialized block directly.
-2. **Target classes in COCO 80?** Yes → Step 3. No → Step 6.
+2. **Keypoints?** COCO human body → pretrained RF-DETR Pose. Custom skeleton → Step 9. Otherwise, COCO 80 classes? Yes → Step 3; no → Step 6.
 3. **Real-time?** No (images/recorded video) → Step 4. Yes (live video) → Step 5.
-4. **Non-real-time, COCO** — OD / Inst Seg → prefer **RF-DETR NAS**; if unavailable, RF-DETR (detection) or RF-DETR Seg (instance segmentation) at Medium, Small for constrained HW, XL for accuracy-first. Keypoint → YOLO26 pose. **Done.**
+4. **Non-real-time, COCO** — OD / Inst Seg → prefer **RF-DETR NAS**; if unavailable, RF-DETR (detection) or RF-DETR Seg (instance segmentation) at Medium, Small for constrained HW, XL for accuracy-first. **Done.**
 5. **Real-time, COCO** — Same, and NAS is the strongest option here because it reports measured latency per target hardware. Without it, same families at Nano–Small. **Done.**
-6. **Non-COCO, which sub-task?** OD → Step 7. Inst Seg → Step 8. Keypoint → Step 9.
+6. **Non-COCO, which sub-task?** OD → Step 7. Inst Seg → Step 8.
 7. **OD, non-COCO** — Check Rapid exclusions (see below). If excluded → Step 13. Otherwise → recommend **Roboflow Rapid** (default) or SAM3 zero-shot as secondary option → Step 10.
 8. **Inst Seg, non-COCO** — SAM3 zero-shot (`sam3/sam3_final`, set `class_names`). Rapid does not support segmentation → Step 10.
-9. **Keypoint, non-COCO** — Not real-time → YOLO26 pose Medium–XL. Real-time → YOLO26 pose Nano–Small. **Done.**
+9. **Custom keypoint skeleton** — RF-DETR Pose training if unlocked; see [model IDs](./model-ids.md#keypoint--pose). **Done.**
 10. **Real-time?** No → try model (Step 11). Yes → warn about latency, try model (Step 12).
 11. **Non-real-time trial** — User confirms works → **Done.** Poor results → Step 13.
 12. **Real-time trial** — User confirms works → **Done.** Poor results → Step 13.
@@ -99,6 +107,8 @@ Follow this flowchart to pick the right model. Start at Step 1.
 ## Model ID Reference
 
 Read [`model-ids.md`](./model-ids.md) before calling a training tool. It contains the exact supported `model_id` values and the COCO class reference. Do not guess model IDs.
+
+To customize training, call `trainings_describe_recipe(project_id, version_number, model_type)` first. Edit its `template`, then pass it to `trainings_create(..., model_type=..., train_recipe=...)`. See [`model-ids.md`](./model-ids.md) for tuning limits and resolution rules.
 
 ## Model Selection Quick Guide
 
@@ -116,6 +126,7 @@ trains a model — NAS only applies once custom training is the chosen path.
 |---|---|
 | **Object detection — no strong prior** | **RF-DETR NAS** (`rfdetr-nas-parent`) |
 | **Instance segmentation — no strong prior** | **RF-DETR NAS Seg** (`rfdetr-nas-seg-parent`) |
+| **Keypoint detection — no strong prior** | **RF-DETR Pose** (`rfdetr-keypoint-two-stage`) when available and unlocked |
 | Best accuracy, object detection, NAS unavailable | RF-DETR (Large or XL) |
 | Fast inference, object detection, NAS unavailable | RF-DETR Nano or YOLOv11n |
 | Best accuracy, instance segmentation, NAS unavailable | RF-DETR Seg |
@@ -131,7 +142,7 @@ models above.
 
 If you are comparing architectures rather than picking one, **include a NAS parent as one of the
 candidates** whenever the prerequisites are met — e.g. `rfdetr-medium` vs `yolo26m` vs
-`rfdetr-nas-parent`. Launch one `trainings_create` per candidate and keep each `trainingId`.
+`rfdetr-nas-parent`. Reuse the ready modern version, agree on parallel or sequential paid runs, launch one `trainings_create` per candidate, and keep each `trainingId`.
 
 Before comparing results, read [NAS results](./nas-results.md). It explains why a `recommended` child is not necessarily the highest-accuracy child and how to choose a fair comparison.
 
@@ -140,23 +151,7 @@ finish rather than blocking on NAS.
 
 ## RF-DETR NAS (Neural Architecture Search)
 
-Instead of picking a single RF-DETR size manually, NAS trains one parent model and mines many architectures out of it, reporting the speed/accuracy frontier so you can pick the one that fits your hardware budget.
-
-- **What:** A NAS run trains a single parent model, then searches the RF-DETR architecture space *within* that trained parent to identify frontier candidates, reporting each one's mAP and measured latency on target hardware (e.g., Jetson, T4 GPU). The output is a set of models on a Pareto frontier, plus a winner auto-selected per (metric, hardware) bucket using Roboflow's current ranking heuristic to balance validation accuracy against measured latency. Those per-bucket winners are not exposed individually: `models_list` flattens them into one `recommended` boolean per child (see **Picking for a specific hardware target**).
-- **Tasks:** Object Detection (`rfdetr-nas`) and Instance Segmentation (`rfdetr-nas-seg`).
-- **When to use:** When you want the best speed/accuracy tradeoff for a specific deployment target and don't want to A/B-test sizes manually. Especially valuable for edge hardware where latency budgets are tight.
-- **Phases:**
-  1. **Parent training** — trains the one parent model the search draws from. This is the bulk of the wall-clock.
-  2. **Mining** — searches architectures inside the trained parent and evaluates candidates to build the Pareto frontier (latency vs mAP). Candidates are derived from the parent rather than each being trained from scratch, so they appear in a burst near the end of the run. Each becomes a regular model you can deploy.
-- **Model IDs:** `rfdetr-nas-parent` (Standard — use this by default), `rfdetr-nas-pecoret-parent` (Fast), `rfdetr-nas-base-parent` (Plus) for object detection; `rfdetr-nas-seg-parent` for instance segmentation.
-- **Prerequisites — check both before offering NAS:**
-  1. **≥15 validation images.** `versions_get` returns `splits.valid`; below 15 the train call fails with `insufficient_validation_images_for_nas`, and waiting will not help — the user must generate a version with a larger validation split.
-  2. **Plan entitlement.** NAS is included on Core and Growth plans; any other plan needs it granted on the workspace. Basic/starter/sandbox/research/trial need to upgrade; enterprise/legacy need to contact sales. Entitlement is not readable from the MCP, so this cannot be checked up front — a non-entitled workspace finds out when `trainings_create` rejects the run with code `nas_not_available_for_plan`. Treat that as a plan limit, not a transient error: do not retry it. Explain that NAS is unavailable and may need an upgrade or workspace enablement, using the `plan` on the error to tell which. Offer a named model for the task — `rfdetr-medium` (detection) or `rfdetr-seg-medium` (segmentation) — but do not start a different training until the user explicitly approves that model and its credit usage. Do **not** fall back to a hyperparameter sweep.
-- **Start a run:** `trainings_create(project_id, version_number, model_type="rfdetr-nas-parent")`. NAS launches through the normal training tool; there is no separate engine parameter. (The UI equivalent is the Train page with `?engine=nas`.) Results land at `/{workspace}/{project}/nas-runs/{versionId}`.
-- **Nothing to hand-tune:** a NAS parent's whole hyperparameter surface is `epochs` (default 200, range 100–300). There are no learning-rate or loss-weight knobs, because the architecture search *is* the sweep.
-- **Reading a run and selecting a hardware target:** Read [NAS results](./nas-results.md) before interpreting child metrics or choosing a model. It covers paging, latency formats, and the limits of recommendation flags.
-- **Deploy:** Each NAS-produced model deploys like any other — pick one and use it as a normal Roboflow model. Call it the hardware-recommended child only when an authoritative `recommendedByHardware` entry actually says so; otherwise it is the child the user chose from the frontier. Inference type is `rfdetr-nas` / `rfdetr-nas-seg`, but it's served through the standard inference paths.
-- **References:** [RF-DETR paper (arxiv)](https://arxiv.org/html/2511.09554v2), [ICLR 2026](https://openreview.net/forum?id=qHm5GePxTh), [What is NAS? (blog)](https://blog.roboflow.com/neural-architecture-search/).
+Read [RF-DETR NAS](nas-training.md) for architecture search, limits, metrics, and approved training calls.
 
 ## Roboflow Instant / Rapid
 
@@ -188,6 +183,8 @@ When Rapid is excluded → resume the decision tree at Step 13: Universe model s
 
 ## Checkpoint Training
 
+`trainings_create(project_id, version_number, checkpoint=..., stages=...)`: Top-level and stage checkpoints must be public or in the credential's workspace. OAuth members need `train_model` to train and `get_weights` for private weights. HTTP 403 `checkpoint_access_denied` (`details.checkpoint`) means no training started. Do not retry unchanged or substitute weights; tell the user which checkpoint failed and let them choose the next step.
+
 | Option | When to use |
 |---|---|
 | **Public Checkpoint** (COCO) | First model version, default recommended |
@@ -212,6 +209,10 @@ Metrics vary by project type:
 | Instance Segmentation / Keypoint | mAP@50, Precision, Recall |
 | Semantic Segmentation | mIoU |
 | Multimodal | Perplexity |
+
+### Recorded training curves
+
+For validation trends, use `trainings_get(..., include_epochs=true)` with the `trainingId` from `trainings_list`. Read [Training curves](./training-curves.md) for units, missing metrics, NAS, and multi-stage runs.
 
 ## Model Evaluation (Paid Plans)
 
@@ -249,18 +250,17 @@ Evaluation panel reads require the `model-eval:read` scope and return `409 model
 
 ## Viewing & Comparing Models
 
-- **Models page:** Project sidebar > Models. Shows all Instant + fine-tuned models with metrics, architecture, license, dataset version used.
-- **Universe tab:** Starred Universe models available for transfer learning.
-- **Visualize:** Quick test on test-set images, uploaded images, or webcam. Works for OD, segmentation, classification, keypoint. Not supported for multimodal.
+Project > Models lists trained and Instant models; Universe holds starred models. Preview on test images, uploads, or webcam for detection, segmentation, classification, and keypoints (not multimodal). A labeled project's ten-image app comparison shortlists models; each run uses Workflow credits. See [model diagnosis](./model-diagnosis.md#comparing-candidates) before selecting one.
 
 ## MCP Tools Reference
 
 | Action | Tool |
 |---|---|
 | Generate version | `versions_generate` |
+| Describe a model-specific training recipe | `trainings_describe_recipe(project_id, version_number, model_type)` |
 | Start training | `trainings_create` |
 | Find a training run | `trainings_list(project_id, version_number)` returns each run's `trainingId` and status |
-| Check a known training run | `trainings_get(project_id, version_number, training_id)`; use the paginated NAS path above for child model details |
+| Check a known training run or its curves | `trainings_get(project_id, version_number, training_id, include_epochs=true)` for recorded curves; omit `include_epochs` for status and summary. Use the paginated NAS path above for child model details |
 | Get model info | `models_get` |
 | List models | `models_list` |
 | Find evaluations | `model_evals_list` |
@@ -276,6 +276,8 @@ Evaluation panel reads require the `model-eval:read` scope and return `409 model
 ## Related Pages
 
 - [`model-ids.md`](./model-ids.md) — exact training model IDs and COCO class coverage
+- `skill://roboflow/roboflow-training-and-evaluation/training-recipes.md` — ready-version reuse, model-specific recipes, and scheduling several paid runs
+- `skill://roboflow/roboflow-training-and-evaluation/training-curves.md` — recorded validation metrics and losses by epoch
 - `skill://roboflow/roboflow-training-and-evaluation/model-diagnosis.md` — start here for "why is my model bad / how do I improve it": run Model Evaluation, read each panel, map symptoms to root causes, decide which data to add
 - `skill://roboflow/roboflow-training-and-evaluation/improvement-playbook.md` — diagnostic decision tree, confusion matrix and per-class metric guide, recommendation types, architecture switching, augmentation, overfitting, iterative checklist
 - `skill://roboflow/roboflow-training-and-evaluation/active-learning.md` — production feedback loop: Project Model Workflow block, Active Learning, review, and retraining

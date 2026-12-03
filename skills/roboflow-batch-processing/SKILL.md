@@ -41,7 +41,18 @@ batch; the two input paths differ only in **who fills that batch**:
 
 "Datasource" and "bucket mirror" are one thing: a datasource is the
 user-facing name for a bucket-mirror config, the importer that fills the
-Asset Library. It never runs Workflows itself.
+Asset Library. An On Sync automation can run a Workflow after the mirror. On a
+datasource covered by On Upload screening, new images and changed-pixel
+overwrites are held until the screening Workflow allows or redacts them;
+mirror completion alone does not make them available Sources. Changed-pixel
+overwrites detach the prior Source from the bucket path, which can remain
+without a Source after rejection. The On Sync batch job waits for eligible
+new-image verdicts and search indexing, and can fail if none are admitted. It
+does not wait for held overwrites. Inspect that job separately from the mirror
+run. Use `datasource_job_get(config_id, job_id)` to read
+`counters.INGEST_FILE.meta.imageHeldForScreening` and
+`counters.INGEST_FILE.meta.imageScreeningSkipped`; these count held images and
+previously held object versions, respectively, not available Sources.
 
 In pipeline terms: a staged job is the T of an ETL flow (no load ever
 happens), and an Asset Library job is the T of an ELT flow — the load
@@ -52,7 +63,9 @@ already happened, via uploads or a datasource mirror.
 - The workspace needs the batch-processing feature. Gated calls fail with a
   402 "Batch processing is not enabled for this workspace. Upgrade your plan
   or contact sales at https://roboflow.com/sales."
-- Jobs consume credits; the workspace must have a positive balance.
+- Jobs use the workspace's applicable billing terms. A new per-call job requires
+  a credit-based workspace with available credits; check the workspace's terms
+  before estimating or starting a paid run.
 - The Workflow must already exist in the workspace (`workflows_list`,
   `workflows_create`). Jobs reference it by `workflow_id`; there is no
   inline-spec option.
@@ -76,7 +89,7 @@ Everything in between needs only an API key, so it works either way: the MCP
 tools (`batch_processing_run`, `batch_processing_staged_job_start`,
 `batch_processing_job_get`, `batch_processing_jobs_list`,
 `batch_processing_job_logs`, `batch_processing_job_abort`,
-`batch_processing_job_restart`, plus the
+`batch_processing_job_restart`, `batch_processing_job_recovery_get`, plus the
 `batch_processing_asset_library_*` and `batch_processing_staging_*`
 families) or the equivalent CLI commands. Prefer the MCP tools when the host has no shell or the user has
 no local `inference-cli`; prefer the CLI when the user is already in a
@@ -101,13 +114,16 @@ current state, advances what it can, and returns immediately with a status:
 - `running` — the job was started or is still working; includes stage progress.
 - `completed` — includes the export batch id and the first result files with
   signed download URLs.
-- `failed` — includes logs and a restart hint.
+- `failed` — includes logs and a restart hint. Before diagnosing this attempt,
+  compare the logs with the current job metadata as described in section 4.
 
 **The server never waits on your behalf.** Non-terminal responses carry
 `retryAfterSeconds`; sleep that long on your side, then call again with the
 returned `job_id` and the same `batch_id` to resume. Omit optional creation
-settings on a read-only resume: the paid job's stored definition is
-authoritative. The server holds no state between calls.
+settings, including execution backend, compute backend, and shard size, on a
+read-only resume: the paid job's stored definition is authoritative. If you
+explicitly supply a setting that conflicts with the stored definition, the
+tool returns a conflict. The server holds no state between calls.
 
 The job is started under an id derived from (workspace, batch, workflow), so
 retrying after a lost response re-registers the same job instead of paying for
@@ -116,6 +132,16 @@ so a retry can still see a 429 first.) A 409 means that id already exists with
 different batch/Workflow identity or conflicts with an optional setting you
 explicitly supplied. Inspect the job, omit optional settings to monitor it as
 stored, or pass a new explicit `job_id` for a separate run.
+
+Calling `batch_processing_run` again with the returned `job_id` monitors or
+advances the same job; it does not authorize a paid restart of a failed run.
+Review recovery state and use `batch_processing_job_restart` for that decision.
+For a new recoverable job, `batch_processing_run` also accepts
+`hardware_policy` (`auto`, `cpu`, or `gpu`) and `replay_policy` (`safe-only` or
+`allow-replay`). If the user explicitly authorizes repeating unfinished shard
+effects and charges for the first run, pass `replay_policy="allow-replay"` and
+`allow_replay_consent=true`. Omit these optional creation settings when
+monitoring a job already registered.
 
 For the advanced knobs (`max_runtime_seconds`, `max_parallel_tasks`,
 `max_image_failure_rate`, `image_outputs_to_save`) use
@@ -186,6 +212,16 @@ inference rf-cloud data-staging create-batch-of-images \
   --batch-id my-batch --data-source references-file --references refs.jsonl
 ```
 
+Each staged image is limited to **20 MiB (20971520 bytes)**. Check individual
+image file sizes before staging, including files named by cloud paths or
+reference URLs. An oversized direct image upload returns HTTP 413; an oversized
+image in a sharded, cloud-storage, or references ingest can instead appear as
+an ingest failure. If staging fails, run `inference rf-cloud data-staging
+list-ingest-details --batch-id my-batch` and inspect the source files or URLs
+for images over the limit. `batch_processing_staging_batch_get(batch_id="my-batch")`
+also reports `ingest.failed` and `ingest.statusCounts`; fix or resize the
+oversized images and stage again before starting a paid job.
+
 Images vs videos is a choice you make, not something inferred from the path:
 `create-batch-of-images` and `create-batch-of-videos` both accept every data
 source. Pick the one matching the content.
@@ -211,98 +247,11 @@ shows every staged batch in the workspace (inputs and job results).
 
 ## 3. Start the job
 
-CLI, images:
-
-```bash
-inference rf-cloud batch-processing process-images-with-workflow \
-  --batch-id my-batch --workflow-id my-workflow --machine-type gpu
-```
-
-CLI, videos:
-
-```bash
-inference rf-cloud batch-processing process-videos-with-workflow \
-  --batch-id my-batch --workflow-id my-workflow --machine-type gpu \
-  --max-video-fps 5
-```
-
-Shared optional flags: `--workers-per-machine 1|2|4|8`,
-`--aggregation-format jsonl|csv`, `--save-image-outputs`,
-`--image-outputs-to-save <name>`, `--image-input-name <name>`,
-`--workflow-params params.json`, `--max-runtime-seconds <n>`,
-`--max-parallel-tasks <n>`, `--job-id <id>`, `--job-name <name>`,
-`--notifications-url <url>`, `--part-name <part>`.
-
-Images only: `--max-image-failure-rate 0.0-1.0` (the server rejects it on
-video jobs). Videos only: `--max-video-fps <n>`.
-
-MCP equivalent:
-
-```
-batch_processing_staged_job_start(
-  job_id="my-stable-job-id",           # required; reuse for retries
-  batch_id="my-batch", workflow_id="my-workflow",
-  content_type="images",            # or "videos"
-  machine_type="gpu",               # cpu|gpu, optional
-  workers_per_machine=4,            # 1, 2, 4 or 8, optional
-  aggregation_format="jsonl",       # or "csv"
-  save_image_outputs=True,          # persist crops/visualizations
-)
-```
-
-For videos, set `content_type="videos"` and optionally `max_video_fps=5`
-(prediction subsampling). The tool rejects `max_video_fps` on image jobs and
-`max_image_failure_rate` on video jobs, matching the platform.
-
-### Choosing cpu vs gpu (`machine_type`)
-
-Default compute is CPU. Decide with two quick checks before starting a paid
-job over the whole batch:
-
-1. **Test-run the Workflow on one representative image** (`workflows_run` MCP
-   tool, or the hosted API) and measure the wall time. Run it twice and time
-   the second call (the first may cold-start). If a single image takes more
-   than about a second of model time, CPU workers will crawl through a large
-   batch: take `gpu`.
-2. **Inspect the Workflow spec** (`workflows_get`): count the model steps and
-   note their sizes. One small fine-tuned detector/classifier: `cpu` is the
-   cheapest and usually enough. Several models chained, or any large
-   foundation model (SAM family, CLIP, OCR, VLM blocks): `gpu`.
-
-Videos multiply per-frame work with `--max-video-fps`, so lean `gpu` there
-too. `workers_per_machine` (1/2/4/8) then scales throughput on one machine:
-more workers means better utilization but a higher OOM risk.
-
-Same job_id plus an identical definition is idempotent; a divergent one is
-rejected with a 409. The tool checks that ingest is complete before the paid
-registration call. For a multipart input, pass `part_name`; it is also
-supported by `batch_processing_run`. Both tools default to the current
-`inference-models` backend; use `inference_backend="old-inference"` only for a
-known compatibility requirement.
+Before starting a paid job, read [Start the job](starting-jobs.md) for execution options, consent, and exact request examples.
 
 ## 4. Monitor
 
-```bash
-inference rf-cloud batch-processing show-job-details --job-id my-job
-inference rf-cloud batch-processing fetch-logs --job-id my-job
-inference rf-cloud batch-processing abort-job --job-id my-job
-inference rf-cloud batch-processing restart-job --job-id my-job
-```
-
-MCP equivalents, which return JSON rather than a rendered table:
-
-- `batch_processing_job_get(job_id)` — status, current/planned stages,
-  per-stage progress, output batches; `job.isTerminal` + `job.error` are the
-  end states.
-- `batch_processing_job_logs(job_id)` — info/error logs for diagnosis.
-- `batch_processing_job_abort(job_id)` / `batch_processing_job_restart(job_id)`
-  — stop a run, or retry a failed one (optionally overriding machine type,
-  workers, timeout).
-- `batch_processing_jobs_list(search=...)` — the workspace's recent Workflow
-  jobs, for finding a job id you did not keep. Internal TensorRT compilation
-  jobs are excluded. Both this tool and `batch_processing_job_get` label each
-  job with `inputSource`: `asset-library` (platform-staged selection) or
-  `staged-batch` (a batch you staged yourself).
+Read [Monitor and recover](monitoring-and-recovery.md) for status, pagination, current-attempt diagnosis, and safe recovery. Monitoring an existing job does not start another run.
 
 ## 5. Download results
 

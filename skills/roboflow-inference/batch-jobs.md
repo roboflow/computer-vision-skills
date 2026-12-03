@@ -8,7 +8,7 @@ A *job* runs a Workflow (or compiles a model) over an input batch and produces o
 
 Common to `process-images-with-workflow`, `process-videos-with-workflow`, and `restart-job`:
 
-- `--machine-type / -mt` — `cpu` or `gpu`. GPU is faster, costs more credits.
+- `--machine-type / -mt` — `cpu` or `gpu`. Choose for the Workflow's compute needs; see [cost estimation guidance](../roboflow-plans-and-pricing/SKILL.md#cost-estimation-guidance) for billing.
 - `--workers-per-machine` — workers per machine. More workers = better resource utilization, but risk of OOM for memory-heavy Workflows. **Prefer this** over `--machine-size`.
 - `--machine-size / -ms` — *(deprecated; removal scheduled in inference 0.42.0)* legacy enum `xs / s / m / l / xl`, mapped to `workers-per-machine` of `8 / 4 / 2 / 1 / 1` respectively.
 - `--max-runtime-seconds` — hard cap on processing duration; the job aborts when exceeded.
@@ -97,13 +97,15 @@ inference rf-cloud batch-processing process-videos-with-workflow \
 
 Pull job logs. `--log-severity {info,warning,error}` filters by severity; `--output-file / -o` writes JSONL to disk.
 
+Follow [Monitor and recover](../roboflow-batch-processing/monitoring-and-recovery.md) before attributing logs to the current attempt or aborting or restarting a job. It covers recovery availability, generation checks, and replay consent. Use its MCP flow when the installed CLI cannot express the required recovery controls.
+
 ### `abort-job`
 
-Terminate a running job by ID. Idempotent; safe to call on already-finished jobs.
+Terminate the reviewed running job, using the recovery controls above.
 
 ### `restart-job`
 
-Restart a failed job, reusing the original workflow + input batch. Optional overrides (compute only): `--machine-type`, `--workers-per-machine`, `--max-runtime-seconds`, `--max-parallel-tasks`.
+Restart a failed job after following the recovery procedure above. Legacy jobs reuse the original Workflow and input batch, with optional compute overrides: `--machine-type`, `--workers-per-machine`, `--max-runtime-seconds`, `--max-parallel-tasks`.
 
 ### `trt-compile`
 

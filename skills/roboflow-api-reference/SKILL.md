@@ -5,7 +5,7 @@ description: Protocol-level facts for Roboflow REST and Inference APIs — URL p
 
 > **For agents:** This skill is authored in [`roboflow/computer-vision-skills`](https://github.com/roboflow/computer-vision-skills). If your client already has it loaded as a skill (for example from a Roboflow plugin), use that copy. The `skill://roboflow/<name>/SKILL.md` MCP resources serve the same skills for clients that don't have them loaded.
 
-> **Tip:** If you're connected to the [Roboflow MCP server](https://mcp.roboflow.com), prefer its tools (`projects_*`, `versions_*`, `models_*`, `workflows_*`, `images_*`, …) over raw REST calls — they handle auth, pagination, and typed responses for you. The REST patterns below stay relevant if you're not using MCP.
+> **Tip:** If you're connected to the [Roboflow MCP server](https://mcp.roboflow.com), prefer its tools (`projects_*`, `versions_*`, `models_*`, `workflows_*`, `images_*`, …) where available — they handle auth, pagination, and typed responses for you. The separate Organization API described in [rest-api.md](rest-api.md#organization-api) requires an Organization API bearer key; ordinary workspace MCP credentials do not authenticate it.
 
 # Roboflow API Reference — Overview
 
@@ -24,11 +24,12 @@ Use the `inference-sdk` Python package as the preferred client for all inference
 
 | Method | Where | Format |
 |--------|-------|--------|
-| Query parameter | All hosts | `?api_key=YOUR_KEY` |
+| Query parameter | Workspace Platform API and inference hosts | `?api_key=YOUR_KEY` |
 | Request body | Platform API + Workflow inference | `"api_key": "YOUR_KEY"` in JSON body |
 | Header | MCP server (`mcp.roboflow.com`) | `x-api-key: YOUR_KEY` (handled automatically by MCP) |
+| Bearer header | Organization API (`api.roboflow.com/organizations`) | `Authorization: Bearer <Organization API key>`; workspace keys do not work |
 
-API keys are workspace-scoped. Get yours from **Workspace Settings > API Keys** in the Roboflow dashboard (`app.roboflow.com/{workspace}/settings/api`). Personal API keys are at `/settings/account` → API Keys tab.
+Ordinary API keys are workspace-scoped. Get yours from **Workspace Settings > API Keys** in the Roboflow dashboard (`app.roboflow.com/{workspace}/settings/api`). Personal API keys are at `/settings/account` → API Keys tab. Organization admins create the separate Organization API key in the Organization dashboard when invitations are enabled.
 
 ## SDKs
 
@@ -83,10 +84,10 @@ result = model.predict("image.jpg", confidence=40).json()
 ## Rate Limits
 
 - Serverless API: rate limits vary by plan
-- File upload max: 20 MB
+- Upload limits depend on the transfer method; see [Uploading Data](../roboflow-data-management/uploading-data.md).
 
 ## Related Pages
 
 - `skill://roboflow/roboflow-api-reference/inference.md` — inference URL patterns, request/response formats
-- `skill://roboflow/roboflow-api-reference/rest-api.md` — platform REST API endpoints (CRUD, upload, training)
+- `skill://roboflow/roboflow-api-reference/rest-api.md` — platform REST API endpoints (CRUD, upload, training) and the separate Organization API (bearer authentication, workspace invitations, pagination)
 - `skill://roboflow/roboflow-api-reference/api-key-management.md` — creating and managing API keys via REST, MCP tools, and Python CLI. **When creating a key, scope it to least privilege** if the workspace has Advanced API Keys; if not, tell the user scoped keys are an Enterprise feature.

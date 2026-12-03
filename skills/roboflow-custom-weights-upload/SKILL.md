@@ -180,6 +180,16 @@ override is intentional.
 ## Verify the upload
 
 Conversion runs server-side after the upload and usually takes a few minutes.
-Check it with the MCP `models_list` / `models_get` tools or at
-`app.roboflow.com/WORKSPACE/PROJECT/models`, then run a test inference on a
-sample image to confirm classes and predictions look right.
+Find the model with `models_list` and check its status with
+`models_get(model_id)`, or inspect it at
+`app.roboflow.com/WORKSPACE/PROJECT/models`. A model waiting for its weights
+file for two hours after that stage starts, or still converting two hours
+after conversion starts, is marked failed by the platform's periodic check.
+Check `models_get(model_id)` for the terminal upload status and failure
+message; do not keep treating a timed-out upload as pending. For a versioned
+upload with an associated Training, find its `training_id` with
+`trainings_list(project_id, version_number)` and check
+`trainings_get(project_id, version_number, training_id)`. An associated
+Training that was still active when the upload timed out is marked failed too.
+Once the model succeeds, run a test inference on a sample image to confirm
+classes and predictions look right.
