@@ -33,6 +33,18 @@ return 409 until approval. The same applies to Workflow pins changed by a publis
 Have an eligible person approve in the Roboflow app, then read configuration
 again. MCP cannot approve proposals; do not force a change around that approval.
 
+For `devices_set_service_version(device_id, service, version, image)`, read
+`devices_get_config(device_id)` first. When production approval is enabled,
+`image` must match the service image in the approved baseline: include approved
+queued updates, but exclude unapproved queued image changes and services that
+exist only in those changes. A pin can return `staged: true` with a
+`configProposal`; this is awaiting approval, not a live version change. Read
+`devices_get_config(device_id)` again to inspect the proposal, have an eligible
+person approve it in the Roboflow app, and verify the config afterward. If the
+pin returns a stale-image 409, reload that config and recheck the service and
+its approved image before trying again; do not reuse the rejected image or
+treat the pin as applied.
+
 ## Captured frames
 
 `devices_streams_capture_frame` can return `status="screening"`. The frame is
