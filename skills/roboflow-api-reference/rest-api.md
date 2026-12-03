@@ -91,6 +91,15 @@ Image limits: max 20 MB, max 16400x10900 px. Duplicate images are skipped.
 |--------|----------|-------------|
 | GET | `/{workspace}/{project}/{version}` | Get version details |
 | POST | `/{workspace}/{project}/generate` | Generate a new dataset version |
+| GET | `/{workspace}/{project}/{version}/{format}` | Check or request a dataset export; `workspace` is the dataset owner's workspace |
+
+### Export a Public Dataset Version
+
+For a public project owned by another workspace, use MCP `versions_export(project_id="<owner-workspace>/<public-project>", version_number=1, export_format="coco")`, or the GET route above with the owner's workspace and project. The calling credential needs `version:export` scope; `version:read` alone is insufficient. The API can return `202` while the export is being prepared or `200` with a download link when ready.
+
+Foreign exports are limited per **calling workspace**, across all its API keys and OAuth tokens. Each distinct project/version/format target counts once per window. Checking an already admitted target again in the same window does not count again; exports of the calling workspace's own projects do not count. The daily window allows 100 distinct targets. During the calling workspace's first 30 days, a seven-day window also limits free and trial workspaces to 20 targets and paid workspaces to 100. Each window starts at its first admitted export. A configured `usage.limit.foreignExportsPerDay` above 100 raises the daily cap and exempts the workspace from the weekly cap. If workspace age or usage cannot be read, the weekly cap is skipped; the daily cap still applies.
+
+When a cap rejects a new target, the route returns `429` with `error.code` of `foreign_export_daily_limit_exceeded` or `foreign_export_weekly_limit_exceeded`. The `Retry-After` response header gives the seconds until the blocking window resets; wait before retrying that target. A rejected export uses no allowance in either window.
 
 ### Generate Version
 
