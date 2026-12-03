@@ -107,16 +107,38 @@ Say what the Run is before starting it: "round 1: 13 candidates × 77 examples".
   and continue until the Run reaches a terminal state. Show meaningful progress changes and
   surface failures promptly; do not wait a fixed interval before the first poll. In testing,
   13 × 77 took 5 minutes, 9 × 77 with retries 12 minutes.
+- If Eval setup, preview, or Run start is refused with 403 and the upstream
+  `error.details.reason` is `model_unavailable`, read
+  `details.models` for the affected step, provider, model, reason, and offered `recovery`
+  codes (`omittedModelCount` means more steps were omitted). Nothing was saved or run. Explain
+  the offered remedy: use or add a provider key, choose a model available through Roboflow,
+  or upgrade only when `upgrade_plan` is offered. Ask before changing a model the user chose;
+  do not retry the same request. A billing or credit refusal is a separate problem.
 - If the server rejects the joint Run, split in halves and retry once, then one Run per
   candidate, and record the error (code, message, requestId) in the report.
 
 ## Reading a round
 
-1. If `retry.allowed` on the finished Run, call `workflow_evals_runs_retry_failed`, up to
-   twice. Native model backends return transient 500s under load (131 of 693 Cases in a Run
-   with nine Qwen 27B candidates; two retries settled all of them). Export is refused on a
-   partially completed Run with retryable Cases unless `allow_pending_retries` is set; use
-   that only to read diagnostics.
+1. Diagnose an incomplete Run before retrying: read
+   `workflow_evals_runs_get(eval_id, run_id)` and
+   `workflow_evals_executions_list(eval_id, run_id)` to identify affected Executions,
+   then `workflow_evals_executions_get(eval_id, run_id, execution_id)` for each.
+   In each `summary.caseOutcomes`, `failed` and `failureReasons` count runtime or scoring
+   failures; a completed Case with a failed quality Check still counts as `completed` and
+   needs result review, not an operational retry. `skipped` and `cancelled` are separate
+   from failures. The Run's `summary.inputReadinessSkippedCases` counts distinct Cases
+   excluded before execution and is not included in `caseOutcomes.skipped`; report it
+   separately. Run outcome counts are per Execution × Case. If
+   `executionsWithoutCaseBreakdown` is nonzero, older Executions lack reliable reason and
+   skip counts: inspect their Execution summaries and do not treat the Run breakdown as
+   complete. `failureReasons.unknown` means no recognized stored reason; browser-reported
+   reasons come from browser capture, not a server diagnosis.
+   If the diagnosed Run has `retry.allowed` and `retryableFailed` Cases, use
+   `workflow_evals_runs_retry_failed` for operational failures, up to twice; then read the
+   Run and Executions again. Native backends have returned transient 500s under load, but
+   do not assume that is the cause of another Run. Export is refused on a partially
+   completed Run with retryable Cases unless `allow_pending_retries` is set; use that only
+   to read diagnostics.
 2. Export once (`workflow_evals_exports_start`, JSON, then `exports_get_job` with
    `async_task_id`), download the artifact with a script, and run `rounds/analyze.py` on it:
    per candidate, gate errors, errors per Check, errors per answer value, median and p90
