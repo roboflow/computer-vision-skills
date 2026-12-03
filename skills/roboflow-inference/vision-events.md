@@ -33,6 +33,17 @@ Vision Events gallery for images still unavailable through those paths.
   not additional filters. When updating a saved filter, leaving `group`
   out preserves it; `group=null` removes it explicitly.
 
+## Newly ingested events
+
+In US staging and production, bulk events accepted through `/vision-events`,
+`/batch`, or `/bundle` can take a few seconds to appear in queries after a 201
+response. If a known new event is missing, briefly retry
+`vision_events_query(use_case_id=..., event_id=...)` before concluding it was not
+ingested. For a broader repeat search, keep the same `start_time`, `end_time`,
+and `cursor` so the search stays within the intended window and page. Operator
+feedback and delete tombstones are written directly before the response; this
+bulk-ingest delay does not apply to them.
+
 ## Deleting events and optional media
 
 Ask the user to confirm the use case, event IDs and whether media should also be
