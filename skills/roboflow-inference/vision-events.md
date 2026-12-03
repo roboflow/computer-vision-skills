@@ -4,6 +4,39 @@ Events are production inference records grouped into use cases. Discover a use
 case with `vision_events_use_cases_list`, then query with `vision_events_query`.
 These tools read and manage existing events; devices and Workflows produce them.
 
+## Use case folders and access
+
+Use `vision_events_use_cases_list` to find a use case and read its `folderIds`
+before changing its placement. The list defaults to active use cases; request
+`status="inactive"` to find archived ones. An empty `folderIds` list means the
+workspace root. A folder-scoped API key sees use cases only in its permitted
+folders, never the root. A member with limited folder access sees root use cases
+and those in folders they can open. The list omits other use cases, and a direct
+request for one returns 404; that response does not prove it does not exist.
+
+Check the connected MCP server's tool catalog before managing folders. When
+`vision_events_use_case_create` accepts `folder_ids`, use
+`vision_events_use_case_create(name, folder_ids)` to create in those folders.
+When `vision_events_use_case_folders_set` is available, call it with
+`use_case_id` and the **complete** desired `folder_ids` list. Omitted existing
+IDs are removed, and `[]` moves the use case to the workspace root. Read the
+current list and confirm the intended placement with the user before replacing
+it. If the argument or setter is unavailable, use the Vision Events app to
+place the use case. Folder-scoped API keys cannot manage use cases. Folder
+changes require write access to every live folder added or removed; a deleted
+folder can be removed. A 403 may mean insufficient access. A concurrent folder
+change can return 409: reload and reconcile before retrying.
+
+Event frames that belong to no project follow their use case into its folders;
+images in a project keep the project's placement. After a folder change, frame
+placement runs in a queued sync and may lag the use case response. Vision Events
+checks a placed frame's exact folders. The Asset Library checks its root folder,
+so someone who can open that root may find the frame without access to the use
+case's subfolder. Older frames outside the event lookback window may remain at
+their previous placement after a move. Videos have no folder placement: a use
+case with video-bearing events cannot move into folders, and an event in a
+foldered use case cannot attach a video.
+
 ## Retrieve event images
 
 `vision_events_query` returns image IDs in `events[].images[]`. Use `sourceId`
