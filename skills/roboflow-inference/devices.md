@@ -23,6 +23,33 @@ app. The public tools do not provide a dedicated probe-result read. If that
 result is unavailable, report the probe as queued and unverified; do not report
 the connection healthy from enqueueing.
 
+## Device manifest locks
+
+Call `devices_get_config(device_id)` before `devices_update_config(device_id,
+config=...)`. Check the active `manifest` and any manifest deployment in
+`pendingUpdates`. A device running a manifest, or waiting for its first
+manifest deployment, has a production configuration lock. The API returns 409
+for changes to fields frozen by the manifest, including service images and
+versions, Workflow and model pins, and other deployment settings. Send only
+the intended JSON Merge Patch; do not try to edit `manifest` or
+`pendingUpdates` in the payload. `force_apply=true` does not bypass the lock.
+
+Operational edits remain possible: device name, tags and folder; maintenance
+schedule and timezone; device network settings; monitor display outputs;
+production mode; and restart requests. Camera sources and streams can also be
+edited, but streams on a manifest device may run only Workflows and versions
+included in its active manifest. A queued deployment may further reject an
+immediate stream repointing even if the currently running manifest would allow
+it. Read the queued change, wait for deployment, then recheck the config before
+editing the stream. The server checks both active and queued configurations,
+so a permitted operational edit must remain valid after deployment too.
+
+For a frozen setting, use the Roboflow app to save or update a manifest and
+deploy it, or have an authorized user detach the device from its manifest
+before making a direct config change. Do not describe a rejected patch as
+applied. A manifest lock is separate from production approval and maintenance
+window scheduling below.
+
 ## Approval and maintenance windows
 
 Read `devices_get_config` before changing a device. A `devices_update_config`
