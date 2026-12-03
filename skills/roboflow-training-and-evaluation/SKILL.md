@@ -26,7 +26,7 @@ Upload/Annotate Images
 
 | Architecture | Sizes | Default Resolution | Notes |
 |---|---|---|---|
-| **RF-DETR** | Pico, Nano, Small, Base, Medium, Large, XL, 2XL | 384-880 (varies by size) | Best accuracy among named sizes; see RF-DETR NAS |
+| **RF-DETR** | Atto, Femto, Pico, Nano, Small, Base, Medium, Large, XL, 2XL | 380-880 (varies by size) | Best accuracy among named sizes; see RF-DETR NAS |
 | Roboflow 3.0 | Fast, Accurate, Medium, Large, XL | 640x640 | YOLOv8-based. Medium+ require paid plan |
 | YOLO26 | n/s/m/l/x | 640x640 | Also supports seg + pose |
 | YOLOv12 | n/s/m/l/x | 640x640 | OD only |
@@ -58,6 +58,7 @@ Upload/Annotate Images
 |---|---|---|
 | ViT | Base | 224x224 |
 | ResNet | 18/34/50/101 | 224x224 |
+| ConvNeXt | Nano, Tiny, Small, Base, Large | 224x224 |
 | DINOv3 | Base, Small | 224x224 |
 
 ### Keypoint / Pose
@@ -100,6 +101,8 @@ Follow this flowchart to pick the right model. Start at Step 1.
 
 Read [`model-ids.md`](./model-ids.md) before calling a training tool. It contains the exact supported `model_id` values and the COCO class reference. Do not guess model IDs.
 
+To customize training, call `trainings_describe_recipe(project_id, version_number, model_type)` first. Edit its `template`, then pass it to `trainings_create(..., model_type=..., train_recipe=...)`. See [`model-ids.md`](./model-ids.md) for tuning limits and resolution rules.
+
 ## Model Selection Quick Guide
 
 **When you are training a model on the user's data for detection or instance segmentation, start
@@ -140,9 +143,9 @@ finish rather than blocking on NAS.
 
 ## RF-DETR NAS (Neural Architecture Search)
 
-Instead of picking a single RF-DETR size manually, NAS trains one parent model and mines many architectures out of it, reporting the speed/accuracy frontier so you can pick the one that fits your hardware budget.
+NAS trains one RF-DETR parent and searches its architectures for a speed/accuracy frontier.
 
-- **What:** A NAS run trains a single parent model, then searches the RF-DETR architecture space *within* that trained parent to identify frontier candidates, reporting each one's mAP and measured latency on target hardware (e.g., Jetson, T4 GPU). The output is a set of models on a Pareto frontier, plus a winner auto-selected per (metric, hardware) bucket using Roboflow's current ranking heuristic to balance validation accuracy against measured latency. Those per-bucket winners are not exposed individually: `models_list` flattens them into one `recommended` boolean per child (see **Picking for a specific hardware target**).
+- **What:** Each frontier child has mAP and measured latency on target hardware (for example, Jetson or T4). Roboflow selects a winner per metric and hardware bucket, but `models_list` exposes only one flattened `recommended` flag per child. Read [NAS results](./nas-results.md) before choosing for a specific target.
 - **Tasks:** Object Detection (`rfdetr-nas`) and Instance Segmentation (`rfdetr-nas-seg`).
 - **When to use:** When you want the best speed/accuracy tradeoff for a specific deployment target and don't want to A/B-test sizes manually. Especially valuable for edge hardware where latency budgets are tight.
 - **Phases:**
@@ -151,7 +154,7 @@ Instead of picking a single RF-DETR size manually, NAS trains one parent model a
 - **Model IDs:** `rfdetr-nas-parent` (Standard — use this by default), `rfdetr-nas-pecoret-parent` (Fast), `rfdetr-nas-base-parent` (Plus) for object detection; `rfdetr-nas-seg-parent` for instance segmentation.
 - **Prerequisites — check both before offering NAS:**
   1. **≥15 validation images.** `versions_get` returns `splits.valid`; below 15 the train call fails with `insufficient_validation_images_for_nas`, and waiting will not help — the user must generate a version with a larger validation split.
-  2. **Plan entitlement.** NAS is included on Core and Growth plans; any other plan needs it granted on the workspace. Basic/starter/sandbox/research/trial need to upgrade; enterprise/legacy need to contact sales. Entitlement is not readable from the MCP, so this cannot be checked up front — a non-entitled workspace finds out when `trainings_create` rejects the run with code `nas_not_available_for_plan`. Treat that as a plan limit, not a transient error: do not retry it. Explain that NAS is unavailable and may need an upgrade or workspace enablement, using the `plan` on the error to tell which. Offer a named model for the task — `rfdetr-medium` (detection) or `rfdetr-seg-medium` (segmentation) — but do not start a different training until the user explicitly approves that model and its credit usage. Do **not** fall back to a hyperparameter sweep.
+  2. **Plan entitlement.** NAS is included on Core and Growth; other plans need a workspace grant. Basic/starter/sandbox/research/trial need an upgrade; enterprise/legacy should contact sales. MCP cannot check entitlement ahead of time. On `nas_not_available_for_plan` from `trainings_create`, use the error's `plan` to explain the limit; do not retry. Offer `rfdetr-medium` for detection or `rfdetr-seg-medium` for segmentation, but get approval for that model and its credits before starting it. Do **not** substitute a hyperparameter sweep.
 - **Start a run:** `trainings_create(project_id, version_number, model_type="rfdetr-nas-parent")`. NAS launches through the normal training tool; there is no separate engine parameter. (The UI equivalent is the Train page with `?engine=nas`.) Results land at `/{workspace}/{project}/nas-runs/{versionId}`.
 - **Nothing to hand-tune:** a NAS parent's whole hyperparameter surface is `epochs` (default 200, range 100–300). There are no learning-rate or loss-weight knobs, because the architecture search *is* the sweep.
 - **Reading a run and selecting a hardware target:** Read [NAS results](./nas-results.md) before interpreting child metrics or choosing a model. It covers paging, latency formats, and the limits of recommendation flags.
@@ -258,6 +261,7 @@ Evaluation panel reads require the `model-eval:read` scope and return `409 model
 | Action | Tool |
 |---|---|
 | Generate version | `versions_generate` |
+| Describe training recipe | `trainings_describe_recipe(project_id, version_number, model_type)` |
 | Start training | `trainings_create` |
 | Find a training run | `trainings_list(project_id, version_number)` returns each run's `trainingId` and status |
 | Check a known training run | `trainings_get(project_id, version_number, training_id)`; use the paginated NAS path above for child model details |
