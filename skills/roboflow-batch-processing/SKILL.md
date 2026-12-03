@@ -76,7 +76,7 @@ Everything in between needs only an API key, so it works either way: the MCP
 tools (`batch_processing_run`, `batch_processing_staged_job_start`,
 `batch_processing_job_get`, `batch_processing_jobs_list`,
 `batch_processing_job_logs`, `batch_processing_job_abort`,
-`batch_processing_job_restart`, plus the
+`batch_processing_job_restart`, `batch_processing_job_recovery_get`, plus the
 `batch_processing_asset_library_*` and `batch_processing_staging_*`
 families) or the equivalent CLI commands. Prefer the MCP tools when the host has no shell or the user has
 no local `inference-cli`; prefer the CLI when the user is already in a
@@ -116,6 +116,16 @@ so a retry can still see a 429 first.) A 409 means that id already exists with
 different batch/Workflow identity or conflicts with an optional setting you
 explicitly supplied. Inspect the job, omit optional settings to monitor it as
 stored, or pass a new explicit `job_id` for a separate run.
+
+Calling `batch_processing_run` again with the returned `job_id` monitors or
+advances the same job; it does not authorize a paid restart of a failed run.
+Review recovery state and use `batch_processing_job_restart` for that decision.
+For a new recoverable job, `batch_processing_run` also accepts
+`hardware_policy` (`auto`, `cpu`, or `gpu`) and `replay_policy` (`safe-only` or
+`allow-replay`). If the user explicitly authorizes repeating unfinished shard
+effects and charges for the first run, pass `replay_policy="allow-replay"` and
+`allow_replay_consent=true`. Omit these optional creation settings when
+monitoring a job already registered.
 
 For the advanced knobs (`max_runtime_seconds`, `max_parallel_tasks`,
 `max_image_failure_rate`, `image_outputs_to_save`) use
@@ -253,6 +263,11 @@ batch_processing_staged_job_start(
 For videos, set `content_type="videos"` and optionally `max_video_fps=5`
 (prediction subsampling). The tool rejects `max_video_fps` on image jobs and
 `max_image_failure_rate` on video jobs, matching the platform.
+For a new recoverable job, `batch_processing_staged_job_start` also accepts
+`hardware_policy` and `replay_policy` with the same choices as
+`batch_processing_run`. Set `allow_replay_consent=true` with `allow-replay`
+only after explicit user consent for that first run. This consent does not
+authorize replay on a later restart.
 
 ### Choosing cpu vs gpu (`machine_type`)
 
@@ -295,14 +310,56 @@ MCP equivalents, which return JSON rather than a rendered table:
   per-stage progress, output batches; `job.isTerminal` + `job.error` are the
   end states.
 - `batch_processing_job_logs(job_id)` — info/error logs for diagnosis.
-- `batch_processing_job_abort(job_id)` / `batch_processing_job_restart(job_id)`
-  — stop a run, or retry a failed one (optionally overriding machine type,
-  workers, timeout).
+- `batch_processing_job_recovery_get(job_id, cursor?)` — recovery state and
+  paginated shard checkpoints. Follow `nextCursor` until the review is complete.
+- `batch_processing_job_abort(job_id, run_generation?)` — stop a run. Supply
+  the generation read from recovery state so a newer run cannot be stopped by
+  a stale decision.
+- `batch_processing_job_restart(job_id, source_run_generation, hardware_policy?, replay_policy?, allow_replay_consent?)`
+  — start a paid recovery run after reviewing the state and getting consent.
 - `batch_processing_jobs_list(search=...)` — the workspace's recent Workflow
   jobs, for finding a job id you did not keep. Internal TensorRT compilation
   jobs are excluded. Both this tool and `batch_processing_job_get` label each
   job with `inputSource`: `asset-library` (platform-staged selection) or
   `staged-batch` (a batch you staged yourself).
+
+### Recover an interrupted run
+
+For a failed or aborted job, read `batch_processing_job_get(job_id)` and all
+pages of `batch_processing_job_recovery_get(job_id, cursor?)`. Check
+`resumeAvailable`, `resumeUnavailableReason`, `recovery.runGeneration`,
+`recovery.resumeAvailableUntil`, committed and interrupted shard counts, and
+the per-shard outcomes. Committed shards retain their accepted results, but a
+committed shard can contain failed inputs; inspect its counts before describing
+the work as successful. Unfinished shards may run again. The recovery read
+returns 404 for a legacy job without checkpoints; use the job and logs tools
+to assess it. Such jobs retain the older restart behavior, without shard
+recovery or a source run generation.
+
+Recovery preserves the frozen input manifest and committed results; it does
+not extend the job's seven-day retention window. Confirm that the input files
+and results are still available. Recovery is offered only when the job and its
+media type are supported in that region and the processing run is eligible;
+use the returned availability and refusal reason rather than assuming every
+failed job can resume. A checkpoint cannot restore deleted inputs.
+
+Before restarting, show the remaining work, possible repeated effects and
+charges, hardware choice, and expected credit use, then get the user's
+authorization. Reread recovery state before acting and pass its current
+`recovery.runGeneration` as
+`source_run_generation`; a stale generation is refused, while retrying an
+identical accepted request for that generation returns its reserved run rather
+than starting another. `hardware_policy` is `auto`, `cpu`, or `gpu` where available;
+it cannot change the frozen input or guarantee a different execution backend.
+The default `replay_policy` is `safe-only`. If the Workflow may have external
+effects, replaying an unfinished shard can repeat them. Use
+`replay_policy="allow-replay"` with `allow_replay_consent=true` only after the
+user explicitly consents for this restart; the MCP tool rejects allow-replay
+without both consent and the reviewed generation. Consent from an earlier run
+does not carry forward. Poll the new generation with
+`batch_processing_job_get(job_id)` or `batch_processing_run` using its stored
+job definition. To abort, first reread recovery state and pass its current
+`runGeneration` as `run_generation`.
 
 ## 5. Download results
 
