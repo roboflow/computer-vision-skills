@@ -3,6 +3,20 @@
 Use the live tool schemas for parameters and permissions. Device changes require
 user authorization; an accepted command or saved patch does not prove it is live.
 
+## Device access
+
+When device configuration approval is enabled, the platform checks separate
+actions: `edit_device_configuration` for configuration and stream changes,
+`manage_device_software` for provisioning, service versions and software pins,
+and `operate_devices` for restarts and operational commands. Stream commands
+that add or terminate a stream need configuration access; other commands use
+operation access. A command that overrides Workflow settings can also require
+configuration access. Folder write access can further restrict changes. Without
+configuration approval, these routes use the legacy `manage_devices` action.
+The MCP tool's scope (such as `device:update`) does not replace the platform's
+device and folder checks. An eligible person with `approve_device_changes`
+approves staged production changes in the Roboflow app.
+
 ## Secure gateways
 
 `devices_create` accepts `runtime` and `secure_gateway_id`. Creating a device of
@@ -32,6 +46,18 @@ separate. Unapproved changes remain held through a window, and apply-pending can
 return 409 until approval. The same applies to Workflow pins changed by a publish.
 Have an eligible person approve in the Roboflow app, then read configuration
 again. MCP cannot approve proposals; do not force a change around that approval.
+
+## Stream credentials in configuration reads
+
+`devices_get_config` can show `stream_credentials_set` and
+`stream_credentials_redacted` on streams in active config, `pendingUpdates`, or a
+`configProposal`. `stream_credentials_set: true` indicates stored credentials;
+`stream_credentials_redacted: true` indicates credentials were removed from the
+returned entry, including URL or legacy credential fields. These are read-only
+markers, not credential values to send in a config patch. A sanitized URL or
+masked token is not a usable secret. When copying a stream to another name or
+camera, ask for its credentials again instead of copying markers or `***`.
+Keep config reads sensitive: other service settings may still contain secrets.
 
 ## Captured frames
 
