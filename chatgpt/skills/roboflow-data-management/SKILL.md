@@ -265,6 +265,12 @@ Don't guess a project's type or license. Confirm both with the user before calli
 
 For manual image labels or corrections, prefer `annotation_editor_open`; `annotations_save` is the programmatic write path.
 
+For batch Auto Label, see `skill://roboflow/roboflow-data-management/labeling.md`.
+An uploaded OWLv2 model needs `autolabel_start` with `model_type='roboflow'`,
+its uploaded ID as `model`, and `ontology` mapping text prompts to output
+classes. `autolabel_models_list` quotes catalog models with separate
+`creditsPerImage` and additional `providerCreditsPerImage` values.
+
 | Tool | Purpose |
 |------|---------|
 | `projects_create` | Create a new project (specify type and an unused annotation group unless sharing is intended) |

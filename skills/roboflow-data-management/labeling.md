@@ -95,6 +95,21 @@ All AI labeling features consume credits. See `roboflow.com/credits` for rates.
 
 Models used: Grounding DINO (detection), Grounded SAM (segmentation), CLIP (classification), or your own Roboflow-trained model.
 
+For an uploaded OWLv2 model, use an object-detection project and call
+`autolabel_start(project_id, batch_id, model=<uploaded ID>, model_type='roboflow', ontology={'a city bus': 'bus'})`.
+The ontology maps each **text prompt to its output class**; supply a nonempty
+prompt and class for each label. Unlike fixed-class trained models, uploaded
+OWLv2 has no classes to fall back on, so omitting prompts fails. It produces
+bounding boxes, not segmentation masks. The server detects the uploaded model
+type; do not set a `textPrompted` flag in `model_options`.
+
+For catalog foundation models, call `autolabel_models_list` before choosing a
+model. Each entry's `creditsPerImage` is the workspace's Auto Label charge per
+image; `providerCreditsPerImage` is the estimated additional provider-token
+charge per image. Read both fields when quoting a rate. A zero provider value
+means there is no additional provider charge for that entry, not that the Auto
+Label charge is zero. This list describes catalog models, not uploaded models.
+
 ## Annotation Workflow
 
 ```
