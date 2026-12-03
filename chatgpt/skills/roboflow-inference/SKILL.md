@@ -27,7 +27,7 @@ has requested that action and the source and destination have been checked.
 >
 > `workflows_run` executes the latest published version, not an unpublished draft. Draft testing does not require publishing. See [workflows](./workflows.md) "Authoring & Deployment" for the full flow.
 
-> **For interactive live cameras:** use `streams_connect` to connect or watch a phone, webcam or network camera, then `streams_preview` to test a Workflow on the same session. Read `skill://roboflow-apps/stream-preview/SKILL.md`; reuse an open card for changes and playback diagnosis. Ongoing deployments use [managed Cloud Streams](./workflows.md#managed-cloud-streams). Use WebRTC/SDK code when integration code or explicit file replay is requested, not as the default response to “show my camera.” Ordinary recorded-file tests use the image/video preview apps.
+> **For interactive live cameras:** use `streams_connect` to connect or watch a phone, webcam or network camera, then `streams_preview` to test a Workflow on the same session. Read `skill://roboflow-apps/stream-preview/SKILL.md`; reuse an open card for changes and playback diagnosis. To add a workspace camera or run an ongoing deployment, see [managed Cloud Streams](./workflows.md#managed-cloud-streams). Use WebRTC/SDK code when integration code or explicit file replay is requested, not as the default response to “show my camera.” Ordinary recorded-file tests use the image/video preview apps.
 
 ## Devices and production events
 

@@ -219,12 +219,32 @@ For requests such as "try this Workflow on my local video" or "show what this pr
 
 ### Managed Cloud Streams
 
+To add a camera that Roboflow pulls from an address or connected provider, check
+`video_pull_capabilities` for supported URL schemes and providers. Use
+`video_pull_create(name, provider={connectionId, cameraId, resolution?})` for a
+provider camera; omit `accept_terms`. For a URL camera, supply `url` and
+`accept_terms=true` after the user confirms they may connect it. Supply either
+`provider` or `url`, never both; provider cameras do not take URL credentials.
+Reuse an `idempotency_key` only for the same create request, and poll
+`video_pull_get(source_id)` for the connection test. Keep camera URLs and
+credentials out of chat when possible.
+
 When a user wants an ongoing deployment on their own workspace camera, check that
 the Cloud Stream tools are available. Use `cloud_streams_sources_list` to find the
 camera and `cloud_streams_jobs_list` or `cloud_streams_job_get` to inspect jobs.
 With authorization for the paid run and any Workflow side effects, use
-`cloud_streams_job_create` with the published Workflow URL slug (its `url` field)
-and a stable idempotency key. Use `cloud_streams_job_cancel` to stop a job, then poll its status.
+`cloud_streams_job_create(source_id, idempotency_key, workflow_url)` with the
+published Workflow URL slug (its `url` field), or supply
+`workflow_specification` instead of `workflow_url`. Use a stable idempotency key
+for the same request. Use `cloud_streams_job_cancel` to stop a job, then poll its status.
+
+For automatic GPU sizing, set `auto_size=true` and omit `processor_size` and
+`tier='cpu'`. The server estimates GPU memory from the Workflow tree and can
+grow a sized job after a GPU memory error. A folder-scoped API key cannot use
+`auto_size=true`; use manual sizing with `auto_size` omitted or false. Omitted
+or false also keeps manual sizing for other keys. If the job reports
+`sizeNote: "unsized_cell"`, that cell has no size catalog and cannot resize
+the job automatically.
 
 An own-workspace camera can start a persistent job with OAuth or an API key, subject to its permissions. Shared-source starts require an API-key connection. Do not ask users to paste a key into chat. For a temporary camera test, use `streams_connect` and `streams_preview` instead of leaving a persistent deployment running.
 
