@@ -50,6 +50,17 @@ claude plugin install roboflow
 
 The first command registers this repo as a marketplace source (run once per machine). The second installs the plugin.
 
+Connect your Roboflow workspace and verify the connection:
+
+```bash
+claude mcp login plugin:roboflow:roboflow
+claude mcp list
+```
+
+Sign in to Roboflow, choose your workspace, review the requested access, and select **Allow**. The server should show **Connected**. Add `--no-browser` to the login command if you need to open the authorization link manually.
+
+[![Watch the Claude Code connection walkthrough](https://roboflow.com/connector-setup/2026-12-03/claude-code.webp)](https://roboflow.com/connector-setup/2026-12-03/claude-code.mp4)
+
 <details>
 <summary>Per-project installation</summary>
 
@@ -61,6 +72,7 @@ claude plugin install roboflow --scope local
 
 Local scope controls where the plugin is installed. The bundled MCP connection
 still uses OAuth; it does not automatically read a project API key.
+
 </details>
 
 <details>
