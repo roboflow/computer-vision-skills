@@ -111,8 +111,10 @@ current state, advances what it can, and returns immediately with a status:
 **The server never waits on your behalf.** Non-terminal responses carry
 `retryAfterSeconds`; sleep that long on your side, then call again with the
 returned `job_id` and the same `batch_id` to resume. Omit optional creation
-settings on a read-only resume: the paid job's stored definition is
-authoritative. The server holds no state between calls.
+settings, including execution backend, compute backend, and shard size, on a
+read-only resume: the paid job's stored definition is authoritative. If you
+explicitly supply a setting that conflicts with the stored definition, the
+tool returns a conflict. The server holds no state between calls.
 
 The job is started under an id derived from (workspace, batch, workflow), so
 retrying after a lost response re-registers the same job instead of paying for
@@ -287,6 +289,36 @@ registration call. For a multipart input, pass `part_name`; it is also
 supported by `batch_processing_run`. Both tools default to the current
 `inference-models` backend; use `inference_backend="old-inference"` only for a
 known compatibility requirement.
+
+### Execution choices for new staged jobs
+
+The API accepts `inferenceBackend="serverless"`,
+`computeBackend="auto"|"gcp-batch"|"kubernetes"`, and integer
+`shardSize` from 1 through 500 in a new job definition. The companion MCP
+contract calls the corresponding arguments `inference_backend`,
+`compute_backend`, and `shard_size` on `batch_processing_run` and
+`batch_processing_staged_job_start`. Check each argument in the active tool
+schema before supplying it; a catalog without that argument cannot apply the
+choice. Do not pass an unsupported argument or imply it was applied.
+
+- `inference_backend="serverless"` runs hosted inference. It requires
+  `machine_type="cpu"` and availability of shard recovery for that media type
+  in the region (or admission under the applicable per-call pricing rollout).
+  A GPU selection is rejected. The existing `inference-models` default and
+  `old-inference` compatibility choice remain available.
+- `compute_backend="auto"` lets the platform route the job;
+  `"gcp-batch"` selects GCP Batch; `"kubernetes"` pins Kubernetes compute.
+  Explicit backend selection is region gated. Kubernetes requires shard
+  recovery for the media type and `workers_per_machine=1`; the MCP's usual
+  four-worker default does not satisfy that constraint. Kubernetes GPU jobs
+  additionally require the region's separate GPU enablement. Confirm regional
+  availability before selecting it; US rollout does not imply EU support.
+- `shard_size` controls the processing shard size, not the number of files
+  staged. Supply an integer from 1 through 500 only when creating a job.
+
+Choose these options before the paid registration call. Once a job exists,
+omit them when polling with `batch_processing_run(job_id=...)`; changing an
+explicit creation choice requires a separate new job, not a monitoring call.
 
 ## 4. Monitor
 
