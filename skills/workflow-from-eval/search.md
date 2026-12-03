@@ -174,6 +174,15 @@ measured runtime/reuse conditions. Separate and label incompatible historical ru
 latency as unavailable when unmeasured, and do not invent an aggregate quality score. Trace
 metrics to saved Run/Execution ids and suite revisions, not screenshot captions.
 
+For historical Runs of one Eval, page through `workflow_evals_runs_list(eval_id, limit?,
+cursor?)` and compare the Run summaries before interpreting score deltas. Matching
+**non-null** `datasetSnapshotFingerprint` values establish the same Cases and ground truth;
+matching **non-null** `compiledSpecFingerprint` values establish the same checks. Both must
+match to compare scores across Runs, and the scored Case selection and runtime/reuse
+conditions must also be comparable. A null fingerprint on either Run does not establish
+that dimension, even if both are null; do not infer comparability from equal Case or Check
+counts alone. Present results separately when comparability cannot be established.
+
 If temporal context helps explain a transition, optionally render a short saved clip or frame
 sequence with `draw-vision`. Align predictions to actual source timestamps and mark unscored
 gaps; do not interpolate predictions. Per-frame evidence is not stateful video validation or

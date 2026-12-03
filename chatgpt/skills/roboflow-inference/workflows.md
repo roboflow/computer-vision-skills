@@ -179,6 +179,14 @@ Publishing can stage Workflow pins on production devices for another approval;
 check each device's `devices_get_config.configProposal` before saying it changed
 live configuration. See [devices](./devices.md).
 
+When reporting whether a Workflow improved across Workflow Eval Runs, use
+`workflow_evals_runs_list(eval_id, limit?, cursor?)` to read the saved Run summaries.
+Matching non-null `datasetSnapshotFingerprint` values establish the same Cases and ground
+truth; matching non-null `compiledSpecFingerprint` values establish the same checks.
+Require both matches before comparing scores, and check that the scored Case selection
+and runtime conditions are comparable. Null fingerprints do not establish comparability,
+including when both Runs have null values. Present incomparable results separately.
+
 ### Running a saved workflow
 
 Whichever mode authored it, these calls run the latest **published** version. They do not execute unpublished drafts:
