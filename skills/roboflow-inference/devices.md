@@ -11,6 +11,35 @@ a gateway requires an existing ready gateway. Do not combine `secure_gateway_id`
 with offline QR provisioning: the QR payload cannot carry gateway trust. Gateway
 enrollment and trust management belong in the Roboflow app.
 
+### Failover and return to primary
+
+For an attached device, check `devices_get(device_id)` for its last heartbeat and
+`rfdm_version`. The Roboflow app's device monitoring shows the configured
+primary, active gateway, whether the device has failed over, the failover time,
+and any return attempt. `devices_get_secure_gateway_status` describes the
+gateway's bootstrap and cache state; its `ready` status does not show which
+gateway an attached device is using or whether a return succeeded.
+
+If monitoring shows the device using a backup, ask before requesting a return.
+Call `devices_send_command(device_id, action="secure_gateway_use_primary")` with
+no `data`. The device checks that the primary is reachable and restarts RFDM to
+reconnect through it; if the check fails, it stays on the backup. A returned
+command `id` only means the request was accepted. A repeated request while the
+same return is pending can return the same `id`; requests are rate limited, so
+respect `retryAfter` on a 429. Follow the return attempt in device monitoring
+and confirm that the active gateway is the configured primary and `failed_over`
+is false before reporting a successful return. If monitoring is unavailable,
+report the outcome as unverified; `devices_get` heartbeat alone cannot confirm
+the active gateway.
+
+The optional `config.secure_gateway.failover_after_seconds` sets how long the
+device retries its active gateway before switching to a backup. It accepts a
+whole number from 60 to 86400 and requires RFDM 0.13.3 or later. Read
+`devices_get_config(device_id)` before changing it with `devices_update_config`;
+the app uses 180 seconds when the field is unset. Check for a staged proposal
+and verify the saved config afterward. This runtime delay is separate from a
+gateway's bootstrap status.
+
 ## Network checks
 
 Use `devices_send_command(action="network_probe", data={...})` for one ping, DNS,
