@@ -115,6 +115,12 @@ Tags are free-form labels on images for organization and filtering.
 | Filter by tag | Search with `tag:<name>` or use Assign page filter |
 | Use in versions | "Filter by Tag" preprocessing step (require/exclude/allow) |
 
+## Moving Sources into an annotation batch
+
+Use `annotation_batches_move_images` with `project_id`, exactly one selector (`image_ids`: 1–1000 distinct IDs; or `tag`: all project Sources with that tag), and exactly one target (`batch_id` or `batch_name`). Zero or over 1000 tag matches fail before any move. `batch_name` reuses a same-media batch or creates one. Use this tool to move into an existing batch; `annotation_batches_create` creates a new batch from one source batch.
+
+The selection must contain one media type; mixed images/videos or a target of another type fail. Sources in an annotation job, the Dataset, or target batch are skipped. Check returned `batchId`, `batchName`, `moved`, and `skipped` before reporting what moved.
+
 ## Dataset Search (RoboQL)
 
 Search images via the Images page search bar, or with the MCP `images_workspace_search` tool (add `project:<slug>` to stay inside one project). Combine filters with boolean logic.
@@ -271,6 +277,7 @@ For manual image labels or corrections, prefer `annotation_editor_open`; `annota
 | `projects_list` / `projects_get` | List or get project details |
 | `images_search` | Semantic search inside one project, with tag, class, Dataset, batch and job filters (no RoboQL) |
 | `images_workspace_search` | RoboQL search across the workspace, e.g. `project:my-project split:valid` |
+| `annotation_batches_move_images` | Move selected project Sources by IDs or tag into a batch by ID or name; inspect moved and skipped counts |
 | `image_upload_files` / `image_upload` / `image_upload_status` | Prefer host-assisted image uploads; use client ZIP + signed PUT when needed; poll the import task |
 | `images_screening_status` | Read the outcome of an image held for upload screening |
 | `versions_generate` | Generate a dataset version with preprocessing/augmentation |
