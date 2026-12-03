@@ -100,11 +100,13 @@ Base URL: `https://app.roboflow.com`
 
 ## Team & Workspace Management
 
+For a new project, use `folders_list` to choose a visible destination and `projects_create(folder_id=...)` when needed. A scoped key with one root defaults there; several roots require an explicit folder. A 403 can mean denied folder or root placement; a 409 means an unusable folder. See `skill://roboflow/roboflow-data-management/project-folder-placement.md` for the full flow and annotation-group check.
+
 | Intent | Web URL | Alternatives |
 |--------|---------|-------------|
 | Invite team member | `/{ws}/settings/members` -> Invite | -- |
 | Change member role | `/{ws}/settings/members` -> click member | -- |
-| Create project folders | `/{ws}` -> Folders section | -- |
+| Create project folders | `/{ws}` -> Folders section | MCP: `folders_list` lists visible folders; it does not create one |
 | Set folder permissions | `/{ws}` -> Folder -> Settings | -- |
 | View/change plan | `/{ws}/settings/plan` | -- |
 | Check credit usage | `/{ws}/settings/usage` | -- |

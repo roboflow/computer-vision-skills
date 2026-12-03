@@ -241,6 +241,8 @@ Annotation group = the category encompassing all classes in a project. Projects 
 
 Folders group projects for organization. SSO workspaces can restrict folder access to specific team members.
 
+Before `projects_create`, use `folders_list` to select a visible destination and pass its id as `folder_id` when a folder is intended or required. A folder-scoped key with one root folder defaults there when `folder_id` is omitted; with several roots, choose one explicitly. Read `skill://roboflow/roboflow-data-management/project-folder-placement.md` for placement and refusal handling. Keep the annotation-group check above.
+
 | Action | How |
 |--------|-----|
 | Create | "+ New Folder" from workspace view |
@@ -267,7 +269,8 @@ For manual image labels or corrections, prefer `annotation_editor_open`; `annota
 
 | Tool | Purpose |
 |------|---------|
-| `projects_create` | Create a new project (specify type and an unused annotation group unless sharing is intended) |
+| `projects_create` | Create a project with a confirmed type, license, annotation group and optional destination `folder_id` |
+| `folders_list` | List folders visible to this credential before choosing a project destination |
 | `projects_list` / `projects_get` | List or get project details |
 | `images_search` | Semantic search inside one project, with tag, class, Dataset, batch and job filters (no RoboQL) |
 | `images_workspace_search` | RoboQL search across the workspace, e.g. `project:my-project split:valid` |

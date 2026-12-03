@@ -38,6 +38,8 @@ Workspace -> Project -> Version -> Model
 
 ### Workspace Level
 
+For project creation, use `folders_list` to find a visible destination, then `projects_create(folder_id=...)` when a folder is intended or required. A folder-scoped key with one root defaults there; several roots require an explicit folder. Respect 403 access/root-placement refusals and 409 unusable-folder refusals. See `skill://roboflow/roboflow-data-management/project-folder-placement.md`.
+
 | Page | URL Pattern | What's There |
 |------|-------------|--------------|
 | Workspace projects | `/{workspace}` | Project list, asset library tab, create new project |
