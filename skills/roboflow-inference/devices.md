@@ -11,6 +11,16 @@ a gateway requires an existing ready gateway. Do not combine `secure_gateway_id`
 with offline QR provisioning: the QR payload cannot carry gateway trust. Gateway
 enrollment and trust management belong in the Roboflow app.
 
+To use a saved Secure Gateway manifest, set up the gateway first, then save or
+deploy the manifest through the Roboflow app. Creating a Secure Gateway from a
+manifest is refused. A manifest saved from a Secure Gateway deploys only to
+Secure Gateways; a gateway cannot run an edge or AI1 manifest. Deployment is
+refused if the target gateway's storage volumes or storage size differ from
+the manifest's. The gateway keeps its own address, ports and redirect ports
+when a compatible manifest deploys. Check the app's deployment result before
+reporting success. The manifest save and deploy routes require an app session
+and are not exposed by the current MCP device tools.
+
 ## Network checks
 
 Use `devices_send_command(action="network_probe", data={...})` for one ping, DNS,
