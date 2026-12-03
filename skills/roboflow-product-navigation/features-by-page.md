@@ -88,6 +88,13 @@ Base URL: `https://app.roboflow.com`
 | Deploy workflow | `/{ws}/workflows/{id}` -> Deploy | Inference SDK, REST API |
 | List available blocks | `/{ws}/workflows/{id}` -> block palette | MCP: `workflow_blocks_list` |
 
+## Custom Apps
+
+| Intent | Web URL | Alternatives |
+|--------|---------|-------------|
+| Find, create or edit a Custom App draft | Workspace Apps directory | MCP: `apps_list`, `apps_read`, `apps_read_source`, `apps_read_contract`, `apps_create`, `apps_write_files`; see `skill://roboflow/roboflow-custom-apps/SKILL.md` |
+| Prepare a private draft preview | Workspace Apps builder | MCP: `apps_preview`; see `skill://roboflow/roboflow-custom-apps/SKILL.md` |
+
 ## Universe (Pretrained Models & Datasets)
 
 | Intent | Web URL | Alternatives |
