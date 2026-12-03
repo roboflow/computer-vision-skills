@@ -177,6 +177,34 @@ Publishing can stage Workflow pins on production devices for another approval;
 check each device's `devices_get_config.configProposal` before saying it changed
 live configuration. See [devices](./devices.md).
 
+### Diagnosing an incomplete Eval Run
+
+Before retrying an Eval Run, read `workflow_evals_runs_get(eval_id, run_id)`, list
+its Executions with `workflow_evals_executions_list(eval_id, run_id)`, and read each
+affected one with `workflow_evals_executions_get(eval_id, run_id, execution_id)`.
+In `summary.caseOutcomes`, `failed` and `failureReasons` describe runtime or
+scoring failures. A completed Case with a failed quality Check is still
+`completed`; review its result instead of retrying it. Report `skipped` and
+`cancelled` separately. Run outcome counts are per Execution and Case, while
+`summary.inputReadinessSkippedCases` counts distinct Cases excluded before
+execution and is separate from `caseOutcomes.skipped`.
+
+If `executionsWithoutCaseBreakdown` is nonzero, inspect those older Execution
+summaries: the Run's reason and skip totals omit them. `failureReasons.unknown`
+has no recognized stored reason; `browser_reported_*` comes from browser
+capture, not a server diagnosis. Retry operational failures with
+`workflow_evals_runs_retry_failed` only when the Run says `retry.allowed` and
+has `retryableFailed` Cases; read the Run and Executions again afterward.
+
+An Eval setup, preview, or Run start refused with 403 and
+`error.details.reason='model_unavailable'` saved or ran nothing. Read
+`error.details.models` for affected steps, provider, model, reason, and offered
+`recovery` codes; `omittedModelCount` signals more affected steps. Follow the
+offered remedy: use or add a provider key, choose an available model, or
+upgrade only if `upgrade_plan` is offered. Ask before changing the user's model
+choice. Do not retry the same request unchanged. Credit and billing refusals
+are separate from model access.
+
 ### Running a saved workflow
 
 Whichever mode authored it, these calls run the latest **published** version. They do not execute unpublished `agent_chat` edits:
