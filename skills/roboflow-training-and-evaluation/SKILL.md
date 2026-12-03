@@ -217,6 +217,8 @@ Metrics vary by project type:
 
 Auto-runs after training. Access: Models > click model version > View Evaluation.
 
+For a cross-version evaluation, check with `model_evals_check_compatibility(model_id, project_id, version_number?)` before `model_evals_create(model_id, project_id, version_number?, rerun?)`. Review blocks, leakage and class differences; confirm the paid run. Poll `model_evals_get(eval_id)` until done. See the model-diagnosis page for details.
+
 | Feature | What it shows |
 |---|---|
 | **Production Metrics Explorer** | Precision/Recall/F1 at all confidence thresholds; recommends optimal confidence |
@@ -229,11 +231,13 @@ Deep link: `https://app.roboflow.com/{workspace}/{project}/evaluation/{versionId
 
 **When a user asks why a model is bad or how to improve it, start with `skill://roboflow/roboflow-training-and-evaluation/model-diagnosis.md`.** It maps every evaluation panel to a root cause (taxonomy, mislabeled data, inconsistent label standards, coverage gaps, too little data, bad data) and says which data to add next. The improvement playbook holds the compact decision tree and the training-side fixes (architecture, size, augmentation, overfitting).
 
-The MCP server exposes every evaluation panel. All require the `model-eval:read` scope and return `409 model_eval_not_done` while an evaluation is still running.
+Evaluation panel reads require the `model-eval:read` scope and return `409 model_eval_not_done` while a run is still in progress.
 
 | Panel | Tool |
 |---|---|
 | Find an evaluation | `model_evals_list` (filter by `project_id`, `version_number`, or `model_id`; one at a time) |
+| Check a cross-version target before starting | `model_evals_check_compatibility` |
+| Start or rerun an evaluation | `model_evals_create` |
 | Headline mAP / precision / recall + `app_url` | `model_evals_get` |
 | Model Improvement Recommendations | `model_evals_get_recommendations` (`{"generated": false}` when never produced) |
 | Performance by Class | `model_evals_get_performance_by_class` (`split` = train/valid/test) |
