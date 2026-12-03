@@ -112,6 +112,8 @@ Supports all standard export formats (COCO, YOLO, VOC, CreateML, TFRecord, etc.)
 
 Path: Project page > **Download Dataset** button > choose method.
 
+When exporting a public version through `versions_export(project_id, version_number, export_format)` or the REST API, projects owned by the `roboflow-100`, `rf100-vl`, `rf100-vl-fsod`, `rf20-vl`, and `rf20-vl-fsod` workspaces consume neither the calling workspace's daily nor weekly foreign-export allowance. The exemption follows the owning workspace; other public projects can still count against those limits.
+
 ## Using a Universe Model
 
 ### Direct Inference via Workflows

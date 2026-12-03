@@ -92,6 +92,8 @@ Image limits: max 20 MB, max 16400x10900 px. Duplicate images are skipped.
 | GET | `/{workspace}/{project}/{version}` | Get version details |
 | POST | `/{workspace}/{project}/generate` | Generate a new dataset version |
 
+For `GET /{workspace}/{project}/{version}/{format}` exports, foreign-export limits do not count projects owned by the `roboflow-100`, `rf100-vl`, `rf100-vl-fsod`, `rf20-vl`, or `rf20-vl-fsod` workspaces against the calling workspace's daily or weekly allowance. Other public projects owned by another workspace can still count. The same exemption applies when using MCP `versions_export(project_id, version_number, export_format)`.
+
 ### Generate Version
 
 Creates a new version with preprocessing and augmentation applied.
