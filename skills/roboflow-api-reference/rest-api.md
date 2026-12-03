@@ -174,6 +174,8 @@ See [api-key-management.md](api-key-management.md) for creating and managing API
 
 ## Error Responses
 
+Media restricted to workspace auth groups is filtered from image searches for callers outside those groups. A direct image read such as `GET /{workspace}/{project}/images/{image}` can return 404 for restricted media, indistinguishable from a missing image; do not infer that the image does not exist. Project-wide exports, including version archives, can return 403 when the project contains media the caller cannot see. Request access through the workspace administrator rather than trying a different API key. The media-restriction mutation route uses an app session and is not an MCP tool.
+
 | Status | Meaning |
 |--------|---------|
 | 401 | Missing or invalid `api_key` |

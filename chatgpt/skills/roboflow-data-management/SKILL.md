@@ -121,6 +121,10 @@ Search images via the Images page search bar, or with the MCP `images_workspace_
 
 The MCP `images_search` tool does not parse RoboQL. Its query is semantic text that ranks results without filtering them, so `split:valid` there changes nothing. It filters only through its own parameters (tag, class, Dataset, batch, annotation job). Use `images_workspace_search` for splits and other RoboQL filters.
 
+### Restricted media in search and exports
+
+Media can be restricted to workspace auth groups. `images_search` and `images_workspace_search` return only media visible to the caller; an omitted result or a lower count does not prove that an image is absent from the project. A direct image read may return 404 for restricted media, just as it does for a missing image. A project-wide or version export, including `versions_export`, may return 403 if the project contains media the caller cannot see. Report the access limit and ask a workspace administrator to review the caller's group access when a complete result is needed. Do not try another API key to bypass the restriction. Changing media restrictions is an app-session action, not an MCP tool.
+
 ### Filters
 
 | Filter | Example | Description |
