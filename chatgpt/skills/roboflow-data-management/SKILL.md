@@ -62,6 +62,17 @@ When you would have to invent `download_url` or `file_id`, or host transfer cann
 
 For frames in an image project, use the web uploader's frame extraction or extract frames locally and upload the images. For Asset Library storage or media analysis without a project, `media_upload` remains a separate signed PUT + `media_upload_finalize` flow; it does not accept `fileParams`.
 
+For videos mirrored from a cloud bucket, poll the mirror run with
+`datasource_job_get(config_id, job_id)` using the returned `batchId` as `job_id`.
+Run completion can precede upload screening: a held video is pending and has no
+available Source. `counters.INGEST_FILE.meta.videoScreeningSkipped` counts
+unchanged bytes already held by an earlier run that are still pending, rejected,
+or permanently failed; it does not count available videos. If the upload ID is
+known, check `video_upload_status(video_id)` and use the final `videoId` only
+after `uploaded`. Changed footage gets a new upload record while links and
+annotations to the original Source remain with the original footage. See the
+`skill://roboflow/roboflow-cloud-storage/SKILL.md` mirror guidance.
+
 ### CLI Upload
 
 ```bash
