@@ -226,6 +226,20 @@ With authorization for the paid run and any Workflow side effects, use
 `cloud_streams_job_create` with the published Workflow URL slug (its `url` field)
 and a stable idempotency key. Use `cloud_streams_job_cancel` to stop a job, then poll its status.
 
+For scheduled processing, create the own-camera job with `source_id`,
+`idempotency_key`, `workflow_url`, and `recovery_policy='always'`. Then use
+`cloud_streams_job_schedule_set(job_id, schedule)` on the created job. A schedule
+has an IANA `timezone` and 1–14 weekly `windows`, each with `days` (Sunday = 0
+through Saturday = 6), `start`, and `end` in 24-hour `HH:mm` format. For example,
+`{"timezone":"America/Chicago","windows":[{"days":[1,2,3,4,5],"start":"08:00","end":"18:00"}]}`
+processes on weekdays. An end at or before its start falls on the next day;
+`00:00` to `00:00` covers the whole day. Pass `schedule=null` to the same tool
+to clear it. Use `cloud_streams_job_get(job_id)` to inspect the job: outside its
+windows it is `waiting` with `waitingReason='schedule'`, without a processor or
+processing charges. It resumes at the next window, and a Restart keeps its
+schedule. A schedule applies only to an enabled persistent job, not a one-run
+test or a stopped job.
+
 An own-workspace camera can start a persistent job with OAuth or an API key, subject to its permissions. Shared-source starts require an API-key connection. Do not ask users to paste a key into chat. For a temporary camera test, use `streams_connect` and `streams_preview` instead of leaving a persistent deployment running.
 
 To switch a camera to a new Workflow, set `replace_deployments=true` only when the
