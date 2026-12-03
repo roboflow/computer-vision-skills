@@ -64,7 +64,10 @@ Upload/Annotate Images
 
 | Architecture | Sizes | Default Resolution |
 |---|---|---|
+| **RF-DETR Pose** (`rfdetr-keypoint-two-stage`) | Detector and keypoint head selected separately | See the project's training recipe |
 | YOLO-pose | v8/v11/v26 (n/s/m/l/x each) | 640x640 |
+
+Pretrained RF-DETR Pose covers the COCO human body skeleton. For custom skeletons, see [model IDs](./model-ids.md#keypoint--pose). Honor explicit choices.
 
 ### Multimodal / VLM
 
@@ -82,14 +85,14 @@ Upload/Annotate Images
 Follow this flowchart to pick the right model. Start at Step 1.
 
 1. **Task type?** OD / Instance Seg / Keypoint → Step 2. Classification / Semantic Seg / VLM → use specialized block directly.
-2. **Target classes in COCO 80?** Yes → Step 3. No → Step 6.
+2. **Keypoints?** COCO human body → pretrained RF-DETR Pose. Custom skeleton → Step 9. Otherwise, COCO 80 classes? Yes → Step 3; no → Step 6.
 3. **Real-time?** No (images/recorded video) → Step 4. Yes (live video) → Step 5.
-4. **Non-real-time, COCO** — OD / Inst Seg → prefer **RF-DETR NAS**; if unavailable, RF-DETR (detection) or RF-DETR Seg (instance segmentation) at Medium, Small for constrained HW, XL for accuracy-first. Keypoint → YOLO26 pose. **Done.**
+4. **Non-real-time, COCO** — OD / Inst Seg → prefer **RF-DETR NAS**; if unavailable, RF-DETR (detection) or RF-DETR Seg (instance segmentation) at Medium, Small for constrained HW, XL for accuracy-first. **Done.**
 5. **Real-time, COCO** — Same, and NAS is the strongest option here because it reports measured latency per target hardware. Without it, same families at Nano–Small. **Done.**
-6. **Non-COCO, which sub-task?** OD → Step 7. Inst Seg → Step 8. Keypoint → Step 9.
+6. **Non-COCO, which sub-task?** OD → Step 7. Inst Seg → Step 8.
 7. **OD, non-COCO** — Check Rapid exclusions (see below). If excluded → Step 13. Otherwise → recommend **Roboflow Rapid** (default) or SAM3 zero-shot as secondary option → Step 10.
 8. **Inst Seg, non-COCO** — SAM3 zero-shot (`sam3/sam3_final`, set `class_names`). Rapid does not support segmentation → Step 10.
-9. **Keypoint, non-COCO** — Not real-time → YOLO26 pose Medium–XL. Real-time → YOLO26 pose Nano–Small. **Done.**
+9. **Custom keypoint skeleton** — RF-DETR Pose training if unlocked; see [model IDs](./model-ids.md#keypoint--pose). **Done.**
 10. **Real-time?** No → try model (Step 11). Yes → warn about latency, try model (Step 12).
 11. **Non-real-time trial** — User confirms works → **Done.** Poor results → Step 13.
 12. **Real-time trial** — User confirms works → **Done.** Poor results → Step 13.
@@ -116,6 +119,7 @@ trains a model — NAS only applies once custom training is the chosen path.
 |---|---|
 | **Object detection — no strong prior** | **RF-DETR NAS** (`rfdetr-nas-parent`) |
 | **Instance segmentation — no strong prior** | **RF-DETR NAS Seg** (`rfdetr-nas-seg-parent`) |
+| **Keypoint detection — no strong prior** | **RF-DETR Pose** (`rfdetr-keypoint-two-stage`) when available and unlocked |
 | Best accuracy, object detection, NAS unavailable | RF-DETR (Large or XL) |
 | Fast inference, object detection, NAS unavailable | RF-DETR Nano or YOLOv11n |
 | Best accuracy, instance segmentation, NAS unavailable | RF-DETR Seg |

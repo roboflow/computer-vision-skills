@@ -45,6 +45,8 @@ Use `workflow_blocks_list` to get the live catalog. Below are the ~30 most commo
 | OCR | `roboflow_core/ocr_model@v1` | Extract text from images. Inputs: `images`                                                                                                                      |
 | YOLO World | `roboflow_core/yolo_world_model@v1` | Open-vocab detection. Inputs: `images`, `class_list`                                                                                                            |
 
+**Human pose model choice.** For an ordinary pretrained COCO person skeleton, choose RF-DETR Pose in the keypoint detection block and set its `model_id` to `roboflow/rfdetr-pose-nano-nano` initially. Other supported pretrained IDs use `roboflow/rfdetr-pose-<detector>-<head>`, with each size in `nano`, `small`, `medium`, or `large`; increase either size when measured accuracy warrants the latency. These models predict human body keypoints, not detailed hands, face landmarks, animal poses, or a custom skeleton. For a custom skeleton, train `rfdetr-keypoint-two-stage` when available and unlocked, then use the resulting trained model ID in this block. That architecture ID itself is not an inference ID. Honor an explicit supported model choice, including YOLO Pose.
+
 ### Visualization
 
 | Block | Workflow `type` | What it does |

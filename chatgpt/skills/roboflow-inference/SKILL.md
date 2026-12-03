@@ -61,6 +61,8 @@ has requested that action and the source and destination have been checked.
   All three have a slower first run (model download / warmup) before subsequent runs hit cached state — tell the user this so they don't think the script is hung.
   - See `skill://roboflow/roboflow-inference/workflows.md` ("Video Stream" section) for full code and a comparison table.
 
+For pretrained human body keypoints, start with RF-DETR Pose (`roboflow/rfdetr-pose-nano-nano`) in a keypoint Workflow or one-image `models_infer` call. Its pretrained aliases cover the COCO person skeleton only; custom keypoints need a trained model, not the `rfdetr-keypoint-two-stage` training architecture ID. Use the trained model ID returned by the tools, and honor an explicit supported model choice such as YOLO Pose. See [workflows](./workflows.md#models) for the block and size options.
+
 ## MCP Tools for Inference
 
 | Tool | Purpose |

@@ -27,8 +27,13 @@ Use these exact `model_id` values. Do not guess: wrong IDs cause training failur
 
 ## Keypoint / Pose
 
+`rfdetr-keypoint-two-stage` is a two-stage training architecture, currently enabled by MCP only for eligible staging workspaces. Check the project's unlocked catalog; availability and validation errors are authoritative. For `trainings_create(model_type="rfdetr-keypoint-two-stage", stages={...})`, configure `detector` and `keypointHead` separately using the available stage models. Set epochs within each stage, not at the top level. Use the exact trained model reference returned by the training tools for inference. If the architecture is unavailable, explain the limit and discuss supported alternatives; honor explicit supported choices.
+
+For pretrained inference on the COCO human body skeleton, use `roboflow/rfdetr-pose-<detector>-<head>` with each size `nano`, `small`, `medium`, or `large` (for example `roboflow/rfdetr-pose-nano-nano`). The first size is the person detector, the second is the keypoint head; the head runs once per person. These are inference IDs, not training `model_type` values. They do not predict whole-body hand or detailed face landmarks, animals, or arbitrary custom skeletons.
+
 | Family | model_id values |
 |---|---|
+| **RF-DETR Pose** (custom training, when available and unlocked) | `rfdetr-keypoint-two-stage` |
 | YOLO26 Pose | `yolo26n-pose`, `yolo26s-pose`, `yolo26m-pose`, `yolo26l-pose`, `yolo26x-pose` |
 | YOLOv11 Pose | `yolov11n-pose`, `yolov11s-pose`, `yolov11m-pose`, `yolov11l-pose`, `yolov11x-pose` |
 | YOLOv8 Pose | `yolov8n-pose`, `yolov8s-pose`, `yolov8m-pose`, `yolov8l-pose`, `yolov8x-pose` |

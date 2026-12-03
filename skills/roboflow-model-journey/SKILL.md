@@ -22,13 +22,14 @@ Choose the simplest prediction type that delivers the user's requested output, t
 |---|---|---|
 | Object detection, [COCO classes](../roboflow-training-and-evaluation/model-ids.md#coco-80-classes-rf-detr-coverage) | RF-DETR | `{type: "model_id", modelId: "rfdetr-nano"}` |
 | Instance segmentation, COCO classes | RF-DETR Segmentation | `{type: "model_id", modelId: "rfdetr-seg-nano"}` |
-| Keypoints, COCO classes | YOLO26 Pose | `{type: "model_id", modelId: "yolo26n-pose-640"}` |
+| Human body keypoints, COCO person skeleton | RF-DETR Pose | `{type: "model_id", modelId: "roboflow/rfdetr-pose-nano-nano"}` |
 | Object detection, outside COCO | The Workspace detection default (section 2) | `{type: workspaceDetectionDefault.objectDetectionEndpoint.type, classes}` |
 | Instance segmentation, outside COCO | SAM 3, after determining it's a good fit | `{type: "sam3", classes}` |
 | Classification by description | Qwen 3.5 VL 2B | `{type: "qwen", classes}` |
-| Keypoints, outside COCO | Custom keypoint labeling and YOLO26 Pose training | The trained model's `model_id` |
+| Custom skeleton or non-human keypoints | Custom keypoint labeling and RF-DETR Pose training, when available and unlocked | The trained model's `model_id` |
 
-- **Sizes:** Nano is the cheapest and fastest starting point. Move to larger sizes when evaluation shows that the additional accuracy is worth the added cost and latency. RF-DETR and RF-DETR Segmentation come in `-nano`, `-small`, `-medium`, `-large`, `-xlarge` and `-2xlarge`. YOLO26 goes up to xlarge: `yolo26{n,s,m,l,x}-640`, and `yolo26{n,s,m,l,x}-pose-640` for keypoints.
+- **Sizes:** Nano is the cheapest and fastest starting point. Move to larger sizes when evaluation shows that the additional accuracy is worth the added cost and latency. RF-DETR and RF-DETR Segmentation come in `-nano`, `-small`, `-medium`, `-large`, `-xlarge` and `-2xlarge`. RF-DETR Pose pretrained IDs use `roboflow/rfdetr-pose-<detector>-<head>`, with each size in `nano`, `small`, `medium`, or `large`. The head runs once per detected person, so person count affects latency. YOLO26 goes up to xlarge: `yolo26{n,s,m,l,x}-640`, and `yolo26{n,s,m,l,x}-pose-640` for keypoints.
+- **Pose skeleton:** Pretrained RF-DETR Pose predicts COCO human body keypoints only. It does not directly predict finger joints, detailed facial landmarks, animal poses, or custom skeletons. For those, label a custom keypoint project and check its unlocked training catalog for `rfdetr-keypoint-two-stage`. This is a training architecture, not an inference model ID. If unavailable, explain that limit and discuss supported alternatives; honor an explicit supported YOLO Pose choice.
 - **YOLO26 detection:** only when CPU execution, genuinely low-power hardware, or strict cost constraints make it the better fit. It still runs through Roboflow Inference.
 - **Boxes or outlines:** Sol, Astra and Gemini provide bounding-box object detection, not segmentation masks. Keep SAM 3 and RF-DETR Segmentation for segmentation. Start counting and localization with the detection default; use segmentation when the output requires contours or pixel areas, or tests show boxes can't meet the requirement. SAM 3's weaker language understanding often needs several text-prompt attempts.
 - **Explicit choices:** honor Sol (`{type: "sol", classes}`), Astra (`{type: "astra", classes}`), SAM 3 (`{type: "sam3", classes}`) and Gemini 3.8 Flash (`{type: "gemini", classes}`) for the endpoint instead of substituting the default.
@@ -72,6 +73,6 @@ Configure this optional endpoint only when the requested task needs a stable ser
 
 ## 5. Improve or train
 
-If the results miss, look at them with the user first. For SAM 3, try a few simple descriptions of the target's appearance. When quality, latency or video cost needs a custom model, sample and label representative frames and train: default to RF-DETR for object detection, including non-COCO targets, and RF-DETR Segmentation for instance segmentation, unless the user explicitly chooses another supported architecture (see `roboflow-training-and-evaluation`).
+If the results miss, look at them with the user first. For SAM 3, try a few simple descriptions of the target's appearance. When quality, latency or video cost needs a custom model, sample and label representative frames and train: default to RF-DETR for object detection, including non-COCO targets, RF-DETR Segmentation for instance segmentation, and RF-DETR Pose for keypoints when available and unlocked, unless the user explicitly chooses another supported architecture (see `roboflow-training-and-evaluation`).
 
 Put a trained model on the endpoint only when the user explicitly asks for it; finishing a training doesn't authorize it. Then use `project_deployment_set_model` with `{type: "model_id", modelId}`.
