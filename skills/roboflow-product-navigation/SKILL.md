@@ -91,6 +91,7 @@ For project creation, use `folders_list` to find a visible destination, then `pr
 | Videos | `/{workspace}/{project}/videos` | Video management |
 | Active Learning | `/{workspace}/{project}/active-learning` | Active learning configuration |
 | Train | `/{workspace}/{project}/train` | Start training, model architecture selection |
+| Models and comparison | `/{workspace}/{project}/models?version={versionId}` | Open Compare for the selected evaluated version and Add Model for a cross-version candidate; the Models page initially opens Fine-tuned. A specific non-NAS evaluation needs its model drilldown with the exact public model ID in `openModelEval` and its selected `modelEvalId` (paid plans); see [features by page](./features-by-page.md) for legacy model paths |
 | Deploy | `/{workspace}/{project}/deploy` | API snippet, SDK code, deployment options |
 | Overview | `/{workspace}/{project}/overview` | Project overview (public projects) |
 
@@ -103,7 +104,6 @@ For project creation, use `folders_list` to find a visible destination, then `pr
 | Version detail | `/{workspace}/{project}/{version}` | Version summary, image counts per split |
 | Training | `/{workspace}/{project}/{version}/train` | Start training on this version |
 | Training results | `/{workspace}/{project}/{version}/train/results` | mAP, precision, recall, confusion matrix |
-| Model evaluation | `/{workspace}/{project}/evaluation/{versionId}` | Recommendations, per-class metrics, confusion matrix, metrics explorer, vector explorer (paid plans) |
 | Export | `/{workspace}/{project}/{version}/export` | Download in various formats (COCO, YOLO, VOC, etc.) |
 | Version images | `/{workspace}/{project}/{version}/images` | Browse images in this version |
 

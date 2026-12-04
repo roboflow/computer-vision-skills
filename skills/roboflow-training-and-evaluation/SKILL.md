@@ -216,34 +216,35 @@ For validation trends, use `trainings_get(..., include_epochs=true)` with the `t
 
 ## Model Evaluation (Paid Plans)
 
-Auto-runs after training. Access: Models > click model version > View Evaluation.
+Evaluation runs after training on paid plans; open results from Models.
 
-For a cross-version evaluation, check with `model_evals_check_compatibility(model_id, project_id, version_number?)` before `model_evals_create(model_id, project_id, version_number?, rerun?)`. Review blocks, leakage and class differences; confirm the paid run. Poll `model_evals_get(eval_id)` until done. See the model-diagnosis page for details.
+For cross-version scoring, pass the target `version_number` to `model_evals_check_compatibility` before `model_evals_create`; omission selects a versioned model's training or uploaded-to version. Inspect blocks, leakage, and `targetOnly`/`modelOnly` classes. A start is paid and needs `train_model` plus target-folder write access, or API-key `training-job:create` scope. Before confirmation, disclose any default-target update to headline metrics and recommended inference confidence. An Instant model or versionless upload with no version can create a hidden version and overwrite project preprocessing with auto-orient; get approval for that shared change too. Reuse active or done runs; check the bounded `model_evals_list` after a lost response before retrying. Read panels when `model_evals_get(eval_id)` says done. See [model diagnosis](./model-diagnosis.md#comparing-candidates) for the full decision and recovery flow.
 
 | Feature | What it shows |
 |---|---|
 | **Production Metrics Explorer** | Precision/Recall/F1 at all confidence thresholds; recommends optimal confidence |
-| **Model Improvement Recommendations** | Actionable suggestions (false negatives, false positives, confused classes, insufficient data) |
+| **Model Improvement Recommendations** | Findings on missed or confused classes, data coverage, and input resolution when measured latency supports it |
 | **Performance by Class** | Correct predictions, misclassifications, false negatives, false positives per class; filterable |
 | **Confusion Matrix** | Ground truth vs predictions grid; click cells to see specific images; adjustable confidence threshold |
 | **Vector Explorer** | Interactive embedding clusters showing where model succeeds/fails |
 
-Deep link: `https://app.roboflow.com/{workspace}/{project}/evaluation/{versionId}`.
+Models page: `https://app.roboflow.com/{workspace}/{project}/models?version={versionId}`. Open **Compare** for version selection and **Add Model**. The link does not select an evaluation; a non-NAS result needs its model drilldown with `openModelEval` and `modelEvalId`. See [model diagnosis](./model-diagnosis.md#comparing-candidates) for NAS children.
 
-**When a user asks why a model is bad or how to improve it, start with `skill://roboflow/roboflow-training-and-evaluation/model-diagnosis.md`.** It maps every evaluation panel to a root cause (taxonomy, mislabeled data, inconsistent label standards, coverage gaps, too little data, bad data) and says which data to add next. The improvement playbook holds the compact decision tree and the training-side fixes (architecture, size, augmentation, overfitting).
+**For diagnosis, start with `skill://roboflow/roboflow-training-and-evaluation/model-diagnosis.md`.** It maps panels to root causes and data needs. The improvement playbook covers training changes.
 
 Evaluation panel reads require the `model-eval:read` scope and return `409 model_eval_not_done` while a run is still in progress.
 
 | Panel | Tool |
 |---|---|
-| Find an evaluation | `model_evals_list` (filter by `project_id`, `version_number`, or `model_id`; one at a time) |
+| Find an evaluation | `model_evals_list` (default limit 50, max 200; `project_id` or `model_id` can combine with `version_number` locally, but combined filters inspect only the newest 200 upstream evaluations) |
 | Check a cross-version target before starting | `model_evals_check_compatibility` |
 | Start or rerun an evaluation | `model_evals_create` |
-| Headline mAP / precision / recall + `app_url` | `model_evals_get` |
+| Available headline mAP / mIoU / F1 / precision / recall | `model_evals_get`; its summary can omit or null fields by task type and does not prove an F1-optimal threshold. Use its `app_url` only if it points to a verified current Models route. An `/evaluation/` URL is obsolete; use the Models page above or a supported model drilldown |
+| Compare evaluated models on one target version | `model_evals_compare(project_id, version_number, frontier_metric?)`; interpret `availableMetrics`, exclusions, leakage, frontier, and no-winner outcomes as in [model diagnosis](./model-diagnosis.md#comparing-candidates) |
 | Model Improvement Recommendations | `model_evals_get_recommendations` (`{"generated": false}` when never produced) |
 | Performance by Class | `model_evals_get_performance_by_class` (`split` = train/valid/test) |
-| mAP@50 / @50-95 / @75 per split, by object size and per class | `model_evals_get_map_results` |
-| Confusion Matrix | `model_evals_get_confusion_matrix` (`split`, `confidence` 0-100; defaults to the optimal threshold) |
+| Available per-split metrics by task type, including mAP and object-size scores for detection-like tasks | `model_evals_get_map_results` |
+| Confusion Matrix | `model_evals_get_confusion_matrix` (`split`, `confidence` 0-100). Read the returned `confidenceThreshold`; omission usually reads the stored default (20%), not the F1-optimal threshold. Request an available optimal threshold from `model_evals_get_confidence_sweep` when needed |
 | Production Metrics Explorer | `model_evals_get_confidence_sweep` |
 | Vector Explorer | `model_evals_get_vector_analysis`, then `model_evals_get_image_predictions` for per-image TP/FP/FN and cluster ids |
 | Dataset Health Check | `projects_health` (`regenerate=True` to recompute; first run can take minutes) |
