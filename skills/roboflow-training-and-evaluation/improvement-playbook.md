@@ -51,7 +51,7 @@ For the full walkthrough behind each branch — the MCP evaluation recipe, the r
 
 **Tip:** Click any cell to see the actual images. Toggle between Ground Truth and Model Predictions to understand the failure mode. For each image decide: model wrong (data or model problem), label wrong (relabel), or label missing (the model is right). Select a cell and use **Add Tags** to tag its images, then search `tag:<name>` on the Images page to fix them in bulk.
 
-The matrix is shown at the evaluation's optimal confidence threshold; drag the slider to see whether a problem disappears at a slightly different threshold. If the false-positive column empties out with little loss on the diagonal, it is a threshold problem, not a data problem.
+Check the matrix's selected confidence threshold before interpreting its cells. For MCP, read `confidenceThreshold` from `model_evals_get_confusion_matrix`; omitting `confidence` usually reads the stored 20% report, not the F1-optimal threshold. Use the test `optimalThreshold` from `model_evals_get_confidence_sweep` and request that stored confidence when an optimal-threshold view is needed. Change the browser slider or request another available MCP confidence to see whether a problem disappears. If false positives fall with little loss on the diagonal, the operating threshold may be the cause.
 
 Long form: **Step 2 — Confusion Matrix** and **Confidence Sweep** in `skill://roboflow/roboflow-training-and-evaluation/model-diagnosis.md`; the click-through decision (model wrong / label wrong / label missing) is spelled out there.
 
@@ -72,7 +72,7 @@ Long form: **Step 2 — Performance by Class** and **Improve Localization / IoU*
 
 ## Reading the Model Improvement Recommendations
 
-The evaluation's recommendations panel is generated from the confusion matrix. Current types and what they usually mean underneath:
+The evaluation's recommendations panel draws on confusion, dataset, input-size, and measured latency evidence. Current types and what they usually mean underneath:
 
 | Type | Usually means | First check |
 |---|---|---|
@@ -81,6 +81,7 @@ The evaluation's recommendations panel is generated from the confusion matrix. C
 | `class_imbalance` | A class far below the median count | Add that class specifically; augmentation does not fix imbalance |
 | `overconfident_fp` | A class with many confident false positives; very often unlabeled real objects | Toggle Ground Truth vs Predictions on the background FP cell |
 | `dataset_health` | Test or valid split too small to trust the metrics | Regenerate with a larger held-out split |
+| `input_resolution` | Source images have at least twice the model input pixels and measured latency may include substantial decode and resize work | Check `source_image_steps`, the crop-adjusted `capture_long_side`, and the serving device; test a smaller capture without losing needed detail |
 
 MCP: `model_evals_list` → `model_evals_get_recommendations`, `model_evals_get_performance_by_class`, `model_evals_get_confusion_matrix`, `model_evals_get_map_results`, `model_evals_get_confidence_sweep`; dataset stats via `projects_health`. The ordered recipe, the exact trigger thresholds for each type, and how to narrate the result are in **Step 1 — Run the Evaluation** and **Step 2 — Recommendations** in `skill://roboflow/roboflow-training-and-evaluation/model-diagnosis.md`.
 
@@ -172,7 +173,7 @@ Both are mAP@50. Cast to number before comparing.
 1. **Define the target and baseline** -- Read `projects_health(project_id)`, `versions_get(project_id, version_number)`, relevant evaluation panels, and training history. Choose the metric, threshold policy, latency, and cost limits that match the task.
 2. **Inspect actual failures** -- Review weak classes, confusion cells, and representative images. State the hypothesis, evidence, changed variable, fixed conditions, and success criterion. Treat recommendations as leads.
 3. **Prepare a controlled experiment** -- Fix confirmed annotation issues through review, collect the missing condition, or test a training setting. Reuse a ready version when data and baked preprocessing stay fixed. For a recipe change, call `trainings_describe_recipe(project_id, version_number, model_type)` and edit its supported template; pass it as `train_recipe` to `trainings_create(project_id, version_number, model_type, train_recipe=...)` after required cost approval. Choose a compatible checkpoint deliberately; do not automatically reuse the prior model.
-4. **Measure the result** -- Track the returned run with `trainings_get(project_id, version_number, training_id, include_epochs=True)` when curves are useful; missing metrics are unavailable, not zero. Compare the target metric and regressions on compatible held-out data with the same threshold policy. Before cross-version scoring, call `model_evals_check_compatibility(model_id, project_id, version_number)` and inspect blocks, leakage, and class differences before `model_evals_create`.
+4. **Measure the result** -- Track the returned run with `trainings_get(project_id, version_number, training_id, include_epochs=True)` when curves are useful; missing metrics are unavailable, not zero. Compare the target metric and regressions on compatible held-out data with the same threshold policy. Before cross-version scoring, call `model_evals_check_compatibility(model_id, project_id, version_number)` and inspect blocks, leakage, and class differences before a confirmed paid `model_evals_create`. To choose among completed results on one target version, use `model_evals_compare(project_id, version_number, frontier_metric?)` and follow [the full comparison decision](./model-diagnosis.md#comparing-candidates), including exclusions, leakage, missing rows, and no-winner outcomes.
 5. **Continue within scope** -- Report the measured effect and uncertainty, keep the control when a candidate regresses, then prepare the next useful test. Stop when the user's target is met or no useful experiment remains within authorized scope, available data, and resources; explain the limit. Request specific missing input or approval at its action boundary.
 
 ## Related Pages
