@@ -163,7 +163,17 @@ For an Action Recognition job in Review, open its video in the Roboflow website'
 
 Review changes the video's status within its job: `approved`, `rejected`, or `annotated` after Undo. It does not itself accept the video into the Dataset. Accepting reviewed work into the Dataset is a separate job action; rejection marks work for rework.
 
-For MCP review, page through `annotation_jobs_images_list(project_id, job_id, limit, after)` to get the job's item IDs; in an Action Recognition job these are video Source IDs despite the tool's image wording. Use `annotation_jobs_review_image(project_id, job_id, image_id=<video Source ID>, status="approved"|"rejected"|"annotated")` for an explicit decision or undo. Confirm the project, job, video and intended status with the user before changing a review decision. Do not use `annotation_editor_open` to open a video.
+The signed-in website's `listJobSources` and `listBatchSources` admit a project member with `dataset.annotate`, or `update_label` for a classification project. They check **read access to every project folder named by `group` or `projectGroupId`**, including both when present. Assignment to the job is not required to read its source list. Their `sources[].id` values identify items in the known job or batch. Both website lists and external MCP lists omit media hidden from the caller by auth groups, so even an authorized roster describes only visible items. A missing item can reflect folder or media restrictions; it does not prove the job is empty or the item is not a member.
+
+The external MCP roster has a different gate: `annotation_jobs_images_list(project_id, job_id, limit=50, after=None)` requires the `annotation-job:read` scope and workspace `view_all_jobs` permission. Its response has `imageIds` and `nextPageToken`; pass each non-null token as `after` until it is null before treating the **visible** roster as complete. `annotation_batches_admin_images_list` requires `batch:admin-read` and `list_sources`, not the website's labeling permission. `annotation_jobs_review_image` requires `annotation-job:review` and `review_image`; that review-only access does not grant either external roster or `annotation_jobs_get` (which also needs `view_all_jobs`). In Action Recognition jobs, the returned `imageIds` are **video Source IDs**, passed unchanged as `image_id` to the review tool.
+
+For a limited-role reviewer refused the external list, use a known item ID as a lead or, if `image:read` permits it, `images_search(project_id, query="", annotation_job=true, annotation_job_id=job_id)` to find **candidates**. Search defaults to images; add `media_types=["video"]` for an Action Recognition job. Search is indexed and may be incomplete or stale, so its `results[].id`, `total`, and an empty result cannot establish current job membership or an empty job. Verify each item's current membership and the job's **Review** stage in an eligible current view before proposing a decision.
+
+Use a job ID from an authorized job record or known user link, never an item Source ID. For a known job ID, an authorized signed-in `/{workspace}/{project}/annotate/job/{jobId}` page can show its visible item roster and current job stage even when its board card is hidden. The `/{workspace}/{project}/annotate` board requires `dataset.annotate` and, without `view_all_jobs`, shows only jobs assigned to the caller as labeler; an assigned reviewer can be absent from that board. The direct job route also requires `dataset.annotate`; its job details check the project's edit permission, folder write access, and either `view_all_jobs` or assignment as labeler or reviewer. Thus `update_label` alone can allow a classification source-list read without opening the page. Offer the page only when the caller can open it.
+
+A hidden card, refused or empty page, or empty search leaves membership unverified; the page can clear its list after an access refusal. Explain that the exact roster is unavailable, ask for an authorized view or a verified item, and do not review an unverified ID. Board card visibility itself is not a prerequisite for an otherwise authorized MCP review.
+
+Once current membership and Review stage are verified, use `annotation_jobs_review_image(project_id, job_id, image_id=<verified Source ID>, status=...)` for the user's explicit decision: `approved`, `rejected`, `annotated` (undo), or `unannotated` (send back to Unannotated). Confirm the project, job, item, intended status, and effects on its review status, job statistics, audit record, and events before changing it; this review creates no job or shared setting. A review does not accept the job into the Dataset. Do not use `annotation_editor_open` for a video. A response with `status` equal to the requested value confirms that decision. If the MCP response is lost or ambiguous, inspect the current item status **and** job stage in an authorized view before any retry; the status write may have succeeded, and a repeated request can repeat statistics, audit entries, or events. Report only a confirmed decision. If state cannot be checked, report the outcome as unknown and do not retry blindly.
 
 ### Collaboration Features
 
@@ -171,7 +181,7 @@ For MCP review, page through `annotation_jobs_images_list(project_id, job_id, li
 |---------|-------------|
 | Job assignment | Divide work across team members |
 | Labeling instructions | Per-batch guidance for labelers |
-| Jobs board | At-a-glance view of all jobs and progress |
+| Jobs board | At-a-glance view of caller-visible jobs and progress; limited-role reviewers may not see a job assigned to them for review |
 | Job details | Per-job image list, reassignment |
 | Comments | Add comments to images, view history |
 | Revert changes | Undo annotation edits |
@@ -208,5 +218,5 @@ For a connected server whose `annotations_save` accepts COCO OBB, the file-based
 | `annotation_batches_list` | List all batches in a project |
 | `annotation_batches_get` | Get details of a specific batch |
 | `annotation_jobs_create` | Create a labeling job (assign batch to team members) |
-| `annotation_jobs_images_list` | Page through job item IDs; Action Recognition job items are video Source IDs |
-| `annotation_jobs_review_image` | Approve, reject or undo one job item by setting its review status |
+| `annotation_jobs_images_list` | Page through caller-visible job Source IDs with `annotation-job:read` and `view_all_jobs`; Action Recognition items are video Source IDs |
+| `annotation_jobs_review_image` | With `annotation-job:review` and `review_image`, set one verified job item's review status after checking membership and Review stage |
