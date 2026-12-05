@@ -45,26 +45,36 @@ Workspace -> Project -> Version -> Model
 
 For project creation, use `folders_list` to find a visible destination, then `projects_create(folder_id=...)` when a folder is intended or required. A folder-scoped key with one root defaults there; several roots require an explicit folder. Respect 403 access/root-placement refusals and 409 unusable-folder refusals. See `skill://roboflow/roboflow-data-management/project-folder-placement.md`.
 
+In the signed-in desktop core app, the workspace name opens the workspace switcher, and the rail's Activity bell opens the activity tray. The account menu's **Workspace** section contains **Settings**, **Usage & Plan**, and **Invite Members** when the current workspace grants their links (`NavbarController.tsx::workspaceMenuItems`). A missing row, or even a missing Workspace section, can reflect permissions; it does not mean the workspace or route disappeared. Settings opens the first permitted workspace settings destination, not bare `/settings` (which redirects to personal profile). Usage & Plan opens Usage when permitted, otherwise Plan when permitted. The gear beside the workspace name also opens that first permitted Settings destination; hover shows permitted settings shortcuts and Switch Workspace. Use explicit `/{workspace}/settings/...` URLs below for a known destination, subject to access. **Account Settings** at `/settings/account` is personal.
+
+**Invite Members** only grants navigation to `/{workspace}/settings/members` when `view_workspace_settings` permits that link. An invite control on the Members page also requires `invite_user` and an invite-enabled workspace. An SSO workspace may show an SSO sign-in link instead of invitations; follow its provisioning path or ask the workspace admin. If the invite control is absent for another team workspace, ask a member with invite permission. An individual legacy workspace cannot invite; create or switch to a team workspace to collaborate. Do not promise that opening the members page sends an invitation.
+
+On an SSO tenant rail, the Organization tab is hidden. Open the workspace switcher and choose a selectable organization there; a self-serve SSO environment without tenant branding keeps the ordinary rail. Universe has a separate **Workspace Settings** flyout in its account menu, and mobile uses its own settings list. Do not apply the desktop core app's sectioned account-menu directions to those surfaces. On desktop core app, the account menu's **Help** section has direct **Documentation** and **What's New** links; **Contact Us** opens a flyout. Universe and mobile use their own Help layouts.
+
+Use the current workspace's URL slug in these links. If several workspaces or organizations could be meant, ask which one before giving a workspace-specific link. If a destination is hidden or access is refused, explain the permission or feature uncertainty and suggest checking the selected workspace or asking its admin; do not infer that a route was removed. If Data shows an empty state, report that no workspace media is visible there; do not infer that a project's dataset is empty. If the switcher has no selectable organization, do not invent an Organization tab or URL.
+
 | Page | URL Pattern | What's There |
 |------|-------------|--------------|
-| Workspace projects | `/{workspace}` | Project list, asset library tab, create new project |
-| Home | `/{workspace}/home` | Dashboard, recent activity, quick actions |
-| Asset Library | `/{workspace}?tab=asset-library` | Cross-project image library (tab on projects page) |
+| Projects | `/{workspace}/projects` | Workspace project list; project datasets and their images are separate from workspace media |
+| Agent | `/{workspace}/agent` | Workspace Agent when enabled; the old Home URL redirects here |
+| Data (Asset Library) | `/{workspace}/asset-library` | Workspace media collection, distinct from project datasets; Asset Library remains the name of related media and batch jobs |
 | Browse images | `/{workspace}/browse` | Browse all workspace images |
 | Models | `/{workspace}/models` | All models in workspace |
 | Workflows list | `/{workspace}/workflows` | All workflows in workspace, create/manage |
 | Vision Events | `/{workspace}/vision-events` | Use cases and site/station leaderboards when workspace admins configure their metadata keys; counts and trends use the workspace lookback window. For MCP event searches, use `vision_events_query` (the leaderboard route requires a Firebase web session). |
-| Deployments | `/{workspace}/deployments` | Dedicated deployments, batch processing, edge devices (tabs) |
-| Edge Devices | `/{workspace}/deployment-manager/devices` | Edge device management |
+| API | `/{workspace}/deployments?tab=overview` | API deployment overview |
+| Streams | `/{workspace}/deployments?tab=cloud-streaming` | Cloud streaming; the rail row depends on access and feature availability |
+| Batch Processing | `/{workspace}/deployments?tab=batch` | Batch jobs; the rail row depends on access |
+| Devices | `/{workspace}/deployment-manager/devices` | Edge device management; the rail may open the Edge deployments tab first |
 | Custom Apps | `/{workspace}/apps`; draft preview at `/{workspace}/apps/preview/{appId}` | Published apps, drafts, builder and Cloud App publication according to `view_apps`, `manage_apps` and `publish_apps` |
 
 #### Workspace Settings (`/{workspace}/settings/...`)
 
 | Page | URL Pattern | What's There |
 |------|-------------|--------------|
-| Plan & Billing | `/{workspace}/settings/plan` | Plan, credit usage, invoices, payment method |
+| Plan & Billing | `/{workspace}/settings/plan` | Plan, invoices, payment method; account menu links here with `manage_billing` |
 | Usage | `/{workspace}/settings/usage` | API call history, credit consumption |
-| Team members | `/{workspace}/settings/members` | Invite, remove, change roles (RBAC) |
+| Team members | `/{workspace}/settings/members` | Member list; invite, remove and role controls depend on separate permissions and workspace rules |
 | API keys | `/{workspace}/settings/api` | Workspace API keys |
 | Annotation insights | `/{workspace}/settings/insights` | Annotator productivity, agreement metrics |
 | Workflow blocks | `/{workspace}/settings/workflow-blocks` | Custom workflow block management |
