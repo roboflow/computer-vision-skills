@@ -330,6 +330,59 @@ For requests such as "try this Workflow on my local video" or "show what this pr
 - Read the tool's preview guidance before execution: `skill://roboflow-apps/workflow-preview/SKILL.md` or `skill://roboflow-apps/model-preview/SKILL.md`. Preview runs spend credits. Workflow sinks run by default; use `disable_sinks` when the user wants a preview without external actions. Do not change a project's saved endpoint model merely to preview it; the project preview can create its base endpoint if it has never had one.
 - Check the tools exposed by the current connection. If the relevant preview tool is unavailable, or the client cannot display the app, use the appropriate Roboflow UI link from `roboflow-product-navigation`. Do not treat a missing preview tool or the image-only `workflows_run` API as a reason to start WebRTC. Use the SDK when the user asks for integration code, and WebRTC for requested streaming integration code or explicit file replay.
 
+### Stream Enablement applications
+
+For a request to **apply** to work with Roboflow engineers on Cloud Streaming,
+send the person to the signed-in full page at
+`https://app.roboflow.com/{workspace}/deployments?tab=cloud-streaming` ->
+**Stream Enablement Program** card -> **Apply Now**. Use the actual workspace URL
+slug in the link. `cloudStreamingRoutes.ts::cloudStreamingTabPath` builds this
+route; `VideoSourcesPanel.tsx` renders the card only outside embedded mode, so
+the embedded agent Streams panel is not the application path. If the card is
+absent, it may have been dismissed in this browser; absence is not evidence of
+an application. The user needs the signed-in card to submit the form, or can
+use the separate [Book a Call Directly link](https://calendly.com/d/dtbm-sjc-2sq/cloud-stream-processing)
+for contact. Booking alone is not an application or enrollment.
+
+The **Apply Now** form asks what to detect, how many cameras are involved, and
+when the user wants to go live. Its required use-case message is trimmed and
+must contain 1–2000 characters; camera count and timing are requested context
+in that message, not separate API fields. Submission needs a signed-in
+workspace session, `viewStreamProcessing` permission, and Cloud Streaming
+availability in the region. The handler has no separate account-email check.
+The form sends a workspace contact event through `trackWorkspaceContact`, not
+a stream or deployment. A successful browser submission corresponds to the
+handler's `{sent: true}` after the contact event was accepted for enqueue or
+parked replay. Tell the user their contact request was accepted; this does not
+confirm support email delivery, program enrollment, stream activation, or job
+creation. The browser client does not expose the response body; its success
+state follows a successful request.
+
+Handle refusals and uncertainty separately. A blank or overlong message must
+be corrected before submission. A signed-out user must sign in to the intended
+workspace. For a permission refusal, request access from a workspace admin;
+for unavailable Cloud Streaming, wait for regional availability or use the
+booking link. An explicit 429 means the shared contact limit was reached:
+wait about an hour rather than trying a new request ID. These refusals do not
+justify retrying the unchanged form. If a transport or server failure leaves
+the result uncertain, first inspect any success or error shown in the still-open
+form. Only while the same modal retains the same unchanged message may its
+retained `requestId` be used for a recovery retry. Each retry that reaches
+contact tracking consumes one of six attempts per user per hour. Reusing `requestId`
+preserves the contact `messageId`, but `eventTracker.track` creates a fresh
+`cioEventId` on each call, so another downstream contact is possible. Stop
+after confirmed success or a quota refusal. Editing the message or closing the
+modal loses that ID. If the form has closed with an unresolved outcome, report
+that it is unknown; offer the booking link or, only with the user's authorization
+and an explanation that it may duplicate contact, a fresh submission through
+the signed-in form. Do not invent an MCP application tool or call the
+session-only route through MCP. These behaviors are implemented in
+`StreamEnablementCard.tsx`, `streamEnablement.ts::applyForStreamEnablement`,
+and `support/trackWorkspaceContact.ts`.
+
+If the user might mean either applying to the program or starting camera
+processing, clarify the desired outcome before creating a Cloud Stream job.
+
 ### Managed Cloud Streams
 
 When a user wants an ongoing camera deployment, first resolve the selected
@@ -362,7 +415,8 @@ published Workflow URL slug (its `url` field), or pass an inline
 (`project_url/version` or `workspace_url/model_url`). Supply exactly one of
 `workflow_url`, `workflow_specification`, and `model_id`. Use a stable idempotency
 key for the same request. Use `cloud_streams_job_cancel` to stop a job, then poll
-its status.
+its status. This tool starts a processing job and is not a Stream Enablement
+application.
 
 With `model_id`, the platform checks access to the model's project and generates
 a Workflow for this job; it does not save an editable Workflow. By default it
