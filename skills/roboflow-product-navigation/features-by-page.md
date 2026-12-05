@@ -21,11 +21,13 @@ Base URL: `https://app.roboflow.com`
 | Draw bounding boxes | `/{ws}/{proj}/annotate` | -- |
 | Draw polygons/masks | `/{ws}/{proj}/annotate` (select polygon/mask tool) | -- |
 | Annotate keypoints | `/{ws}/{proj}/annotate` (keypoint project) | -- |
-| Use AI auto-label | `/{ws}/{proj}/annotate/batch/{batchId}/autoLabel` | MCP: `annotations_save` with model predictions |
+| Auto Label an image batch | `/{ws}/{proj}/annotate/batch/{batchId}/autoLabel` (also Compare models) | MCP: choose an available model for the project, then `autolabel_start(project_id, batch_id, model, model_type, ontology)` after approval for the paid job. Poll `autolabel_job_get(autolabel_job_id=<returned jobId>)`; inspect per-image outcomes. The image preview and model comparison rules are in `skill://roboflow/roboflow-data-management/labeling.md`. |
+| Auto Label Action Recognition videos | `/{ws}/{proj}/annotate/batch/{batchId}/autoLabelVideo` (foundation or trained model in the website) | MCP foundation path: `autolabel_start(project_id, batch_id, model="video-segment", model_type="foundational", ontology=...)` on a video batch, then `autolabel_job_get(autolabel_job_id=<returned jobId>)`. Starting replaces existing video segments; inspect each video's outcome. See `skill://roboflow/roboflow-data-management/labeling.md`. |
 | Use Label Assist (model-assisted) | `/{ws}/{proj}/annotate` -> toggle Label Assist | -- |
 | Use Smart Polygon (SAM) | `/{ws}/{proj}/annotate` -> Smart Polygon tool | -- |
 | Assign labeling to team | `/{ws}/{proj}/annotate/batch/{batchId}/createJob` | MCP: `annotation_jobs_create` |
 | Review annotation batches | `/{ws}/{proj}/annotate` | MCP: `annotation_batches_list`, `annotation_batches_get` |
+| Move Sources into a batch | `/{ws}/{proj}/annotate` | MCP: `annotation_batches_move_images(project_id, image_ids or tag, batch_id or batch_name)` moves Sources from one or more batches; `annotation_batches_create` is a different operation. Authorize explicit Source IDs or access-filter a tag. Missing, wrong-owner, in-job, Dataset, no-origin and explicit target-batch Sources cannot move; check media among the remainder. Mixed movable image/video types or a target type mismatch fail. A name is resolved for reuse after filtering. Report only returned `batchId`, `batchName`, `moved`, `skipped`; if none can move, report zero and resolve selection/access. Inspect membership before repeating a successful or uncertain move. See `skill://roboflow/roboflow-data-management/SKILL.md`. |
 | Check annotator productivity | `/{ws}/settings/insights` | -- |
 
 ## Manage Dataset
