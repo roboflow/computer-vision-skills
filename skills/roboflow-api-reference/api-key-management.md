@@ -10,6 +10,16 @@ Base URLs:
 
 Keys are addressed by their non-secret `keyId` field. Secret key values are **never returned** by any list or get endpoint — they are shown exactly once, in the response from the create endpoint (or from the roll endpoint, which mints a replacement).
 
+## Invalid keys and temporary IP ban
+
+On the Platform API, a missing, unknown, or revoked workspace API key normally returns `401`. Check the client's configured credential source and intended workspace; inspect key status in **Workspace Settings > API Keys** (`app.roboflow.com/{workspace}/settings/api`). The dashboard does not show an existing private key's secret again. Correct the configuration or, if the key is revoked or the secret is lost, arrange a replacement before retrying. Before asking to roll a key, identify its other consumers and any dedicated deployment anchored to it: rolling revokes the old secret, mints a replacement, and moves that deployment.
+
+A disabled key may also return `401`, but is a real key and does not count as an invalid guess; ask an administrator to re-enable it if appropriate. With an authorized management credential, pass `include_disabled=true` to MCP `api_keys_list` or `includeDisabled=true` to REST `GET /:workspace/api-keys` to inspect disabled keys. Both omit disabled keys by default, so an empty default list does not prove no key exists. If the API Keys page or listing is refused, ask a workspace administrator to verify the key. For a valid key refused with `403`, check its scopes and workspace access instead of guessing another secret.
+
+The Platform API counts distinct unknown or revoked keys from each IP. Ten distinct bad keys within 60 seconds can start a five-minute IP ban when enforcement is enabled; repeating one bad key within that window adds no distinct-key penalty. The ban's plain-text `429` response is `Too many requests with an invalid api_key. Please try again later.` It can block a later request from the same IP even when that request supplies a valid key. The US platform and staging environments enforce the ban; EU platform and staging currently count and log bad keys without blocking.
+
+If you see that ban response, stop key attempts, verify the intended credential without sending more guesses, and wait for the block to expire. Cycling through other keys or retrying immediately will not bypass the IP ban. A `429` alone does not mean a previously valid key was revoked: MCP assumes a key remains live on an upstream `429`. Other `429` responses have separate limits and recovery steps; see [REST API error responses](rest-api.md#error-responses).
+
 ## Publishable vs. Private Keys
 
 | | Publishable Key | Private API Key |

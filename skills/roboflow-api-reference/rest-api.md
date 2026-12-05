@@ -208,10 +208,15 @@ Media restricted to workspace auth groups is filtered from image searches for ca
 
 | Status | Meaning |
 |--------|---------|
-| 401 | Missing or invalid `api_key` |
+| 401 | Missing, unknown, revoked, or disabled workspace `api_key`; inspect the response and correct the credential before retrying |
 | 403 | Not authorized for this resource |
 | 404 | Project/version not found |
 | 409 | Duplicate image (skipped) |
 | 413 | Image exceeds size limits |
 | 422 | Validation error (missing/invalid required fields) |
 | 423 | Folder usage paused |
+| 429 | Inspect the response: it may be a temporary invalid-key IP ban or a separate endpoint limit |
+
+For workspace API key checks, ten **distinct** unknown or revoked keys from one IP within 60 seconds can trigger a five-minute IP ban when enforcement is enabled. Repeating the same bad key within that window counts once; a real but disabled key is not an invalid guess. The middleware's ban response is plain text: `Too many requests with an invalid api_key. Please try again later.` It blocks later requests from the same IP, even with a valid key. The US platform (`roboflow-platform.js`) and US staging (`roboflow-staging.js`) enforce the ban; EU platform and EU staging currently log without blocking. On a normal `401`, verify the configured key and correct or rotate it before retrying. On this ban response, stop trying keys, verify the intended credential without sending more guesses, and wait for the block to expire. Do not infer that a previously valid key was revoked or that changing keys bypasses the IP ban.
+
+Do not treat every `429` as an invalid-key ban. Foreign version exports return JSON `error.code` of `foreign_export_daily_limit_exceeded` or `foreign_export_weekly_limit_exceeded` with `Retry-After` (see [Versions](#versions)). The separate Organization API has a per-key limit and also sends `Retry-After` (see [Organization API](#organization-api)). Use each response's code and headers to choose its recovery step.
