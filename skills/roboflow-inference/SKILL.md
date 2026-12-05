@@ -24,6 +24,8 @@ description: Visually test models and Workflows on images or recorded video; con
 
 > **For live cameras:** resolve whether the selected feed runs on an edge device or is a Cloud Stream source before opening a camera app or starting processing. Use the current request, recent selection and device/stream state; a newer explicit selection takes precedence. RTSP or camera type alone does not identify the processing location. For an existing edge feed, use `devices_list` and `devices_streams_list` as needed, then the supported device tools; see [devices](./devices.md). For a cloud source, use `streams_connect` to connect or watch it, then `streams_preview` to test a Workflow on that session. Read `skill://roboflow-apps/stream-preview/SKILL.md`; reuse an open card for changes and playback diagnosis. Ongoing cloud deployments use [managed Cloud Streams](./workflows.md#managed-cloud-streams). If the target remains ambiguous, ask one focused edge-versus-cloud question before opening a connection flow or starting processing. A request to connect a new camera with no edge clues can use cloud setup. Use WebRTC/SDK code when integration code or explicit file replay is requested. Ordinary recorded-file tests use the image/video preview apps.
 
+For Cloud Stream viewer controls, processing stops, and playback recovery, read [live camera controls and recovery](./live-camera.md). Use the same card and session for follow-ups.
+
 ## Devices and production events
 
 - For device access, provisioning, Secure Gateway failover, stream credentials, network checks, captured frames and configuration approvals, read [devices](./devices.md).
