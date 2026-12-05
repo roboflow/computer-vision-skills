@@ -88,6 +88,8 @@ Base URL: `https://app.roboflow.com`
 | Test workflow | `/{ws}/workflows/{id}` -> Preview/Test | MCP: `workflows_run`, `workflow_specs_run` |
 | Deploy workflow | `/{ws}/workflows/{id}` -> Deploy | Inference SDK, REST API |
 | List available blocks | `/{ws}/workflows/{id}` -> block palette | MCP: `workflow_blocks_list` |
+| Browse Evals for Workflow subjects | `/{ws}/workflows/evals` | Evals score Workflow subjects against an Eval's Cases and Checks. The tab requires View Evals permission. This workspace route is distinct from a project's model evaluation under `/{ws}/{proj}/models`. MCP: `workflow_evals_list` |
+| Open one Eval or its Run | `/{ws}/workflows/evals/{evalUrl}`; Run: `/{ws}/workflows/evals/{evalUrl}/runs/{runId}` | Use an authoritative app URL if returned; the current Eval response supplies `url` as its slug, and the Run supplies `id`. `readUrl` is a signed artifact, not an app link. MCP: `workflow_evals_get`, `workflow_evals_runs_get` |
 
 ## Custom Apps
 

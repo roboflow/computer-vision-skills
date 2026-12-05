@@ -67,9 +67,13 @@ Runs). Remove an entry once it stops being true.
 - **`checkIds` can come back empty** in some result payloads. Key your bookkeeping on the
   Spec's check ids.
 - **`embeddings_get` with no provider** fans out across providers. Do not start embeddings.
-- **UI routes**, until the API returns `appUrl`: Eval
-  `https://app.roboflow.com/<workspace>/workflows/evals/<evalUrl>`, Run `.../runs/<runId>`,
-  Workflow editor `https://app.roboflow.com/<workspace>/workflows/editor/<workflowUrl>`.
+- **Evals UI routes.** The current Eval response returns `url` (a readable slug),
+  not `appUrl`. Use `https://app.roboflow.com/<workspace>/workflows/evals/<evalUrl>`
+  with that slug; append `/runs/<runId>` using the returned Run `id`. Evals browse at
+  `https://app.roboflow.com/<workspace>/workflows/evals`. Prefer an authoritative
+  app URL if a future response supplies one. These routes differ from a project's
+  model evaluation page. Workflow editor:
+  `https://app.roboflow.com/<workspace>/workflows/editor/<workflowUrl>`.
 
 ## Blocks and models
 
