@@ -343,6 +343,31 @@ or `cloud_streams_job_get` to inspect jobs. Cloud Stream preview and source
 recording require a cloud source; an edge feed's absence from this list does not
 mean the device feed is disconnected.
 
+The app lists finished workspace models attached to projects the signed-in user
+can access. Its stream picker excludes unsupported task types, hidden versions,
+and NAS parent version models. Within each NAS group it hides baseline children,
+even when starred or highest scoring, and shows the stored recommended child
+only if it is non-baseline, plus non-baseline children favorited by this user.
+If neither qualifies, it shows the first non-baseline child. A baseline-only
+group offers no model. The picker orders choices by recent stream use, creation
+time, then name; presence and order do not measure quality. For NAS quality
+claims, use [NAS result metrics](../roboflow-training-and-evaluation/nas-results.md)
+and a recommendation for the target hardware when available. A readable,
+runnable hidden NAS child may still work through an explicit `model_id` even
+though the app cannot suggest or preselect it.
+
+If the app reports that models failed to load, tell the user to reload; saved
+Workflows remain selectable. If loading succeeded but no eligible model is
+suggested, check for a known readable, runnable model ID that the picker hides,
+or offer a supported saved Workflow. Say no runnable target is known only after
+checking those possibilities; an empty picker alone does not prove it. For
+manual navigation, use `/{workspace}/deployments?tab=cloud-streaming` or
+`/{workspace}/cloud-streaming/streams/{sourceId}`, with the source `id` from
+`cloud_streams_sources_list`. `?run=1&runModel={URL-encoded model_id}` may
+preselect a listed model only for a signed-in user who can manage that source
+and after its picker loads. A hidden but runnable ID may work through MCP
+without preselecting in the app.
+
 To add a camera that Roboflow pulls from an address or connected provider, check
 `video_pull_capabilities` for supported URL schemes and providers. Use
 `video_pull_create(name, provider={connectionId, cameraId, resolution?})` for a
@@ -354,8 +379,11 @@ Reuse an `idempotency_key` only for the same create request, and poll
 credentials out of chat when possible.
 
 For a time-windowed deployment, follow the scheduled-processing procedure below
-before creating any job, including a replacement. With authorization for the
-paid run and any Workflow side effects, use
+before creating any job, including a replacement. Before asking to start one,
+identify the source, chosen model or Workflow, ongoing charges, possible
+Workflow sink effects, and any existing deployments on that camera. By default
+the new job runs alongside them; `replace_deployments=true` starts a new job and
+then stops the others. With authorization for the paid run and those effects, use
 `cloud_streams_job_create(source_id, idempotency_key, workflow_url=...)` with the
 published Workflow URL slug (its `url` field), or pass an inline
 `workflow_specification`. For a trained workspace model, pass `model_id` instead
@@ -364,18 +392,32 @@ published Workflow URL slug (its `url` field), or pass an inline
 key for the same request. Use `cloud_streams_job_cancel` to stop a job, then poll
 its status.
 
-With `model_id`, the platform checks access to the model's project and generates
-a Workflow for this job; it does not save an editable Workflow. By default it
-draws task-appropriate predictions when a visualization is available. Pass
-`include_default_visualizations=false` with `model_id` for JSON results only:
-the job has no drawn video output (`imageOutput` is null). Some model task types
-have no default visualization; check any response `warnings` before promising
-annotated video. Do not pass `image_output` with `model_id`, since the generated
-Workflow chooses the output. A folder-scoped API key can use only models whose
-projects are in its granted folders. If the user needs to edit or reuse the
-pipeline, save an editable Workflow and deploy it by `workflow_url`. For an
-existing model stream, the stream page's **Save as Workflow** creates a copy
-without changing the running job.
+With `model_id`, the platform checks that the model belongs to the connected
+workspace and that its project is readable, then runs a generated, unsaved
+Workflow. Use `project_url/version` for a legacy version model or
+`workspace_url/model_url` for a registered model, using `models_list[].url` or
+`trainings_get.models[].modelId` for an exact child ID. Add the connected
+workspace prefix if that field contains only the model slug. A folder-scoped
+API key can use only models in its granted folders. Omit
+`include_default_visualizations` for the default `true`; use
+`false` with `model_id` for predictions without drawn video (`imageOutput` is
+null). Oriented detection and text-image pair models also have no default
+drawing block, so they return predictions without annotated video even when
+visualizations are requested. Read the returned `job.imageOutput` and top-level
+`warnings` before promising video, and use the returned `job.id` with
+`cloud_streams_job_get` for status. Do not pass `image_output` with `model_id`.
+
+An unreadable or missing model appears as not found. An unsupported task type,
+missing runnable Workflow block, missing SAM 3 class names, or a generated
+block disabled by workspace policy is a refusal before the job starts. Explain
+the specific cause and choose a permitted model or saved Workflow, or have the
+missing SAM 3 class metadata corrected. Do not retry the unchanged request as
+though it were transient. For an ambiguous failure, check the response and current jobs before
+starting another paid run. For an existing model deployment, the stream page's
+**Save as Workflow** requires a signed-in member with `manage_workflows`,
+access to the stream and model project, and permission for the generated blocks.
+It creates an independent Workflow copy; it does not change the running job.
+Use that saved Workflow's `url` slug with `workflow_url` for a later run.
 
 For automatic GPU sizing, set `auto_size=true` and omit `processor_size` and
 `tier='cpu'`. The server estimates GPU memory from the Workflow tree and can
@@ -429,8 +471,11 @@ To switch a camera to a new Workflow, set `replace_deployments=true` only when t
 user explicitly wants to replace its other deployments. The new job is created
 first; older deployments on the camera are then stopped and may briefly run and
 bill alongside it. The job does not inherit the previous job's inputs. Check the
-replacement result for incomplete stops and poll affected jobs. Reuse the same
-idempotency key only for retries of the same request.
+replacement result's `replacedJobIds`, `stillRunningJobIds`, and
+`replacementIncomplete`; poll affected jobs before claiming replacement is
+complete. Without replacement, inspect `otherDeploymentJobIds` before claiming
+the new job is the only deployment. Reuse the same idempotency key only for
+retries of the same request, including an interrupted replacement.
 
 ### Deploy
 

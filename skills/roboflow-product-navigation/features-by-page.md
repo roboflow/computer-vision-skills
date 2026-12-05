@@ -73,6 +73,7 @@ Base URL: `https://app.roboflow.com`
 | Get API snippet for model | `/{ws}/{proj}/deploy` | -- |
 | Run inference on image | `/{ws}/{proj}/deploy` -> Try tab | MCP: `models_infer` |
 | Set up dedicated deployment | `/{ws}/deployments?tab=dedicated` | API |
+| Find Cloud Streams and start a model or Workflow run | `/{ws}/deployments?tab=cloud-streaming`; source: `/{ws}/cloud-streaming/streams/{sourceId}` | For an own-source run, use the source `id` from `cloud_streams_sources_list`, not a job ID. An eligible selected model can open setup with `?run=1&runModel={encodedModelId}`. Preselection requires a signed-in user who can manage the source and a model in the loaded picker; a hidden model runnable by explicit MCP ID might not preselect. MCP: `cloud_streams_job_create` for an authorized ongoing own-source run. |
 | View edge devices and their camera feeds | `/{ws}/deployment-manager/devices` | MCP: `devices_list`, then `devices_streams_list` for the selected device; Cloud Stream preview and recording require a separate cloud source. |
 | Batch processing | `/{ws}/deployments?tab=batch` | -- |
 | Monitor Vision Events by use case, site or station | `/{ws}/vision-events` | Site/station boards appear when admins configure their metadata keys. Counts cover the workspace lookback; trends compare its recent and earlier halves. MCP event search: `vision_events_query` with a use case ID. The leaderboard route requires a Firebase web session. |
