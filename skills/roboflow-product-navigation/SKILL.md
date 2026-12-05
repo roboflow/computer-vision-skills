@@ -79,7 +79,7 @@ For project creation, use `folders_list` to find a visible destination, then `pr
 |------|-------------|--------------|
 | Project (auto-redirect) | `/{workspace}/{project}` | Redirects to most relevant sub-page based on state |
 | Upload | `/{workspace}/{project}/upload` | Drag-and-drop images/videos, import from cloud (S3/GCS/Azure) |
-| Annotate | `/{workspace}/{project}/annotate` | Annotation board with batches and jobs |
+| Annotate | `/{workspace}/{project}/annotate` | Annotation board with caller-visible batches and jobs; requires `dataset.annotate` |
 | Image editor | `/{workspace}/{project}/images/{imageId}` | Open a resolved image directly for annotation and correction |
 | Annotate batch | `/{workspace}/{project}/annotate/batch/{batchId}` | Annotate specific batch, create jobs, auto-label |
 | Annotate job | `/{workspace}/{project}/annotate/job/{jobId}` | Work on specific annotation job |
