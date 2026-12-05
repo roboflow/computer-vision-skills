@@ -77,8 +77,25 @@ Base URL: `https://app.roboflow.com`
 | Set up dedicated deployment | `/{ws}/deployments?tab=dedicated` | API |
 | View edge devices and their camera feeds | `/{ws}/deployment-manager/devices` | MCP: `devices_list`, then `devices_streams_list` for the selected device; Cloud Stream preview and recording require a separate cloud source. |
 | Batch processing | `/{ws}/deployments?tab=batch` | -- |
-| Monitor Vision Events by use case, site or station | `/{ws}/vision-events` | Site/station boards appear when admins configure their metadata keys. Counts cover the workspace lookback; trends compare its recent and earlier halves. MCP event search: `vision_events_query` with a use case ID. The leaderboard route requires a Firebase web session. |
+| Monitor Vision Events by use case, site or station | `/{ws}/vision-events` | Site/station boards need configured metadata keys, a Firebase web session and View Vision Events access. Read `skill://roboflow/roboflow-inference/vision-events.md` for ranking, filters, recovery and Bring Here limits. MCP `vision_events_query(use_case_id=...)` searches one use case, not the leaderboard. |
 | Upload custom model weights | `/{ws}/{proj}/deploy` -> Upload | Python SDK: `version.deploy(model_type, path)` |
+
+The board includes only active use cases the viewer can reach and live events
+within the workspace lookback; it excludes deleted and operator-feedback events.
+Events lacking a site value appear in a separate unassigned count note, not a
+ranked site. Missing stations appear as an unranked **Not Set** row that cannot
+be opened.
+Counts cover the whole window; **Quiet** means no events in its recent half.
+With no metadata keys and no `rank` parameter, the use case table starts sorted
+by Last Event; configured boards default to estimated passing volume.
+On a split board, **Proven at Other Sites** needs an active site, complete rows,
+an eligible use case observed at another named site but absent here, and an
+enabled agent action; at most three appear. A partial or empty board cannot
+support a site, station or use case recommendation. **Bring Here** requires
+Manage Workflows permission and starts an agent request to choose a destination
+site and camera or area and possibly reuse a Workflow; it does not deploy.
+If loading fails, report it and withhold recommendations. Use **Try Again** only
+when a board displays it; with neither metadata key, reload or retry later.
 
 ## Workflows
 

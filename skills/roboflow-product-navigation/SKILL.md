@@ -53,7 +53,7 @@ For project creation, use `folders_list` to find a visible destination, then `pr
 | Browse images | `/{workspace}/browse` | Browse all workspace images |
 | Models | `/{workspace}/models` | All models in workspace |
 | Workflows list | `/{workspace}/workflows` | All workflows in workspace, create/manage |
-| Vision Events | `/{workspace}/vision-events` | Use cases and site/station leaderboards when workspace admins configure their metadata keys; counts and trends use the workspace lookback window. For MCP event searches, use `vision_events_query` (the leaderboard route requires a Firebase web session). |
+| Vision Events | `/{workspace}/vision-events` | Active, reachable use cases and, when admins configure metadata keys, site/station boards. Opening the leaderboard needs a Firebase web session and View Vision Events access. It excludes deleted and operator-feedback events; unassigned sites are counted separately. Partial or empty results cannot support a recommendation. **Bring Here** needs an enabled agent action and Manage Workflows permission; it starts a request, not a deployment. Read `skill://roboflow/roboflow-inference/vision-events.md` for ranking and recovery. MCP `vision_events_query(use_case_id=...)` searches one use case, not this board. |
 | Deployments | `/{workspace}/deployments` | Dedicated deployments, batch processing, edge devices (tabs) |
 | Edge Devices | `/{workspace}/deployment-manager/devices` | Edge device management |
 | Custom Apps | `/{workspace}/apps`; draft preview at `/{workspace}/apps/preview/{appId}` | Published apps, drafts, builder and Cloud App publication according to `view_apps`, `manage_apps` and `publish_apps` |
