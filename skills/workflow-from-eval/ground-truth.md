@@ -59,8 +59,18 @@ Do this with a helper and subagents, not by hand:
 2. Delegate batches of about 10 images to subagents, each working one image start-to-finish
    (signed URLs expire in 15 minutes) and writing `cases/batch-N.json` (file name to caseId,
    artifactId, name). Five parallel batches did 52 frames in 6 minutes with no failures.
-3. Merge the batch files into `cases/all.json` and verify the count with
-   `workflow_evals_cases_list`.
+3. Merge the batch files into `cases/all.json` and page
+   `workflow_evals_cases_list(eval_dataset_id, limit?, cursor?)` to reconcile
+   visible IDs with the uploaded Case IDs. Keep those IDs with the approved
+   review record. Cases whose media is hidden from the viewer are omitted from
+   list pages, so a visible count, even after the last cursor, does not verify
+   the full Dataset inventory. A direct `workflow_evals_cases_get` 404 can mean
+   missing or inaccessible; report the evidence limit and seek authorized
+   review rather than treating it as a deleted Case or trying another credential.
+   `workflow_evals_datasets_search` also filters hidden Cases. Its gallery
+   `total` may be `null` when hidden Sources prevent a complete count; follow
+   `nextCursor` even after an empty visible page, but do not call the exhausted
+   visible results the complete approved suite.
 
 Case order in the UI is creation order, so parallel batches interleave frames; upload
 sequentially when the order matters to the user, or say the UI order is not the video order.

@@ -12,7 +12,9 @@ models, exact inference model IDs, or saved Workflow IDs with the model comparis
 tools. This path prepares compatible model Workflows and bindings in the background;
 it does not require hand-writing one Subject and BindingSet per candidate. Use
 `candidates={"kind":"project","project":"<slug or id>","includeNas":true}`
-for a project (set `includeNas` deliberately),
+for a project (set `includeNas` deliberately: `true` includes every finished
+NAS variant, `false` excludes them, and an omitted value includes all variants
+through these MCP tools),
 `{"kind":"modelIds","modelIds":["<project>/3", ...]}` for exact model versions,
 or `{"kind":"workflows","workflowIds":["<saved Workflow id>", ...]}` for saved
 Workflows. Explicit lists contain at most 400 distinct IDs. A saved Workflow
@@ -22,7 +24,16 @@ whose outputs cannot be bound to the Eval's checks can be skipped as
 1. Call `workflow_evals_model_comparison_estimate(eval_id, candidates,
    case_selection?, execution_reuse?, inference_server?)`. Use all approved
    Cases unless the user approved a narrower scope. Review the resolved
-   candidates, skipped candidates, Case and inference counts, and `cost`.
+   candidates, skipped candidates, `caseCount`, `skippedCaseCount`,
+   `inferenceCount`, and `cost`.
+   Omitting `case_selection` selects all Cases (the Run skips incomplete ground
+   truth when the Spec needs it); omitting `execution_reuse`
+   prefers retained outputs, except when latency checks force a fresh Run.
+   Omitting `inference_server` uses the Eval's saved server runtime. The
+   estimate's Case count does not prove this viewer can inspect every Case.
+   Explain that the approved start saves a comparison and background task,
+   prepares inline model subjects or bindings for saved Workflows, and starts
+   a Run with Executions and retained results, consuming inference credits.
    `cost.totalCredits` can be null and `cost.inferenceEstimateComplete` false when
    prices are unknown, especially for saved Workflows. Reused outputs can
    lower inference charges. Explain the estimate and uncertainty, then get
@@ -47,8 +58,50 @@ whose outputs cannot be bound to the Eval's checks can be skipped as
    is missing. Choose the scored `check_id` that matches the Goal Card;
    `order_by="latency"` is available when speed is the criterion. The
    default check is the first scoring check, or latency if none scored.
-   Name a winner only from final, available results; explain ties,
-   failed Cases and missing results before presenting a recommendation.
+   Use each row's `runId` and `executionId` to inspect that candidate's saved
+   Case results as described below. A final rank is not enough to name a winner:
+   explain ties, failed Cases and missing results before a recommendation.
+
+### Restricted Cases and eligible recommendations
+
+`workflow_evals_cases_list(eval_dataset_id, limit?, cursor?)` and
+`workflow_evals_results_cases_list(eval_id, run_id, execution_id, limit?, cursor?, ...)`
+page past Cases whose media this viewer cannot access. Follow `nextCursor` through
+the visible pages, but neither a full page, an empty page, nor the last visible
+page proves the approved Dataset or an Execution has no hidden Cases. A direct
+`workflow_evals_cases_get(eval_dataset_id, case_id)` or
+`workflow_evals_results_case_get(eval_id, run_id, execution_id, case_id)` 404
+can mean either missing or inaccessible; report that ambiguity instead of
+inferring absence or probing with another credential. `workflow_evals_datasets_search`
+also filters hidden Cases. Its gallery `total` can be `null` when hidden Sources
+prevent a complete count; continue with the same query and limit until
+`nextCursor` is absent, including after an empty page. A `null` total or an
+exhausted visible search cannot establish the complete Case inventory.
+
+Keep the approved Case IDs, coverage rules and must-never rules from the review,
+including IDs recorded before access changed. Before recommending a candidate,
+match that approved scope against **accessible saved per-Case evidence** for its
+Execution: page `workflow_evals_results_cases_list` using the rank row's
+`runId`/`executionId` (or the joint Run's Execution IDs), and read
+`workflow_evals_results_case_get` where the actual value or media is needed to
+verify a gate. Its default `include_raw_output=False` omits the potentially
+large raw Workflow output but retains bound actual values and Check results;
+request raw output only to diagnose a value or binding they cannot explain.
+Check required coverage and every must-never rule on the same
+Cases for each candidate. Aggregate overviews and
+`workflow_evals_results_compare` per-Check totals may remain readable when
+individual results are hidden; model comparison rank rows come from stored
+Execution digests. None can certify missing per-Case evidence. An unknown
+approved inventory is itself an evidence limit; do not reconstruct it from the
+visible roster or gallery count.
+
+Exclude a candidate from the eligible recommendation when any required Case or
+gate cannot be verified, whether its result was hidden, missing, failed to run,
+or otherwise unusable. State which required coverage or rule is unverified
+without claiming an inaccessible Case failed the model. If no candidate remains,
+report **no eligible winner** and seek authorized access to the saved evidence or
+a revised comparison scope and rules approved by the user. Do not silently narrow
+the suite, rerun unchanged requests, or call a visible subset the whole Eval.
 
 For a search that designs and tunes new Workflow architectures, continue with
 the portfolio and joint Run process below.
@@ -187,14 +240,21 @@ Say what the Run is before starting it: "round 1: 13 candidates × 77 examples".
    do not assume that is the cause of another Run. Export is refused on a partially
    completed Run with retryable Cases unless `allow_pending_retries` is set; use that only
    to read diagnostics.
-2. Export once (`workflow_evals_exports_start`, JSON, then `exports_get_job` with
-   `async_task_id`), download the artifact with a script, and run `rounds/analyze.py` on it:
-   per candidate, gate errors, errors per Check, errors per answer value, median and p90
-   latency, the failing Case names. Exports carry judgments and measurements, not the
-   predicted value; `workflow_evals_results_case_get` gives it (8 KB per call), so fetch it
-   only for the Cases you must see.
-3. Gates. Compute each must-never rule from the rows per Execution. Gate-breakers are marked
-   `disqualified` but stay in the table for the analysis.
+2. Export once (`workflow_evals_exports_start`, JSON, then
+   `workflow_evals_exports_get_job` with `async_task_id`), download the artifact
+   with a script, and run `rounds/analyze.py` on it: per candidate, gate errors,
+   errors per Check, errors per answer value, median and p90 latency, the failing
+   Case names. An export of a Run holding restricted media can return 404 for a
+   viewer who cannot access all of it. Treat that as an access or existence
+   ambiguity, not an empty export; use paged `workflow_evals_results_cases_list`
+   and accessible `workflow_evals_results_case_get` instead. Exports carry
+   judgments and measurements, not predicted values. Do not infer complete
+   per-Case coverage from an export or a filtered result page; apply the
+   restricted Case decision gate above.
+3. Gates. Compute each must-never rule from accessible saved rows per Execution
+   after checking required Case coverage. Gate-breakers and candidates with
+   unverifiable required evidence are marked `disqualified` but stay in the
+   table with distinct reasons for the analysis.
 4. Rank the rest by the Goal Card's order, criterion by criterion.
 5. Noise. From round 2 on, compare every unchanged candidate with its previous round. The
    largest move per criterion is the noise band (in testing: 0-2 on a 77-frame scene
@@ -274,7 +334,11 @@ Each round:
 - **Prune** the bottom third and every disqualified candidate that has no obvious fix.
   Pruned candidates stay in `created.json` (`pruned: round N`) for cleanup.
 - **Run** once on the whole suite, read, re-rank, re-analyze. One line to the user: round,
-  completed Run link, champion, errors per criterion, what changed, what the next round does.
+  completed Run link, eligible leader, errors per criterion, what changed, what the next round does.
+
+If no candidate has accessible saved evidence for the required Cases and gates,
+stop before another paid tune or finalists Run. Report no eligible winner and
+seek authorized access or a revised comparison approved by the user.
 
 Stop when the champion is perfect on the suite for two rounds, when two rounds in a row
 change nothing in the top three beyond the noise band, or when the budget from Checkpoint 2
@@ -282,18 +346,24 @@ is spent. Default: 3 tune rounds after round 1.
 
 ## The finalists Run (Phase 5)
 
-Rerun the top three plus every pre-existing Workflow alone, `execution_reuse: "never"`, on
+Rerun the top three eligible candidates plus each pre-existing Workflow required
+by the approved comparison alone, `execution_reuse: "never"`, on
 the whole suite including any new examples. When speed is in the Goal Card, first add the
 `latency@1` check to the Spec (`workflow_evals_specs_update` with the revision) so this Run
 measures it without load from other candidates. Report, per candidate, the range across the
-last tune round and this Run, the rare-value slices, and the per-Case diff between champion
-and runner-up (`workflow_evals_results_compare` with two execution ids; it returned
-`INTERNAL_ERROR` twice in testing, so compute the diff from the two exports when
-it fails). Without a new source, say so; never carve a holdout out of the suite.
+last tune round and this Run, the rare-value slices, and the per-Case diff
+between eligible finalists when available (`workflow_evals_results_compare`
+with two execution ids). If comparison fails, use two accessible exports or
+page both Executions' saved Case results and join by Case ID; a restricted
+export can return 404. If the required same-Case evidence is inaccessible,
+report the limit instead of a diff. Without a new source, say so; never carve
+a holdout out of the suite.
 
-Pick the winner by the Goal Card order with ties inside the noise band broken on the next
-criterion. Tell the user when the strict order and the noise-aware order disagree, and which
-one you applied.
+Recheck saved per-Case eligibility after the finalists Run. Pick a winner among
+eligible candidates by the Goal Card order with ties inside the noise band
+broken on the next criterion. Tell the user when the strict order and the
+noise-aware order disagree, and which one you applied. If none remains eligible,
+report no eligible winner and the missing evidence instead.
 
 ## Provider down
 
@@ -308,14 +378,17 @@ persists does not identify its cause; use working providers meanwhile.
 
 ## Cleanup
 
-Read `created.json`. Propose deleting every Workflow with `pre-existing: false` except the
-champion, in one list, with names. `workflows_delete` takes the **url slug**, not the id, and
-is a soft delete to the workspace Trash, restorable for 30 days with
-`trash_restore_workflow`. Runs keep a frozen snapshot of each Subject, so deleting candidate
-Workflows does not erase the results. Delegate the deletes to a subagent from
-`cleanup-list.json`, then verify the champion still exists with `workflows_get`. Offer
-separately to delete the Runs (two-step deletion with impact and `deletion_key`). Never
-propose deleting a pre-existing Workflow, the Eval, the Spec, or the Dataset.
+Read `created.json`. With an eligible champion, propose deleting every other
+Workflow with `pre-existing: false` in one list, with names. If there is no
+eligible winner, retain created candidates for authorized evidence review or a
+revised comparison and revisit cleanup afterward. `workflows_delete` takes the
+**url slug**, not the id, and is a soft delete to the workspace Trash, restorable
+for 30 days with `trash_restore_workflow`. Runs keep a frozen snapshot of each
+Subject, so deleting candidate Workflows does not erase the results. After
+approval, delegate the listed deletes to a subagent from `cleanup-list.json`,
+then verify the champion still exists with `workflows_get`. Offer separately to
+delete the Runs (two-step deletion with impact and `deletion_key`). Never propose
+deleting a pre-existing Workflow, the Eval, the Spec, or the Dataset.
 
 ## report.md
 
@@ -343,19 +416,24 @@ Link each completed Run using the app-link guidance above.
 Analysis: per family, shared failures, answer-key corrections that followed.
 
 ## Tune rounds
-| round | Run | added | pruned | champion | errors per criterion | what changed |
+| round | Run | added | pruned | eligible leader | errors per criterion | what changed |
 Noise band measured on unchanged candidates.
 
 ## Validation on new examples / finalists Run
 | candidate | criterion 1 (round / rerun) | criterion 2 (round / rerun) | latency | rare slices |
-Per-Case diff champion vs runner-up. Or: no new source; validated on search examples only.
+Per-Case diff of eligible finalists when available. Or: no new source; validated
+on search examples only. State when no finalists Run was started.
 
-## Winner
-What it is, in words. Key settings. Scores. Why it beat the runner-up. Where it still fails
-(with the frames). Saved as <name> (<id>). Compared with pre-existing <name> (if any).
+## Decision
+If eligible: what the winner is, its key settings, scores, why it beat the
+runner-up, where it still fails (with the frames), and its saved name and id.
+If none is eligible: no eligible winner; list excluded candidates, the required
+Case coverage or must-never evidence that could not be verified, and the
+authorized access or revised approved comparison needed next.
 Validation limitations, including whether any new source was available. Visual artifact paths
 and the Run/Execution and suite revision supporting each comparison or chart.
-Eval link and completed finalists Run link for exploring the final results in the app.
+Eval link and, when available, completed finalists Run link for exploring the
+reported results in the app.
 
 ## Resources
 | kind | name | id | status (kept / deleted / pre-existing) |

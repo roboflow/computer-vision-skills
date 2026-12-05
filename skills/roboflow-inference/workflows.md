@@ -22,14 +22,22 @@ For an existing ready Eval and a large set of candidates, use
 argument selects one project (`{"kind":"project","project":"<slug or id>"}`), exact
 inference model IDs (`{"kind":"modelIds","modelIds":["<project>/3"]}`), or saved
 Workflow IDs (`{"kind":"workflows","workflowIds":["<workflow id>"]}`). Project
-selection can set `includeNas`; the two explicit lists accept at most 400 distinct IDs.
-The comparison prepares the model Workflows or saved Workflow bindings and scores the
-eligible candidates in one background Eval Run. Use saved Workflow IDs, not URL slugs.
+selection should set `includeNas` deliberately: `true` includes every finished
+NAS variant, `false` excludes them, and omission includes all variants through
+these MCP tools. The two explicit lists accept at most 400 distinct IDs.
+The approved comparison saves a comparison and background task, prepares inline
+model subjects or bindings for saved Workflows, and starts a Run with Executions
+and retained results. Use saved Workflow IDs, not URL slugs.
 
-Review the estimate's candidate and skipped counts, evaluated Case count,
-`inferenceCount`, and `cost` with the user. `cost.totalCredits: null` or
+Review the estimate's candidate and skipped counts, `caseCount`,
+`skippedCaseCount`, `inferenceCount`, and `cost` with the user.
+`cost.totalCredits: null` or
 `cost.inferenceEstimateComplete: false` means inference cost is not fully priced; reuse
-may lower it. Get explicit cost approval before
+may lower it. Omitted `case_selection` selects all Cases (the Run skips incomplete
+ground truth when the Spec needs it); omitted
+`execution_reuse` prefers retained outputs unless latency checks force a fresh
+Run; omitted `inference_server` uses the Eval's saved server runtime. The Case
+count does not prove all Case evidence is accessible. Get explicit cost approval before
 `workflow_evals_model_comparison_start`. Pass the same `eval_id`, `candidates`, and
 optional `case_selection`, `execution_reuse`, and `inference_server` values used for
 the estimate, plus one UUIDv4 `idempotency_key`. Keep that key when retrying an
@@ -41,8 +49,22 @@ reasons; a skipped model or Workflow was not scored. `leaders` are provisional
 while `isFinal` is false or results are unavailable. After completion, page through
 `workflow_evals_model_comparison_rank(eval_id, comparison_id, check_id?, order_by?,
 offset?, limit?)` for the full ranking (at most 50 per page), choosing the scored
-check that matches the user's goal or ordering by latency. Report a final winner
-only from final, available results. See
+check that matches the user's goal or ordering by latency. Rank rows use stored
+Execution digests and can remain readable when restricted per-Case results are
+hidden. For each candidate, use the row's `runId` and `executionId` to page
+`workflow_evals_results_cases_list` and read needed saved Case details with
+`workflow_evals_results_case_get` (bound values and Checks remain when raw output
+is omitted by default); verify the approved Case coverage and every
+must-never rule from accessible per-Case evidence before recommending it.
+`workflow_evals_cases_list` and result Case pages omit hidden Cases. Follow
+`nextCursor` through visible pages; a direct Case or result 404 can mean missing
+or inaccessible, so do not probe with another credential. Eval Dataset gallery
+search with `workflow_evals_datasets_search` can return `total: null` when hidden
+Sources prevent a complete count; continue its cursor even after an empty page.
+An exhausted visible list or unknown approved inventory cannot prove full Case
+coverage. Exclude candidates whose required evidence cannot be checked and
+explain the limit. If none remains, report no eligible winner and seek authorized
+access or a user-approved revised comparison. See
 [`workflow-from-eval/search.md`](skill://roboflow/workflow-from-eval/search.md)
 for the Eval decision flow.
 
@@ -238,6 +260,12 @@ truth; matching non-null `compiledSpecFingerprint` values establish the same che
 Require both matches before comparing scores, and check that the scored Case selection
 and runtime conditions are comparable. Null fingerprints do not establish comparability,
 including when both Runs have null values. Present incomparable results separately.
+
+Matching fingerprints establish a shared frozen scope, not accessible evidence.
+For an improvement recommendation, reconcile the approved Case IDs and
+must-never rules against each Execution's accessible saved per-Case results as
+above. If a required result is hidden or unusable, state the limit and do not
+recommend that candidate from aggregate scores alone.
 
 ### Diagnosing an incomplete Eval Run
 
