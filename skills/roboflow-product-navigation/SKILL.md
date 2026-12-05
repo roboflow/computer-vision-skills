@@ -22,6 +22,7 @@ Use an available MCP app when the person wants to interact in chat. They do not 
 | Publish a Cloud App | Signed-in Apps builder, from the matching draft preview | Requires `publish_apps` and explicit user authorization. Agent and OAuth publish calls are disabled; see `skill://roboflow/roboflow-custom-apps/SKILL.md`. |
 | Just view the original photo or recorded video | The host’s media viewer or the relevant Roboflow media page | Do not run paid inference, create labels or start a live stream merely to display media. |
 | Run an ongoing camera deployment, capture a managed-device frame, or query existing Vision Events and event feedback | The matching Cloud Stream, device or Vision Events tools/pages | These are separate operations, not features implied by opening a camera preview. Recording a clip requires a separately supported recording path. |
+| Ask about the Stream Enablement Program or apply for help bringing AI to cameras | Signed-in `/{workspace}/deployments?tab=cloud-streaming` -> Stream Enablement Program card -> Apply Now | The card appears on the full Cloud Streaming page, not in the embedded agent panel. The form sends a contact request to Roboflow; it does not create a camera, deployment or enrollment. See [features by page](./features-by-page.md) for eligibility, outcomes and recovery. |
 | Report a product bug or send product feedback | `meta_feedback_send` when requested | Product feedback is separate from annotation edits or event feedback. |
 
 Ask only for unresolved inputs. Reuse attachments, selected assets, project/model/Workflow references and open-session context. Never fabricate file references, images or batches to make an app open. Keep upload, asset association and batch bookkeeping behind the scenes, and report unavailable media or unsupported schemas honestly.
@@ -54,7 +55,8 @@ For project creation, use `folders_list` to find a visible destination, then `pr
 | Models | `/{workspace}/models` | All models in workspace |
 | Workflows list | `/{workspace}/workflows` | All workflows in workspace, create/manage |
 | Vision Events | `/{workspace}/vision-events` | Use cases and site/station leaderboards when workspace admins configure their metadata keys; counts and trends use the workspace lookback window. For MCP event searches, use `vision_events_query` (the leaderboard route requires a Firebase web session). |
-| Deployments | `/{workspace}/deployments` | Dedicated deployments, batch processing, edge devices (tabs) |
+| Deployments | `/{workspace}/deployments` | Dedicated deployments, batch processing, edge devices and Cloud Streaming (tabs) |
+| Cloud Streaming / Stream Enablement | `/{workspace}/deployments?tab=cloud-streaming` | Full-page Cloud Streaming view with the Stream Enablement Program card outside embedded agent mode; signed-in contact application, not camera deployment |
 | Edge Devices | `/{workspace}/deployment-manager/devices` | Edge device management |
 | Custom Apps | `/{workspace}/apps`; draft preview at `/{workspace}/apps/preview/{appId}` | Published apps, drafts, builder and Cloud App publication according to `view_apps`, `manage_apps` and `publish_apps` |
 
