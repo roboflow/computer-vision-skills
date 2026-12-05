@@ -99,6 +99,7 @@ Base URL: `https://app.roboflow.com`
 | Create or edit a Custom App draft | `/{ws}/apps` -> builder | `manage_apps` grants draft authoring. MCP: `apps_read_source`, `apps_read_contract`, `apps_create`, `apps_write_files` when available; see `skill://roboflow/roboflow-custom-apps/SKILL.md` |
 | Prepare a private draft preview | `/{ws}/apps/preview/{appId}` | `manage_apps` grants draft previews. MCP: `apps_preview` when available; see `skill://roboflow/roboflow-custom-apps/SKILL.md` |
 | Publish a Cloud App | `/{ws}/apps/preview/{appId}` -> Publish | Requires `publish_apps` and a matching ready preview; Agent and OAuth publish calls are disabled. See `skill://roboflow/roboflow-custom-apps/SKILL.md` |
+| Permanently delete a Custom App | `/{ws}/apps` -> app card's Delete app action -> Delete app dialog | Requires `manage_apps` and an explicit deletion request. Explain permanent draft loss, Cloud publication shutdown and device unpinning. The dialog names only visible affected devices and counts others; wait for preflight and type the exact app name. If preflight fails, close and reopen the dialog. MCP: `apps_delete(app_id, idempotency_key)` only when exposed by the connected server, with OAuth `apps:delete`. Treat `invocation_expired` as possibly partial teardown: inspect state and recover only the identical same-key request; see `skill://roboflow/roboflow-custom-apps/SKILL.md`. |
 
 ## Universe (Pretrained Models & Datasets)
 
