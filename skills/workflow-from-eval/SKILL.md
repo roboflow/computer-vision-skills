@@ -1,6 +1,6 @@
 ---
 name: workflow-from-eval
-description: Build or improve a Roboflow Workflow using eval-driven search. Prefer this for open-ended business problems where the approach is unclear, or when comparing alternatives. A business goal plus images or video is enough to start; no existing Workflow or Eval is required. Build an example suite and scorecard the user approves, compare candidate Workflows, then tune and validate the winner. Use agent_chat for straightforward builds and edits, Evals tools for measuring one existing Workflow once, and training skills for training a model.
+description: Build or improve a Roboflow Workflow using eval-driven search. Prefer this for open-ended business problems where the approach is unclear, or when comparing alternatives. A business goal plus images or video is enough to start; no existing Workflow or Eval is required. Build an example suite and scorecard the user approves, compare candidate Workflows, then validate an eligible winner or explain why evidence permits none. Use agent_chat for straightforward builds and edits, Evals tools for measuring one existing Workflow once, and training skills for training a model.
 ---
 
 # Workflow from Eval
@@ -38,8 +38,9 @@ unbounded search.
 You are the optimizer. The user is the judge. They describe the job, look at examples, say what
 is right and what is wrong, and say what they care about. You do everything else: build the
 test suite and the scoring behind the scenes, compose a portfolio of very different candidate
-Workflows, score them all together, tune the survivors, validate the winner on examples the
-search never saw, and tidy up. The user never has to learn what a Spec, Case, BindingSet,
+Workflows, score them all together, tune the survivors, validate an eligible
+winner on examples the search never saw when possible, and tidy up. The user
+never has to learn what a Spec, Case, BindingSet,
 Execution, or subjectKey is. If they ask, explain; otherwise keep those words out of the
 conversation.
 
@@ -74,6 +75,8 @@ Workflow version is one Run away from a verdict.
 **The Eval decides, not anyone's opinion.** Every candidate goes through the same scoring. No
 claim about a candidate counts until a Run has scored it on the suite. Differences smaller
 than the run-to-run noise you measured are ties, broken on the next criterion.
+For a recommendation, also verify accessible saved evidence for the approved Case
+coverage and every must-never rule; a readable aggregate score does not establish this.
 
 **The user judges from pictures.** Every message that asks "which of these are right" ships
 the images with the proposed answer printed on each one (contact sheets or a grid in
@@ -174,6 +177,9 @@ Follow `ground-truth.md`.
    the proposed answers and rules. Apply corrections with `workflow_evals_cases_replace`; when
    a correction changes a rule, rewrite the Goal Card line and relabel every example the rule
    touches, then list those to the user. Mark Cases `complete` only after confirmation.
+   Keep the approved Case IDs with the review record. A Case list or gallery that hides
+   restricted media cannot establish the full approved inventory; follow the restricted
+   Case guidance in `ground-truth.md` and `search.md` before a later decision.
 5. Coverage: if any answer value has fewer than 5 examples, sample the same source more
    densely around those moments first, then ask for new media. Ranking on a rare value
    carries that caveat until the suite grows.
@@ -215,8 +221,13 @@ Follow `search.md`. In short:
    rules, the candidates by family (one line each), the coverage caveats, and the cost of
    round 1: candidates × examples. Ask for a yes.
 3. **Round 1.** One Run, every candidate, `caseSelection: all`. Retry failed Cases up to twice
-   before reading. Gates first, then rank by the Goal Card order, then the analysis per family
-   and per shared failure. Shared failures go to the user as a contact sheet: in testing, 3 of 5 were answer-key errors.
+   before reading. Check accessible saved per-Case coverage and must-never gates first,
+   excluding candidates with unverifiable required evidence; then rank eligible candidates
+   by the Goal Card order and analyze per family and shared failure. Shared failures go to
+   the user as a contact sheet: in testing, 3 of 5 were answer-key errors.
+   If no candidate has verifiable required Case evidence, stop the search and report
+   no eligible winner; seek authorized access or a revised approved comparison
+   before another paid round.
 4. **Tune and prune.** Each round keeps the survivors, adds tuned variants of the strongest
    ones aimed at their failures, prunes the bottom. Measure the noise: how much an unchanged
    candidate moves between rounds. Default budget: 3 rounds after round 1, 60 live candidates
@@ -224,34 +235,51 @@ Follow `search.md`. In short:
 
 ### Phase 5: validate on new examples and deliver
 
+Continue to a finalists Run only while at least one candidate has verifiable
+required Case evidence. If access or result availability changes during
+validation, apply the same eligibility gate again before any recommendation.
+
 1. Ask for examples the search never saw: a second video, another shift or site, the rare
    values. Add them to the suite the same way (draft, review, confirm, complete). If no new source
    exists, say plainly that the winner is validated only on the examples it was searched on.
    Do not fake a holdout.
-2. **Finalists Run.** The top three plus every pre-existing Workflow, alone, `execution_reuse:
+2. **Finalists Run.** The top three eligible candidates plus each pre-existing
+   Workflow required by the approved comparison, alone, `execution_reuse:
    never`, on a Spec revision that adds the latency check when speed is in the Goal Card.
-   This gives ranges on rare values, clean latency, and the per-Case diff between champion
-   and runner-up (`workflow_evals_results_compare`, or the two exports locally when it fails).
-3. Pick the winner by the Goal Card order with the noise band: differences inside it are ties.
+   This gives ranges on rare values, clean latency, and a per-Case diff between
+   eligible finalists when available (`workflow_evals_results_compare`, or
+   accessible paged saved Case results when comparison or export fails).
+3. Pick a winner only among candidates whose required saved Case evidence and
+   must-never gates can be verified, by the Goal Card order with the noise band:
+   differences inside it are ties. If none qualifies, report no eligible winner
+   and seek authorized evidence access or a user-approved revised comparison.
 
-**Checkpoint 3: the winner.** Show the champion's score per criterion next to the runners-up
-and next to any pre-existing Workflow, on the whole suite and on the new examples; its
-remaining misses as a contact sheet; what it is, in plain words. If it is a pre-existing
-Workflow, say so. If the top two are tied on the first criterion, say which one the next
-criterion picks and why; the user may still choose.
+**Checkpoint 3: the decision.** If a candidate qualifies, show the champion's
+score per criterion next to eligible runners-up and any pre-existing Workflow,
+on the whole approved suite and on the new examples; show its remaining misses
+as a contact sheet and explain what it is in plain words. If it is a pre-existing
+Workflow, say so. If the top two are tied on the first criterion, say which one
+the next criterion picks and why; the user may still choose. If none qualifies,
+show the exclusions and evidence limit, report no eligible winner, and ask for
+authorized evidence access or a revised approved comparison.
 
-Use the saved-result visual guidance in `search.md` when it clarifies the choice. Link the
-Eval for browsing its history and the completed finalists Run for exploring the reported
-results, following the app-link guidance in `search.md`. Include
+Use the saved-result visual guidance in `search.md` when it clarifies the
+decision. Link the Eval for browsing its history and any completed finalists
+Run for exploring the reported results, following the app-link guidance in
+`search.md`. Include
 remaining failures and validation limitations, and save the visual artifacts with the report.
 
 Write `report.md` in the working folder (template in `search.md`) and
-`skill-bugs.md` when the run is a test of this skill. Rename the champion
+`skill-bugs.md` when the run is a test of this skill. Only with an eligible
+winner, rename the champion
 `<slug> winner <timestamp> (<model + approach>)` with `workflows_update` (it needs the full
 config) only if you created it; never rename a pre-existing Workflow.
 
-**Checkpoint 4: cleanup.** List every Workflow in `created.json` except the champion and ask
-whether to delete them. Say that deletion is soft (workspace Trash, restorable for 30 days)
+**Checkpoint 4: cleanup.** With an eligible champion, list every other Workflow
+in `created.json` and ask whether to delete them. When there is no eligible
+winner, retain created candidates for the access review or revised comparison
+and revisit cleanup after a decision. Say that deletion is soft (workspace
+Trash, restorable for 30 days)
 and that Runs keep a frozen snapshot of each candidate, so the report stays readable. Delete
 by url slug (`workflows_delete` takes the slug). Offer separately to delete the Runs. Never
 propose deleting a pre-existing Workflow, the Eval, the Spec, or the Dataset: the suite is
@@ -277,7 +305,8 @@ Workflow version in one Run, and that a production miss becomes a new example.
 ## Rules
 
 - Output names are frozen after Phase 2. A candidate that changes them is discarded.
-- Must-never rules are gates, not scores. A candidate that breaks one is out.
+- Must-never rules are gates, not scores. A candidate that breaks one or lacks
+  accessible saved evidence to verify one is out of the eligible recommendation.
 - Report per criterion. Do not average criteria into one number unless the Goal Card defines
   that rule.
 - Every number you report comes from a Run you executed on the whole suite.
