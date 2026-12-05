@@ -47,14 +47,16 @@ For project creation, use `folders_list` to find a visible destination, then `pr
 
 | Page | URL Pattern | What's There |
 |------|-------------|--------------|
-| Workspace projects | `/{workspace}` | Project list, asset library tab, create new project |
+| Workspace projects | `/{workspace}` | Project list and create new project |
 | Home | `/{workspace}/home` | Dashboard, recent activity, quick actions |
-| Asset Library | `/{workspace}?tab=asset-library` | Cross-project image library (tab on projects page) |
+| Asset Library | `/{workspace}/asset-library` | Workspace images and videos; requires Asset Library search access |
 | Browse images | `/{workspace}/browse` | Browse all workspace images |
 | Models | `/{workspace}/models` | All models in workspace |
 | Workflows list | `/{workspace}/workflows` | All workflows in workspace, create/manage |
 | Vision Events | `/{workspace}/vision-events` | Use cases and site/station leaderboards when workspace admins configure their metadata keys; counts and trends use the workspace lookback window. For MCP event searches, use `vision_events_query` (the leaderboard route requires a Firebase web session). |
 | Deployments | `/{workspace}/deployments` | Dedicated deployments, batch processing, edge devices (tabs) |
+| Cloud Streams | `/{workspace}/deployments?tab=cloud-streaming` | Own cloud camera sources and Workflow jobs; see [feature lookup](./features-by-page.md) for recording and scheduling |
+| Cloud Stream source | `/{workspace}/cloud-streaming/streams/{sourceId}` | An existing own cloud source's preview, recordings and jobs; encode the source ID as one path segment |
 | Edge Devices | `/{workspace}/deployment-manager/devices` | Edge device management |
 | Custom Apps | `/{workspace}/apps`; draft preview at `/{workspace}/apps/preview/{appId}` | Published apps, drafts, builder and Cloud App publication according to `view_apps`, `manage_apps` and `publish_apps` |
 
