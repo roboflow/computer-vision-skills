@@ -27,7 +27,8 @@ Base URL: `https://app.roboflow.com`
 | Use Label Assist (model-assisted) | `/{ws}/{proj}/annotate` -> toggle Label Assist | -- |
 | Use Smart Polygon (SAM) | `/{ws}/{proj}/annotate` -> Smart Polygon tool | -- |
 | Assign labeling to team | `/{ws}/{proj}/annotate/batch/{batchId}/createJob` | MCP: `annotation_jobs_create` |
-| Review annotation batches | `/{ws}/{proj}/annotate` | MCP: `annotation_batches_list`, `annotation_batches_get` |
+| Review annotation batches | `/{ws}/{proj}/annotate` | The board requires `dataset.annotate`; a missing job card is inconclusive for a reviewer who is not its labeler. MCP: `annotation_batches_list`, `annotation_batches_get` |
+| Review a job item | `/{ws}/{proj}/annotate` | Use a shown job's caller-visible roster; the editor has separate access checks. MCP `annotation_jobs_images_list` needs `annotation-job:read` and `view_all_jobs`, while `annotation_jobs_review_image` needs `annotation-job:review` and `review_image`. See `skill://roboflow/roboflow-data-management/labeling.md`. |
 | Check annotator productivity | `/{ws}/settings/insights` | -- |
 
 ## Manage Dataset
