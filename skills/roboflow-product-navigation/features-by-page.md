@@ -75,7 +75,7 @@ Base URL: `https://app.roboflow.com`
 | Set up dedicated deployment | `/{ws}/deployments?tab=dedicated` | API |
 | View edge devices and their camera feeds | `/{ws}/deployment-manager/devices` | MCP: `devices_list`, then `devices_streams_list` for the selected device; Cloud Stream preview and recording require a separate cloud source. |
 | Batch processing | `/{ws}/deployments?tab=batch` | -- |
-| Monitor Vision Events by use case, site or station | `/{ws}/vision-events` | Site/station boards appear when admins configure their metadata keys. Counts cover the workspace lookback; trends compare its recent and earlier halves. MCP event search: `vision_events_query` with a use case ID. The leaderboard route requires a Firebase web session. |
+| Monitor Vision Events by use case, site or station | `/{ws}/vision-events` | Site/station boards appear when admins configure metadata keys; opening them needs a Firebase web session and View Vision Events access. Select a site in the split board, then a use case from the menu if a row has several; **Not Set** rows do not open. **Proven at Other Sites** needs complete results and an enabled agent action with Manage Workflows permission. **Bring Here** starts a deployment request, not a live deployment. Read `skill://roboflow/roboflow-inference/vision-events.md` for ranking and filter limits. MCP event search: `vision_events_query` with a use case ID. |
 | Upload custom model weights | `/{ws}/{proj}/deploy` -> Upload | Python SDK: `version.deploy(model_type, path)` |
 
 ## Workflows
