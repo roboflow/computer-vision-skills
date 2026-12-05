@@ -6,6 +6,25 @@
 
 Base URL: `https://app.roboflow.com`
 
+## Workspace Navigation
+
+For signed-in desktop core app users, the workspace name opens the workspace switcher and the rail's Activity bell opens the activity tray. `NavbarController.tsx::workspaceMenuItems` puts permitted **Settings**, **Usage & Plan**, and **Invite Members** links in the account menu's **Workspace** section. The Settings gear beside the workspace name is another entry point: click opens the first permitted workspace settings page, and hover shows permitted shortcuts and Switch Workspace. Settings has no fixed `/settings` destination: bare `/settings` redirects to personal Account Settings at `/settings/account`. Usage & Plan opens Usage when allowed, otherwise Plan when allowed. Missing rows or the whole Workspace section can reflect permissions; they do not prove a workspace or route is gone. Use the explicit workspace URL for a known destination when access allows it.
+
+The **Invite Members** row only opens `/{ws}/settings/members` when `view_workspace_settings` permits it. Sending an invitation also requires `invite_user` and an invite-enabled workspace. If the invite control is absent, ask a member with invite permission; if SSO replaces invitations, use the workspace's SSO sign-in or provisioning path or ask its admin. An individual legacy workspace cannot invite: use a team workspace. Opening the page alone does not send an invite.
+
+An SSO tenant rail hides the Organization tab; select an available organization through the workspace switcher. Self-serve SSO without tenant branding keeps the ordinary rail. Universe keeps its separate **Workspace Settings** account-menu flyout, and mobile has its own settings list; the desktop core app sectioned menu does not describe those layouts. In desktop core app Help, **Documentation** and **What's New** are direct account-menu links; **Contact Us** opens a flyout. Universe and mobile Help layouts differ.
+
+Use the selected workspace's URL slug. If several workspaces or organizations fit, ask which one. A hidden or refused destination may reflect access or feature availability; check the selected workspace or ask its admin instead of treating the route as gone. If Data shows an empty state, report that no workspace media is visible there; do not infer that a project dataset is empty. If no organization is selectable in the switcher, report that instead of guessing a link.
+
+| Intent | Web URL | Availability |
+|--------|---------|--------------|
+| Open workspace Projects | `/{ws}/projects` | Requires project access; project datasets and their image grids are separate from workspace media. |
+| Open workspace Data (Asset Library media) | `/{ws}/asset-library` | Requires `search_workspace_images`; Asset Library remains the name for media and related jobs. |
+| Open API deployments | `/{ws}/deployments?tab=overview` | Cloud API row appears with full deployments navigation access. |
+| Open Streams | `/{ws}/deployments?tab=cloud-streaming` | Requires Cloud Streams availability; stream-read access without full deployments access shows this row alone. |
+| Open Batch Processing | `/{ws}/deployments?tab=batch` | Batch Processing row requires full deployments navigation access. |
+| Open Devices | `/{ws}/deployment-manager/devices` | Edge device page; the rail may first open the Edge deployments tab. |
+
 ## Upload Data
 
 | Intent | Web URL | Alternatives |
@@ -76,7 +95,7 @@ Base URL: `https://app.roboflow.com`
 | Run inference on image | `/{ws}/{proj}/deploy` -> Try tab | MCP: `models_infer` |
 | Set up dedicated deployment | `/{ws}/deployments?tab=dedicated` | API |
 | View edge devices and their camera feeds | `/{ws}/deployment-manager/devices` | MCP: `devices_list`, then `devices_streams_list` for the selected device; Cloud Stream preview and recording require a separate cloud source. |
-| Batch processing | `/{ws}/deployments?tab=batch` | -- |
+| Batch processing | `/{ws}/deployments?tab=batch` | Workspace Batch Processing destination; depends on deployment access. |
 | Monitor Vision Events by use case, site or station | `/{ws}/vision-events` | Site/station boards appear when admins configure their metadata keys. Counts cover the workspace lookback; trends compare its recent and earlier halves. MCP event search: `vision_events_query` with a use case ID. The leaderboard route requires a Firebase web session. |
 | Upload custom model weights | `/{ws}/{proj}/deploy` -> Upload | Python SDK: `version.deploy(model_type, path)` |
 
@@ -117,7 +136,7 @@ For a new project, use `folders_list` to choose a visible destination and `proje
 
 | Intent | Web URL | Alternatives |
 |--------|---------|-------------|
-| Invite team member | `/{ws}/settings/members` -> Invite | -- |
+| Invite team member | `/{ws}/settings/members` -> Invite only if shown | Account-menu Invite Members grants page navigation with `view_workspace_settings`; sending requires `invite_user` and enabled invites. For SSO use its sign-in/provisioning path or ask an admin; for an individual legacy workspace use a team workspace. |
 | Change member role | `/{ws}/settings/members` -> click member | -- |
 | Create project folders | `/{ws}` -> Folders section | MCP: `folders_list` lists visible folders; it does not create one |
 | Set folder permissions | `/{ws}` -> Folder -> Settings | -- |
