@@ -112,7 +112,7 @@ For project creation, use `folders_list` to find a visible destination, then `pr
 | Page | URL Pattern | What's There |
 |------|-------------|--------------|
 | Workflows list | `/{workspace}/workflows` | All workflows, create new |
-| Workflow editor | `/{workspace}/workflows/{workflow-id}` | Visual block editor, JSON editor, preview, test |
+| Workflow editor | `/{workspace}/solutions/chat?workflowUrl={workflow-slug}` | Visual block editor, JSON editor, preview, test; use a returned `app_url` when available |
 
 ### Universe (separate domain)
 
