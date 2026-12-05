@@ -73,10 +73,21 @@ Base URL: `https://app.roboflow.com`
 | Get API snippet for model | `/{ws}/{proj}/deploy` | -- |
 | Run inference on image | `/{ws}/{proj}/deploy` -> Try tab | MCP: `models_infer` |
 | Set up dedicated deployment | `/{ws}/deployments?tab=dedicated` | API |
+| Apply for the Stream Enablement Program | `/{ws}/deployments?tab=cloud-streaming` -> Stream Enablement Program card -> Apply Now | Signed-in web form only; no MCP application tool. The card is on the full Cloud Streaming page, not the embedded agent panel. This sends a contact request to Roboflow, not a camera deployment or program enrollment. See the application guidance below. |
 | View edge devices and their camera feeds | `/{ws}/deployment-manager/devices` | MCP: `devices_list`, then `devices_streams_list` for the selected device; Cloud Stream preview and recording require a separate cloud source. |
 | Batch processing | `/{ws}/deployments?tab=batch` | -- |
 | Monitor Vision Events by use case, site or station | `/{ws}/vision-events` | Site/station boards appear when admins configure their metadata keys. Counts cover the workspace lookback; trends compare its recent and earlier halves. MCP event search: `vision_events_query` with a use case ID. The leaderboard route requires a Firebase web session. |
 | Upload custom model weights | `/{ws}/{proj}/deploy` -> Upload | Python SDK: `version.deploy(model_type, path)` |
+
+### Stream Enablement application
+
+Open the signed-in Cloud Streaming page for the intended workspace. Cloud Streaming must be available in that region, and sending the request requires `viewStreamProcessing` permission. A viewer may see the page through an admin override yet still be refused when submitting; ask a workspace admin for the required access. The form asks for a use-case message of 1–2000 characters describing what to detect, the requested camera count, and when the user wants to go live. There is no account-email prerequisite in the application handler. Sending shares that request with Roboflow; it creates no camera, deployment, or shared setting.
+
+After **Send Application**, the form's success message (the handler returns `{sent: true}`) means the contact request was sent. It does not establish program enrollment or camera activation. If inspecting a raw response, require `{sent: true}`; an empty or unusable response does not confirm the send. **Book a Call Directly** opens the [Stream Enablement booking page](https://calendly.com/d/dtbm-sjc-2sq/cloud-stream-processing) separately; booking is another contact step, not proof of enrollment.
+
+If sending fails or the outcome is unclear, inspect the dialog for its success message or error before acting. Keep the dialog open and the message unchanged: a retry there reuses its `requestId`. Changing the message or closing and reopening the dialog loses that identity, so do not assume a later send is the same request or promise that an identical retry deduplicates email: event tracking assigns a new event ID on each send. Each authorized send attempt consumes one of six per-user hourly contact attempts, shared with other workspace contact forms, before the event is tracked. Stop after confirmed success or a quota refusal; after quota refusal, wait for the hourly limit or use the booking page for contact. If a send may have succeeded and the dialog was closed, explain that the result cannot be verified from this form and offer the booking page as a contact path instead of blindly submitting another application.
+
+The card can disappear after browser-local dismissal without any application being sent. If it is absent, check the signed-in workspace, Cloud Streaming availability, and access. For a dismissed card, the user can reopen the page in another signed-in browser profile or clear that site's stored dismissal; the booking page remains a contact alternative. Absence alone is not evidence of a sent request.
 
 ## Workflows
 
