@@ -29,7 +29,9 @@ Use the `inference-sdk` Python package as the preferred client for all inference
 | Header | MCP server (`mcp.roboflow.com`) | `x-api-key: YOUR_KEY` (handled automatically by MCP) |
 | Bearer header | Organization API (`api.roboflow.com/organizations`) | `Authorization: Bearer <Organization API key>`; workspace keys do not work |
 
-Ordinary API keys are workspace-scoped. Get yours from **Workspace Settings > API Keys** in the Roboflow dashboard (`app.roboflow.com/{workspace}/settings/api`). Personal API keys are at `/settings/account` → API Keys tab. Organization admins create the separate Organization API key in the Organization dashboard when invitations are enabled.
+Ordinary API keys are workspace-scoped. Manage them in **Workspace Settings > API Keys** in the Roboflow dashboard (`app.roboflow.com/{workspace}/settings/api`). Organization admins create the separate Organization API key in the Organization dashboard when invitations are enabled.
+
+On the Platform API, an unknown or revoked workspace API key normally returns `401`; the MCP `x-api-key` auth gate also returns `401` for a dead key. Inference hosts can return `403` for an invalid or unauthorized key (see [inference.md](inference.md#error-responses)). Verify the configured credential, then correct or rotate it before retrying. In enforcing Platform API deployments, ten **distinct** unknown or revoked keys from one IP within 60 seconds trigger a five-minute IP ban. Later requests from that IP can receive `429` even with a valid key. Identify this ban by the plain-text response `Too many requests with an invalid api_key. Please try again later.` Stop key attempts, verify the intended credential without sending more guesses, and wait for the ban to clear; a `429` does not show that a previously valid key was revoked. The US platform and staging environments enforce this ban; EU platform and staging currently count and log invalid attempts without blocking. Other `429` responses have different limits and recovery steps; see [rest-api.md](rest-api.md#error-responses) and [api-key-management.md](api-key-management.md).
 
 ## SDKs
 
