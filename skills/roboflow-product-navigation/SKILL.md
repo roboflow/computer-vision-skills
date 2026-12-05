@@ -91,7 +91,7 @@ For project creation, use `folders_list` to find a visible destination, then `pr
 | Videos | `/{workspace}/{project}/videos` | Video management |
 | Active Learning | `/{workspace}/{project}/active-learning` | Active learning configuration |
 | Train | `/{workspace}/{project}/train` | Start training, model architecture selection |
-| Models and comparison | `/{workspace}/{project}/models?version={versionId}` | Open Compare for the selected evaluated version and Add Model for a cross-version candidate; the Models page initially opens Fine-tuned. A specific non-NAS evaluation needs its model drilldown with the exact public model ID in `openModelEval` and its selected `modelEvalId` (paid plans); see [features by page](./features-by-page.md) for legacy model paths |
+| Models and comparison | `/{workspace}/{project}/models?version={versionId}` | Prefer `model_evals_compare.app_url` for the returned project and version. Open Compare and match `frontier_metric`; the Models page initially opens Fine-tuned. For one evaluation, follow `model_evals_get(eval_id).app_url` only when `app_url_kind=selected_evaluation` to pin the result. A `models_page` link selects a version, not an evaluation; see [features by page](./features-by-page.md) |
 | Deploy | `/{workspace}/{project}/deploy` | API snippet, SDK code, deployment options |
 | Overview | `/{workspace}/{project}/overview` | Project overview (public projects) |
 
