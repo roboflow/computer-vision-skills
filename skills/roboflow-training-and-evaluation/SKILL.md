@@ -228,7 +228,7 @@ For cross-version scoring, pass the target `version_number` to `model_evals_chec
 | **Confusion Matrix** | Ground truth vs predictions grid; click cells to see specific images; adjustable confidence threshold |
 | **Vector Explorer** | Interactive embedding clusters showing where model succeeds/fails |
 
-Models page: `https://app.roboflow.com/{workspace}/{project}/models?version={versionId}`. Open **Compare** for version selection and **Add Model**. The link does not select an evaluation; a non-NAS result needs its model drilldown with `openModelEval` and `modelEvalId`. See [model diagnosis](./model-diagnosis.md#comparing-candidates) for NAS children.
+For Models, prefer `model_evals_compare.app_url` when `app_url_kind=models_page` points to `/{workspace}/{project}/models?version={versionId}`; otherwise use that route on app.roboflow.com. Open **Compare** for version selection and **Add Model**. This page does not pin an Eval; use a supported model drilldown with `openModelEval` and `modelEvalId` for non-NAS results. See [model diagnosis](./model-diagnosis.md#comparing-candidates) for NAS children.
 
 **For diagnosis, start with `skill://roboflow/roboflow-training-and-evaluation/model-diagnosis.md`.** It maps panels to root causes and data needs. The improvement playbook covers training changes.
 
