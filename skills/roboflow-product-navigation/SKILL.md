@@ -54,7 +54,8 @@ For project creation, use `folders_list` to find a visible destination, then `pr
 | Models | `/{workspace}/models` | All models in workspace |
 | Workflows list | `/{workspace}/workflows` | All workflows in workspace, create/manage |
 | Vision Events | `/{workspace}/vision-events` | Use cases and site/station leaderboards when workspace admins configure their metadata keys; counts and trends use the workspace lookback window. For MCP event searches, use `vision_events_query` (the leaderboard route requires a Firebase web session). |
-| Deployments | `/{workspace}/deployments` | Dedicated deployments, batch processing, edge devices (tabs) |
+| Deployments | `/{workspace}/deployments` | Dedicated deployments, batch processing, Cloud Streaming (tabs) |
+| Cloud Streaming | `/{workspace}/deployments?tab=cloud-streaming`; source at `/{workspace}/cloud-streaming/streams/{sourceId}` | Find a source ID from `cloud_streams_sources_list`; the source page shows its runs and setup. `?run=1&runModel={encodedModelId}` opens setup for a signed-in user who can manage the source and preselects the model only if it appears in the loaded picker. |
 | Edge Devices | `/{workspace}/deployment-manager/devices` | Edge device management |
 | Custom Apps | `/{workspace}/apps`; draft preview at `/{workspace}/apps/preview/{appId}` | Published apps, drafts, builder and Cloud App publication according to `view_apps`, `manage_apps` and `publish_apps` |
 
