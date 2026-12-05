@@ -107,6 +107,12 @@ Follow [these communication examples](communication.md) when explaining hypothes
    error, not how long they persist. Ask for a managed-key check or a user key only when
    the error indicates an authentication or key-configuration problem.
 
+If an Evals or deploy-gate request is refused with 403 for missing View, Manage, or Run
+Evals permission, report the denied action and ask the workspace admin for the named
+permission. A permission denial is not a Check verdict; do not bypass a gate or retry
+the same request unchanged. A 403 with `error.details.reason='model_unavailable'`
+needs the separate model-access recovery in `search.md`.
+
 ## The protocol
 
 Five phases, four checkpoints. A checkpoint is a message where you show something and wait.
@@ -213,7 +219,10 @@ Follow `search.md`. In short:
 
    **Checkpoint 2: scorecard and portfolio.** Show the criteria in words, the must-never
    rules, the candidates by family (one line each), the coverage caveats, and the cost of
-   round 1: candidates × examples. Ask for a yes.
+   round 1: candidates × examples. Name the Eval, Spec, Dataset, Cases and saved candidate
+   Workflows already created or reused, and explain that approval starts a Run and
+   Executions and stores results. State the selected Cases, server, reuse policy, and
+   any shared Spec or Dataset change still planned. Ask for a yes.
 3. **Round 1.** One Run, every candidate, `caseSelection: all`. Retry failed Cases up to twice
    before reading. Gates first, then rank by the Goal Card order, then the analysis per family
    and per shared failure. Shared failures go to the user as a contact sheet: in testing, 3 of 5 were answer-key errors.
@@ -230,12 +239,20 @@ Follow `search.md`. In short:
    Do not fake a holdout.
 2. **Finalists Run.** The top three plus every pre-existing Workflow, alone, `execution_reuse:
    never`, on a Spec revision that adds the latency check when speed is in the Goal Card.
+   Explain that this changes the Eval's shared Spec and forces fresh inference, then get
+   approval for that concrete revision and the finalists Run cost before saving it.
    This gives ranges on rare values, clean latency, and the per-Case diff between champion
    and runner-up (`workflow_evals_results_compare`, or the two exports locally when it fails).
-3. Pick the winner by the Goal Card order with the noise band: differences inside it are ties.
+3. From final available results, exclude failed and cancelled Executions and any completed
+   or partially completed Execution without a usable primary-Check score. Apply every
+   approved required Check score, pass-rate and must-never gate before ranking by the Goal
+   Card order. Explain failed gates. Use comparable measured median latency only when speed
+   decides a place; missing or mixed-source latency cannot prove a speed winner. Differences
+   inside the noise band are ties. If no eligible candidate remains, report no winner and
+   the missing or failed evidence; agree on a correction before another paid Run.
 
-**Checkpoint 3: the winner.** Show the champion's score per criterion next to the runners-up
-and next to any pre-existing Workflow, on the whole suite and on the new examples; its
+**Checkpoint 3: the decision.** When a winner is supported, show its score per criterion
+next to the runners-up and any pre-existing Workflow, on the whole suite and new examples; its
 remaining misses as a contact sheet; what it is, in plain words. If it is a pre-existing
 Workflow, say so. If the top two are tied on the first criterion, say which one the next
 criterion picks and why; the user may still choose.
@@ -246,11 +263,11 @@ results, following the app-link guidance in `search.md`. Include
 remaining failures and validation limitations, and save the visual artifacts with the report.
 
 Write `report.md` in the working folder (template in `search.md`) and
-`skill-bugs.md` when the run is a test of this skill. Rename the champion
+`skill-bugs.md` when the run is a test of this skill. If there is a winner, rename it
 `<slug> winner <timestamp> (<model + approach>)` with `workflows_update` (it needs the full
 config) only if you created it; never rename a pre-existing Workflow.
 
-**Checkpoint 4: cleanup.** List every Workflow in `created.json` except the champion and ask
+**Checkpoint 4: cleanup.** List every created Workflow except any supported winner and ask
 whether to delete them. Say that deletion is soft (workspace Trash, restorable for 30 days)
 and that Runs keep a frozen snapshot of each candidate, so the report stays readable. Delete
 by url slug (`workflows_delete` takes the slug). Offer separately to delete the Runs. Never
