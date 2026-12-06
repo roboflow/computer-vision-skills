@@ -79,10 +79,10 @@ For project creation, use `folders_list` to find a visible destination, then `pr
 |------|-------------|--------------|
 | Project (auto-redirect) | `/{workspace}/{project}` | Redirects to most relevant sub-page based on state |
 | Upload | `/{workspace}/{project}/upload` | Drag-and-drop images/videos, import from cloud (S3/GCS/Azure) |
-| Annotate | `/{workspace}/{project}/annotate` | Annotation board with batches and jobs |
+| Annotate | `/{workspace}/{project}/annotate` | Board requires `dataset.annotate`; without `view_all_jobs`, job cards show only jobs assigned to the caller as labeler. A missing card is inconclusive. |
 | Image editor | `/{workspace}/{project}/images/{imageId}` | Open a resolved image directly for annotation and correction |
 | Annotate batch | `/{workspace}/{project}/annotate/batch/{batchId}` | Annotate specific batch, create jobs, auto-label |
-| Annotate job | `/{workspace}/{project}/annotate/job/{jobId}` | Work on specific annotation job |
+| Annotate job | `/{workspace}/{project}/annotate/job/{jobId}` | Known job page requires `dataset.annotate`; its editor roster also needs project annotation write, folder write, and own-labeler or `view_all_jobs` access. Website `listJobSources` can be available without editor access. See [labeling](../roboflow-data-management/labeling.md). |
 | Images | `/{workspace}/{project}/images` | Grid view of all images, search, filter by tag/class/split |
 | Browse | `/{workspace}/{project}/browse` | Dataset image browser |
 | Explore | `/{workspace}/{project}/explore` | Visual dataset exploration |
