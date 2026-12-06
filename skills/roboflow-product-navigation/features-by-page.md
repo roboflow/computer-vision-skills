@@ -73,6 +73,7 @@ Base URL: `https://app.roboflow.com`
 | Get API snippet for model | `/{ws}/{proj}/deploy` | -- |
 | Run inference on image | `/{ws}/{proj}/deploy` -> Try tab | MCP: `models_infer` |
 | Set up dedicated deployment | `/{ws}/deployments?tab=dedicated` | API |
+| Apply for Stream Enablement | `/{ws}/deployments?tab=cloud-streaming` -> Stream Enablement Program -> Apply Now | Signed-in full page; the embedded agent Streams panel has no application card. See [workspace contact forms](#workspace-contact-forms). |
 | View edge devices and their camera feeds | `/{ws}/deployment-manager/devices` | MCP: `devices_list`, then `devices_streams_list` for the selected device; Cloud Stream preview and recording require a separate cloud source. |
 | Batch processing | `/{ws}/deployments?tab=batch` | -- |
 | Monitor Vision Events by use case, site or station | `/{ws}/vision-events` | Site/station boards appear when admins configure their metadata keys. Counts cover the workspace lookback; trends compare its recent and earlier halves. MCP event search: `vision_events_query` with a use case ID. The leaderboard route requires a Firebase web session. |
@@ -94,6 +95,7 @@ Base URL: `https://app.roboflow.com`
 | Intent | Web URL | Alternatives |
 |--------|---------|-------------|
 | Find or view a published Custom App | `/{ws}/apps`; published app at `/{ws}/apps/run/{appId}` | `view_apps` grants published-app viewing. MCP: `apps_list`, `apps_read` when available; see `skill://roboflow/roboflow-custom-apps/SKILL.md` |
+| Contact the Safety Compliance team | `/{ws}/apps/ppe-detection` -> Talk to our team | Signed-in provided app contact form, separate from Custom App authoring; see [workspace contact forms](#workspace-contact-forms). |
 | Create or edit a Custom App draft | `/{ws}/apps` -> builder | `manage_apps` grants draft authoring. MCP: `apps_read_source`, `apps_read_contract`, `apps_create`, `apps_write_files` when available; see `skill://roboflow/roboflow-custom-apps/SKILL.md` |
 | Prepare a private draft preview | `/{ws}/apps/preview/{appId}` | `manage_apps` grants draft previews. MCP: `apps_preview` when available; see `skill://roboflow/roboflow-custom-apps/SKILL.md` |
 | Publish a Cloud App | `/{ws}/apps/preview/{appId}` -> Publish | Requires `publish_apps` and a matching ready preview; Agent and OAuth publish calls are disabled. See `skill://roboflow/roboflow-custom-apps/SKILL.md` |
@@ -123,9 +125,24 @@ For a new project, use `folders_list` to choose a visible destination and `proje
 | Check credit usage | `/{ws}/settings/usage` | -- |
 | Purchase credits | `/{ws}/settings/plan` -> Buy Credits | -- |
 | Update payment method | `/{ws}/settings/plan` -> Payment tab | -- |
+| Resolve a restricted workspace notice | The signed-in app's Workspace Restricted dialog | Read the actual notice and its displayed link; see [restricted workspace notice](#restricted-workspace-notice). The dialog can offer Add payment card for a missing or failed method. |
 | Get workspace API key | `/{ws}/settings/api` | -- |
 | Get personal API key | `/settings/account` -> API Keys | -- |
 | Configure SSO | `/{ws}/settings/plan` (Enterprise) | -- |
 | View audit logs | `/{ws}/settings/audit-logs` (Enterprise) | -- |
 
 For plans, credits, and cost estimation, see `skill://roboflow/roboflow-plans-and-pricing/SKILL.md`.
+
+### Restricted workspace notice
+
+When the app reports a restricted workspace, have the user inspect its **Workspace Restricted** dialog. MCP does not expose this signed-in notice. Relay the displayed message and action; if it is absent or unreadable, do not guess the reason or contact. An enabled custom alert with a nonempty message replaces the reason and fallback contact text. Relay that message and only its rendered link, if it has both a URL and label; a bare email URL is displayed as a `mailto:` link. A disabled or empty custom alert falls back to the restriction reason. For `NoPaymentMethod` (missing or failed payment method), the fallback offers **contact Sales** or a valid card. For `PastDue` (past due balance) and `Churned` (inactive account), it offers **contact Finance**. Follow the actual displayed contact link rather than supplying a different address.
+
+The **Add payment card** form and button are separate from the notice text: they remain available for `NoPaymentMethod` even when a custom alert replaces the message. Adding a card changes workspace billing, so confirm the user's intent before taking that action. It is not a remedy to promise for every restriction reason; keep the notice's actual reason and contact route. Dismissing the dialog does not establish that access was restored.
+
+### Workspace contact forms
+
+These are browser-session forms for a signed-in workspace member, not MCP application tools. The Safety Compliance page at `/{ws}/apps/ppe-detection` exposes **Talk to our team** when `FirstPartyApps` access permits it. Select one topic (Deploy on your device, Customize Safety Compliance, Get help, or Share feedback) and enter a nonempty message of at most 2,000 characters. The Cloud Streaming tab at `/{ws}/deployments?tab=cloud-streaming` exposes the **Stream Enablement Program** card's **Apply Now** form with `viewStreamProcessing` access and regional Cloud Streaming availability. Describe the use case, what to detect, camera count, and go-live timing in a nonempty message of at most 2,000 characters. The card is absent from the embedded agent Streams panel and may be hidden by a browser-local dismissal; absence does not prove an application was sent. The forms supply the internal `workspaceId` and a UUID `requestId`; a workspace URL slug is not the form's `workspaceId`. Neither form requires an account email or promises direct Support email. **Book a Call Directly** at `https://calendly.com/d/dtbm-sjc-2sq/cloud-stream-processing` is a separate option shown in both dialogs; booking does not submit either form.
+
+Before submission, explain that the form sends the workspace and message (and the Safety Compliance topic) to Roboflow as a contact event; it does not change workspace settings, customize the app, enroll the workspace, or create a deployment. The server's `{sent: true}` means the full form event was tracked for the signed-in member and accepted for queueing or parked replay. The browser then shows a thank-you message. This is not confirmation of downstream delivery or a human reply. Both forms share six contact attempts per user per hour, and retries count. A 429 means wait for the limit to reset; a 503 means tracking reported a lost event, so do not claim delivery. For missing access or regional refusal, use the workspace admin or the separate booking option as appropriate. An empty or overlong message or unselected Safety Compliance topic needs correction before submission. If a response is malformed or lacks `{sent: true}`, treat receipt as unverified even if the browser displays a thank-you message.
+
+For a network error or other ambiguous result, inspect the open form for its thank-you state before retrying. If success is unconfirmed and the form remains open with unchanged fields, its retained `requestId` can be reused. Do not promise exactly-once delivery: a retry consumes quota and can duplicate downstream contact. Editing fields or closing the dialog loses that ID, and these forms have no submission-status lookup; report uncertainty and ask before a fresh submission. No `cloud_streams_job_create` variant (`workflow_url`, `workflow_specification`, or `model_id`) applies for Stream Enablement; even with optional arguments omitted, it starts a potentially billable job on a workspace source. `cloud_streams_shared_job_create` likewise starts a Workflow job on a shared source, with persistent recovery by default, not an application.
