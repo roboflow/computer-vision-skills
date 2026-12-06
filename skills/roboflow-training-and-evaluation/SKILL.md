@@ -65,6 +65,8 @@ For native oriented detection, read [oriented-detection.md](./oriented-detection
 | ConvNeXt | Nano, Tiny, Small, Base, Large | 224x224 |
 | DINOv3 | Base, Small | 224x224 |
 
+ConvNeXt IDs: `convnext_nano`, `convnext_tiny`, `convnext_small`, `convnext_base`, `convnext_large`. Nano/Tiny/Small pass the size gate; Base/Large need `isPaidPlan` or `canTrainAllModels`. Read [ConvNeXt training](./convnext-training.md) before choosing or launching one.
+
 ### Keypoint / Pose
 
 | Architecture | Sizes | Default Resolution |
@@ -106,9 +108,7 @@ Follow this flowchart to pick the right model. Start at Step 1.
 
 ## Model ID Reference
 
-Read [`model-ids.md`](./model-ids.md) before calling a training tool. It contains the exact supported `model_id` values and the COCO class reference. Do not guess model IDs.
-
-To customize training, call `trainings_describe_recipe(project_id, version_number, model_type)` first. Edit its `template`, then pass it to `trainings_create(..., model_type=..., train_recipe=...)`. See [`model-ids.md`](./model-ids.md) for tuning limits and resolution rules.
+Read [model IDs](./model-ids.md) for exact types and tuning limits; read [training recipes](./training-recipes.md) before customization. Do not guess IDs.
 
 ## Model Selection Quick Guide
 

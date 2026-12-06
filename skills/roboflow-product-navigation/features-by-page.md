@@ -58,12 +58,12 @@ Base URL: `https://app.roboflow.com`
 | Train a model | `/{ws}/{proj}/train` | MCP: `trainings_create` |
 | Choose model architecture | `/{ws}/{proj}/train` -> architecture step | MCP: `trainings_create` (model param) |
 | Train from checkpoint | `/{ws}/{proj}/train` -> checkpoint step | MCP: `trainings_create` |
-| Train specific version | `/{ws}/{proj}/{version}/train` | MCP: `trainings_create` |
-| Check training status | `/{ws}/{proj}/{version}` (shows progress bar) | MCP: `trainings_get` with project, version, and `training_id`; use `trainings_list` to find the run |
-| View training results (mAP, etc.) | `/{ws}/{proj}/{version}/train/results` | MCP: `models_get` |
+| Train specific version | `/{ws}/{proj}/train?version={versionId}` | Preselect this version; MCP: `trainings_create` with `version_number` |
+| Check a specific training run | `/{ws}/{proj}/trainings/{encodedTrainingId}` for a modern non-NAS run; `trainings_create.url` opens the version and may select another run | MCP: `trainings_get` with project, version, and returned `trainingId`; use `trainings_list` to recover or choose a run |
+| View training results (mAP, etc.) | Open the returned run ID on the modern training route, then its model results when finished; legacy runs use the version's model view | MCP: `trainings_get` with the run ID, then `models_get` with its `models[].modelId` when available |
 | Compare evaluated models or Add Model from another version | `/{ws}/{proj}/models?version={versionId}` -> Compare | Compare needs `list_versions` and Model Evaluation access; Add Model also needs training access. The link selects a version, not a specific evaluation. MCP: `model_evals_compare`; see `skill://roboflow/roboflow-training-and-evaluation/model-diagnosis.md` |
 | View one non-NAS evaluation (recommendations, per-class, confusion matrix, vector explorer) | `/{ws}/{proj}/models/{modelPath}?openModelEval={encodedPublicModelId}&modelEvalId={evaluationId}` | Prefer `model_evals_get(eval_id=evaluationId).app_url` when `app_url_kind=selected_evaluation` points to this Models drilldown. Otherwise use the exact public `modelId` for `openModelEval`: `{ws}/{modelSlug}` for a registered model or `{proj}/{version}` for a legacy version model. Use `{modelSlug}` or `{proj}/{version}` respectively for `modelPath`; preserve the selected evaluation ID. For a NAS child, Compare can select it only if a fresh comparison returns the requested `evaluationId` as its latest completed result and its row is eligible under the chosen metric. View Model opens `/{ws}/{proj}/nas-runs/{trainingVersionId}/model/{modelSlug}` with `trainingId` when known; obtain these from the child's model or training record, since the target version can differ. It does not pin a full evaluation. Read an excluded or older NAS result through MCP by `eval_id`. MCP: `model_evals_list` then `model_evals_get_*` |
-| Cancel training | `/{ws}/{proj}/{version}` -> Cancel button | -- |
+| Cancel a specific training | Open its modern run route when applicable | MCP: `trainings_cancel(project_id, version_number, training_id=...)`; find the run ID with `trainings_list` |
 | Use Roboflow Instant (auto-train) | Triggers on batch approval | -- |
 
 ## Deploy & Inference

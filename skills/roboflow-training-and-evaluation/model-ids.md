@@ -59,6 +59,8 @@ For pretrained inference on the COCO human body skeleton, use `roboflow/rfdetr-p
 | ConvNeXt | `convnext_nano`, `convnext_tiny`, `convnext_small`, `convnext_base`, `convnext_large` |
 | DINOv3 | `vit_base_patch16_dinov3.lvd1689m`, `vit_small_patch16_dinov3.lvd1689m` |
 
+All five ConvNeXt IDs are 224x224 classification choices. Nano, Tiny, and Small pass the model-size paid-plan gate; Base and Large need `isPaidPlan` or `canTrainAllModels`. Check the workspace's current size lock when exposed; a recipe description reports recipe access, not this lock. If the lock cannot be checked, disclose that uncertainty and offer a size that passes this gate, subject to other availability checks, or a plan/feature review. Do not launch Base or Large until its current lock confirms eligibility. Pass the user's selected ID as `model_type` to `trainings_create`; omitting it selects the classification default ViT.
+
 ## Semantic Segmentation
 
 | Family | model_id values |
