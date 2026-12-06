@@ -10,7 +10,7 @@
 | candidate | one Workflow under test |
 | family | a group of candidates sharing an approach (VLM, detector plus logic, ...) |
 | round | one joint Run scoring every live candidate on the whole suite |
-| champion | the best candidate so far |
+| provisional leader | the best eligible candidate so far in an unfinished search; no final winner yet |
 | new examples | Cases added after the search, for validation |
 
 Speak the user's language (Portuguese if they write Portuguese) unless they ask for another;

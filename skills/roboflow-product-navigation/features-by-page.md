@@ -88,6 +88,11 @@ Base URL: `https://app.roboflow.com`
 | Test workflow | `/{ws}/workflows/{id}` -> Preview/Test | MCP: `workflows_run`, `workflow_specs_run` |
 | Deploy workflow | `/{ws}/workflows/{id}` -> Deploy | Inference SDK, REST API |
 | List available blocks | `/{ws}/workflows/{id}` -> block palette | MCP: `workflow_blocks_list` |
+| Browse Evals for Workflow subjects | `/{ws}/workflows/evals` | Workflows > Evals scores Workflow subjects against an Eval's Cases and Checks. This differs from project model evaluation under `/{ws}/{proj}/models`. MCP: `workflow_evals_list`; an empty list means no visible Evals. See [Eval routes](skill://roboflow/workflow-from-eval/gotchas.md) for app links. |
+| Open an Eval and its Cases | `/{ws}/workflows/evals/{evalUrl}` | Prefer an authoritative app URL if returned; otherwise use the exact Eval `url` slug, not its ID. MCP: `workflow_evals_get(eval_url=evalUrl)` (or `eval_id` from a list row), then pass its `evalDatasetId` to `workflow_evals_cases_list(eval_dataset_id=...)` and follow `nextCursor`. If there is no Dataset, Cases cannot yet be listed; an empty visible Case page does not prove no Cases exist when access is restricted. `readUrl` is a signed artifact, not an app link. |
+| Open a Run and its results | `/{ws}/workflows/evals/{evalUrl}/runs/{runId}` | Use `workflow_evals_get` for the Eval `id` and `url`; `workflow_evals_runs_list(eval_id)` supplies the Run `id` if it is not already known. Prefer an authoritative app URL if returned. MCP: `workflow_evals_runs_get(eval_id, run_id)` for state, then `workflow_evals_executions_list(eval_id, run_id)` and pass each returned Execution `id` as `execution_id` to `workflow_evals_results_overview(eval_id, run_id, execution_id)`. A Run summary has counts, not Execution IDs; unavailable results are not a zero score or a passed Check. |
+
+If the Evals tab is absent, check View Evals permission with the workspace admin. For an API 403, report the actual denial: a user permission needs the named View, Manage, or Run Evals grant; `Credential requires workflow-evals:read` (or `:write`/`:run`) needs a connection with that scope; `folder_scoped_credential_not_supported` needs an authorized workspace-level credential. Do not retry an unchanged denied call or confuse these with `model_unavailable`, which concerns access to a model used by an Eval.
 
 ## Custom Apps
 
