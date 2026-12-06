@@ -39,6 +39,10 @@ Model misses the user's quality, latency, or cost target?
 
 For the full walkthrough behind each branch — the MCP evaluation recipe, the recommendation types and their triggers, root-cause deep dives (taxonomy, mislabeled data, inconsistent label standards, coverage gaps, too little data, bad data), and which data to add for each finding — see `skill://roboflow/roboflow-training-and-evaluation/model-diagnosis.md`.
 
+For a model choice, call `model_evals_compare(project_id, version_number)` on one evaluated target Version. Read its `availableMetrics`, then pass `frontier_metric` only for an advertised key accepted by the connected tool; keep that metric for every candidate. With oriented boxes and any frozen class front, main AP, precision, recall, and F1 reject wrong-facing boxes, while `mAPHeadingAgnostic`, `mAP5095HeadingAgnostic`, and `mAP75HeadingAgnostic` ignore fronts when advertised. Without fronts, use one AP interpretation. If the connected MCP schema rejects an advertised OBB key, use the Models **Compare** metric selector and disclose the limit; a null `latency_unit` needs a verified project type before comparing speed. A heading-agnostic score cannot silently replace a heading-aware goal. Recommend only a completed, same-target-version, `onFrontier` row without `exclusionReason` or detected/unknown leakage; `classMismatch.targetOnly` means zero recall for those target classes. If none remains, say **no reliable winner** and explain the missing score, latency, trust, or evaluation evidence. See [the full comparison decision](./model-diagnosis.md#comparing-candidates).
+
+For OBB diagnosis, read `model_evals_get_map_results(eval_id)` on the test split: compare main heading-aware AP with `headingAgnostic` AP to investigate localization versus front-direction errors, then inspect the images. A wrong-facing match can create both a false positive and a false negative in the heading-aware confusion matrix and vector/per-class panels. `heading.accuracy=null` with `heading.eligible=0` is unavailable, not zero accuracy.
+
 ## Reading the Confusion Matrix
 
 | Cell position | Meaning | Action |
@@ -48,6 +52,8 @@ For the full walkthrough behind each branch — the MCP evaluation recipe, the r
 | Off-diagonal, populated in both directions (X→Y and Y→X) | Neither the model nor the labelers separate the two classes | Taxonomy or label-standard problem, not a data-volume problem; test a merge with version-level Modify Classes, or write a boundary rule and relabel |
 | "False Positive" column | Model detected object where none exists | Click the cell first: if the objects are real, the ground truth is missing labels. Otherwise add negative/background images and hard negatives |
 | "False Negative" row | Model missed a real object | Add more examples, lower confidence, check label quality. If the misses share a condition, collect that condition |
+
+For OBB with a frozen class front, an overlapping box facing the wrong way counts as both a false positive and a false negative. Inspect direction before applying the ordinary missing-label, negative-image, or threshold advice in this table. The vector explorer and per-class diagnostics use the same heading-aware matching.
 
 **Tip:** Click any cell to see the actual images. Toggle between Ground Truth and Model Predictions to understand the failure mode. For each image decide: model wrong (data or model problem), label wrong (relabel), or label missing (the model is right). Select a cell and use **Add Tags** to tag its images, then search `tag:<name>` on the Images page to fix them in bulk.
 
@@ -65,6 +71,8 @@ Long form: **Step 2 — Confusion Matrix** and **Confidence Sweep** in `skill://
 | mAP@50 fine, mAP@50-95 low | Objects found but boxes are loose | Inconsistent box extents between labelers, low resolution, or crop augmentation; see the localization branch above |
 | mAP `null` | No instances of the class in the test split | The test set does not cover the class; fix the split before judging the class |
 | Optimal threshold far from the global one | The class needs its own operating point | Deploy with per-class thresholds from the confidence sweep |
+
+On OBB with fronts, inspect heading-aware versus heading-agnostic AP and eligible heading matches before treating low precision or recall as a coverage problem; null heading accuracy means unavailable, not 0%.
 
 Evaluation also reports mAP by object size (small / medium / large). A low small-object bucket with healthy medium and large points at resolution, tiling, or capture distance rather than labels.
 
@@ -166,14 +174,14 @@ The mAP@50 metric appears under different field names depending on the endpoint:
 | `versions_get` | `map` | string |
 | `models_list` | `map50` | number |
 
-Both are mAP@50. Cast to number before comparing.
+Both name mAP@50, but their source, split, and oriented heading policy can differ. Cast to number for display; for model selection use eligible Eval rows on one target Version and metric instead of comparing these headlines.
 
 ## Iterative Improvement Checklist
 
 1. **Define the target and baseline** -- Read `projects_health(project_id)`, `versions_get(project_id, version_number)`, relevant evaluation panels, and training history. Choose the metric, threshold policy, latency, and cost limits that match the task.
 2. **Inspect actual failures** -- Review weak classes, confusion cells, and representative images. State the hypothesis, evidence, changed variable, fixed conditions, and success criterion. Treat recommendations as leads.
 3. **Prepare a controlled experiment** -- Fix confirmed annotation issues through review, collect the missing condition, or test a training setting. Reuse a ready version when data and baked preprocessing stay fixed. For a recipe change, call `trainings_describe_recipe(project_id, version_number, model_type)` and edit its supported template; pass it as `train_recipe` to `trainings_create(project_id, version_number, model_type, train_recipe=...)` after required cost approval. Choose a compatible checkpoint deliberately; do not automatically reuse the prior model.
-4. **Measure the result** -- Track the returned run with `trainings_get(project_id, version_number, training_id, include_epochs=True)` when curves are useful; missing metrics are unavailable, not zero. Compare the target metric and regressions on compatible held-out data with the same threshold policy. Before cross-version scoring, call `model_evals_check_compatibility(model_id, project_id, version_number)` and inspect blocks, leakage, and class differences before a confirmed paid `model_evals_create`. To choose among completed results on one target version, use `model_evals_compare(project_id, version_number, frontier_metric?)` and follow [the full comparison decision](./model-diagnosis.md#comparing-candidates), including exclusions, leakage, missing rows, and no-winner outcomes.
+4. **Measure the result** -- Track the returned run with `trainings_get(project_id, version_number, training_id, include_epochs=True)` when curves are useful; missing metrics are unavailable, not zero. Compare the target metric and regressions on compatible held-out data with the same threshold policy. Before cross-version scoring, call `model_evals_check_compatibility(model_id, project_id, version_number)` and inspect blocks, leakage, and class differences before a confirmed paid `model_evals_create`. To choose among completed results on one target version, call `model_evals_compare(project_id, version_number)` first and pass `frontier_metric` only if its key appears in `availableMetrics` and the connected tool accepts it. Follow [the full comparison decision](./model-diagnosis.md#comparing-candidates), including exclusions, leakage, missing rows, and no-winner outcomes.
 5. **Continue within scope** -- Report the measured effect and uncertainty, keep the control when a candidate regresses, then prepare the next useful test. Stop when the user's target is met or no useful experiment remains within authorized scope, available data, and resources; explain the limit. Request specific missing input or approval at its action boundary.
 
 ## Related Pages
