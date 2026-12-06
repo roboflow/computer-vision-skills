@@ -23,7 +23,7 @@ Base URL: `https://app.roboflow.com`
 | Draw bounding boxes | `/{ws}/{proj}/annotate` | -- |
 | Draw polygons/masks | `/{ws}/{proj}/annotate` (select polygon/mask tool) | -- |
 | Annotate keypoints | `/{ws}/{proj}/annotate` (keypoint project) | -- |
-| Use AI auto-label | `/{ws}/{proj}/annotate/batch/{batchId}/autoLabel` | MCP: `annotations_save` with model predictions |
+| Use AI Auto Label or compare models | `/{ws}/{proj}/annotate/batch/{batchId}/autoLabel` -> **Compare models** after the batch preview image loads | MCP: `autolabel_models_list` lists candidates, `autolabel_preview` previews sample images, and approved `autolabel_start` starts a paid hosted batch job. The browser scored comparison has no matching MCP tool; see `skill://roboflow/roboflow-data-management/labeling.md`. |
 | Use Label Assist (model-assisted) | `/{ws}/{proj}/annotate` -> toggle Label Assist | -- |
 | Use Smart Polygon (SAM) | `/{ws}/{proj}/annotate` -> Smart Polygon tool | -- |
 | Assign labeling to team | `/{ws}/{proj}/annotate/batch/{batchId}/createJob` | MCP: `annotation_jobs_create` |
