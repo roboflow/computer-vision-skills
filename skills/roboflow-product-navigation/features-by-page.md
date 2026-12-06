@@ -25,7 +25,8 @@ Base URL: `https://app.roboflow.com`
 | Use Label Assist (model-assisted) | `/{ws}/{proj}/annotate` -> toggle Label Assist | -- |
 | Use Smart Polygon (SAM) | `/{ws}/{proj}/annotate` -> Smart Polygon tool | -- |
 | Assign labeling to team | `/{ws}/{proj}/annotate/batch/{batchId}/createJob` | MCP: `annotation_jobs_create` |
-| Review annotation batches | `/{ws}/{proj}/annotate` | MCP: `annotation_batches_list`, `annotation_batches_get` |
+| Review annotation jobs | `/{ws}/{proj}/annotate` for caller-visible jobs; `/{ws}/{proj}/annotate/job/{jobId}` for a known job when accessible | The board requires `dataset.annotate` and hides other labelers' jobs without `view_all_jobs`. The direct page also needs editor and job access. MCP `annotation_jobs_images_list` needs external read and `view_all_jobs`; `annotation_jobs_review_image` needs separate review access. See `skill://roboflow/roboflow-data-management/labeling.md`. |
+| Review annotation batches | `/{ws}/{proj}/annotate` for caller-visible batches; requires `dataset.annotate` | Classification `update_label` alone may read `listBatchSources` without opening the board. MCP `annotation_batches_list` and `annotation_batches_get` return upload batch metadata, not that signed-in Source roster. `annotation_batches_admin_images_list` has a separate `batch:admin-read` and `list_sources` gate. See `skill://roboflow/roboflow-data-management/labeling.md`. |
 | Check annotator productivity | `/{ws}/settings/insights` | -- |
 
 ## Manage Dataset
