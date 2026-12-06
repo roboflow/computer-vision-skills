@@ -208,7 +208,10 @@ Metrics vary by project type:
 | Classification | Accuracy |
 | Instance Segmentation / Keypoint | mAP@50, Precision, Recall |
 | Semantic Segmentation | mIoU |
+| Action Recognition | Test mIoU (temporal overlap); median serverless latency in ms per video second |
 | Multimodal | Perplexity |
+
+Action Recognition latency is the median serverless ms per video second across up to 20 test clips, including server download time. It is not per-image latency, live throughput, or a NAS hardware estimate.
 
 ### Recorded training curves
 
@@ -216,9 +219,13 @@ For validation trends, use `trainings_get(..., include_epochs=true)` with the `t
 
 ## Model Evaluation (Paid Plans)
 
-Evaluation runs after training on paid plans; open results from Models.
+Paid plans evaluate after training; open results from Models.
 
-For cross-version scoring, pass the target `version_number` to `model_evals_check_compatibility` before `model_evals_create`; omission selects a versioned model's training or uploaded-to version. Inspect blocks, leakage, and `targetOnly`/`modelOnly` classes. A start is paid and needs `train_model` plus target-folder write access, or API-key `training-job:create` scope. Before confirmation, disclose any default-target update to headline metrics and recommended inference confidence. An Instant model or versionless upload with no version can create a hidden version and overwrite project preprocessing with auto-orient; get approval for that shared change too. Reuse active or done runs; check the bounded `model_evals_list` after a lost response before retrying. Read panels when `model_evals_get(eval_id)` says done. See [model diagnosis](./model-diagnosis.md#comparing-candidates) for the full decision and recovery flow.
+`model_evals_compare(project_id, version_number, frontier_metric?)` reads one target version. Omitted metric defaults to `mIoU` for Action Recognition. Confirm project type for latency units. Exclude non-null `exclusionReason` and detected/unknown leakage. Among remaining `onFrontier` rows choose highest accuracy, then lower latency. If none, report no supported winner and missing evidence. Keep test data, threshold and serving conditions comparable; see [model diagnosis](./model-diagnosis.md#comparing-candidates).
+
+Oriented detection with fronts advertises heading-aware AP and heading-agnostic `mAPHeadingAgnostic`, `mAP5095HeadingAgnostic`, `mAP75HeadingAgnostic`. Even its default comparison requires those scores; an older result missing them has `exclusionReason=accuracy_unavailable`. Request advertised MCP keys when accepted; otherwise select the metric in the app. Keep the heading group fixed.
+
+Before paid `model_evals_create`, check compatibility and get approval for possible default metric/confidence updates. An omitted target for Instant or versionless weights may create a hidden version and set project preprocessing to auto-orient; disclose that shared change. Reuse active/done runs; reconcile a lost response via bounded `model_evals_list`. See [model diagnosis](./model-diagnosis.md#comparing-candidates).
 
 | Feature | What it shows |
 |---|---|
@@ -228,7 +235,7 @@ For cross-version scoring, pass the target `version_number` to `model_evals_chec
 | **Confusion Matrix** | Ground truth vs predictions grid; click cells to see specific images; adjustable confidence threshold |
 | **Vector Explorer** | Interactive embedding clusters showing where model succeeds/fails |
 
-Models page: `https://app.roboflow.com/{workspace}/{project}/models?version={versionId}`. Open **Compare** for version selection and **Add Model**. The link does not select an evaluation; a non-NAS result needs its model drilldown with `openModelEval` and `modelEvalId`. See [model diagnosis](./model-diagnosis.md#comparing-candidates) for NAS children.
+Models page: `https://app.roboflow.com/{workspace}/{project}/models?version={versionId}`. Open **Compare** or **Add Model**. This link selects a version, not a run. For results and NAS children, see [model diagnosis](./model-diagnosis.md#comparing-candidates).
 
 **For diagnosis, start with `skill://roboflow/roboflow-training-and-evaluation/model-diagnosis.md`.** It maps panels to root causes and data needs. The improvement playbook covers training changes.
 
@@ -236,22 +243,22 @@ Evaluation panel reads require the `model-eval:read` scope and return `409 model
 
 | Panel | Tool |
 |---|---|
-| Find an evaluation | `model_evals_list` (default limit 50, max 200; `project_id` or `model_id` can combine with `version_number` locally, but combined filters inspect only the newest 200 upstream evaluations) |
+| Find an evaluation | `model_evals_list` (default 50, max 200; combined model/project and version filters inspect only the newest 200 upstream results) |
 | Check a cross-version target before starting | `model_evals_check_compatibility` |
 | Start or rerun an evaluation | `model_evals_create` |
-| Available headline mAP / mIoU / F1 / precision / recall | `model_evals_get`; its summary can omit or null fields by task type and does not prove an F1-optimal threshold. Use its `app_url` only if it points to a verified current Models route. An `/evaluation/` URL is obsolete; use the Models page above or a supported model drilldown |
-| Compare evaluated models on one target version | `model_evals_compare(project_id, version_number, frontier_metric?)`; interpret `availableMetrics`, exclusions, leakage, frontier, and no-winner outcomes as in [model diagnosis](./model-diagnosis.md#comparing-candidates) |
+| Headline mAP / mIoU / F1 / precision / recall | `model_evals_get`; fields may be null and do not prove an F1-optimal threshold. Use a verified Models `app_url`; `/evaluation/` is obsolete |
+| Compare evaluated models | `model_evals_compare`; open its `app_url`, choose Compare, match `frontier_metric`, and follow [model diagnosis](./model-diagnosis.md#comparing-candidates) |
 | Model Improvement Recommendations | `model_evals_get_recommendations` (`{"generated": false}` when never produced) |
 | Performance by Class | `model_evals_get_performance_by_class` (`split` = train/valid/test) |
-| Available per-split metrics by task type, including mAP and object-size scores for detection-like tasks | `model_evals_get_map_results` |
+| Per-split scores, including detection mAP and object size | `model_evals_get_map_results` |
 | Confusion Matrix | `model_evals_get_confusion_matrix` (`split`, `confidence` 0-100). Read the returned `confidenceThreshold`; omission usually reads the stored default (20%), not the F1-optimal threshold. Request an available optimal threshold from `model_evals_get_confidence_sweep` when needed |
-| Production Metrics Explorer | `model_evals_get_confidence_sweep` |
+| Confidence sweep | `model_evals_get_confidence_sweep` |
 | Vector Explorer | `model_evals_get_vector_analysis`, then `model_evals_get_image_predictions` for per-image TP/FP/FN and cluster ids |
 | Dataset Health Check | `projects_health` (`regenerate=True` to recompute; first run can take minutes) |
 
 ## Viewing & Comparing Models
 
-Project > Models lists trained and Instant models; Universe holds starred models. Preview on test images, uploads, or webcam for detection, segmentation, classification, and keypoints (not multimodal). A labeled project's ten-image app comparison shortlists models; each run uses Workflow credits. See [model diagnosis](./model-diagnosis.md#comparing-candidates) before selecting one.
+Project > Models lists trained and Instant models; Universe holds starred models. The app's ten-image comparison uses Workflow credits. See [model diagnosis](./model-diagnosis.md#comparing-candidates) before choosing.
 
 ## MCP Tools Reference
 
