@@ -330,6 +330,57 @@ For requests such as "try this Workflow on my local video" or "show what this pr
 - Read the tool's preview guidance before execution: `skill://roboflow-apps/workflow-preview/SKILL.md` or `skill://roboflow-apps/model-preview/SKILL.md`. Preview runs spend credits. Workflow sinks run by default; use `disable_sinks` when the user wants a preview without external actions. Do not change a project's saved endpoint model merely to preview it; the project preview can create its base endpoint if it has never had one.
 - Check the tools exposed by the current connection. If the relevant preview tool is unavailable, or the client cannot display the app, use the appropriate Roboflow UI link from `roboflow-product-navigation`. Do not treat a missing preview tool or the image-only `workflows_run` API as a reason to start WebRTC. Use the SDK when the user asks for integration code, and WebRTC for requested streaming integration code or explicit file replay.
 
+### Stream Enablement Program application
+
+For a request to apply, open the signed-in workspace's full Cloud Streaming page at
+`/{workspace}/deployments?tab=cloud-streaming`, then use the **Stream Enablement
+Program** card's **Apply Now** action. The embedded agent Streams panel does not
+show this card. The form asks for a use-case message, including the number of
+cameras and intended go-live timing. It accepts a trimmed message of 1–2000
+characters. Submission requires the signed-in user's `viewStreamProcessing`
+workspace access and Cloud Streaming availability in that region; the route has
+no account-email prerequisite. This browser-session form has no MCP application
+tool.
+
+If the user might mean either contacting the program or starting camera
+processing, clarify the intended outcome before creating a Cloud Stream job.
+
+Submitting sends a workspace contact event through `trackWorkspaceContact` for
+Roboflow engineers. A `{sent: true}` response means the event was accepted for
+queueing or parked replay, and the form shows a thank-you message. The browser
+client does not inspect the response body, so if a raw response is available
+and is empty, malformed, or otherwise unusable, do not treat the dialog alone
+as proof that the event was accepted; report the outcome as unverified. Even
+`{sent: true}` does not confirm support email delivery or program enrollment, enable
+streaming, create a camera deployment, or change shared settings. **Book a Call
+Directly** is a separate contact option at
+`https://calendly.com/d/dtbm-sjc-2sq/cloud-stream-processing`; booking does not
+prove an application was submitted or accepted.
+`cloud_streams_job_create(source_id, idempotency_key, workflow_url=...)` starts
+a processing job on a cloud source and is not an application to this program;
+using `workflow_specification` or `model_id` instead does not change that.
+
+If the form explicitly refuses the request, address that result before another
+attempt: fix an empty or overlong message, ask a workspace admin for missing
+stream-view access, use the booking link if Cloud Streaming is unavailable in
+the region, or wait for the hourly contact limit to reset after a 429. Do not
+retry unchanged after a known prerequisite refusal. For a service or network
+error with an uncertain outcome, inspect the form for its success message first.
+Only if success is unconfirmed, the form is still open, and the message is
+unchanged, retry with its retained `requestId`; do not resubmit after success.
+Each retry admitted by the contact limiter uses one of six hourly attempts
+before event tracking; a 429 does not track an event. The same `requestId`
+preserves the contact event's `messageId`, but every `eventTracker.track`
+call mints a new `cioEventId`, so a retry can duplicate downstream contact.
+
+Editing the message or closing the form loses its previous `requestId`; there is
+no application-status lookup in this flow. If an uncertain result remains after
+the form closes, report that it cannot be verified. Offer the separate booking
+link, or explain the duplicate-contact risk and get authorization for a fresh
+submission. The card can also disappear after browser-local dismissal; absence
+alone proves nothing about submission. The signed-in card must be available to
+submit its form, so use the booking link when it remains absent.
+
 ### Managed Cloud Streams
 
 When a user wants an ongoing camera deployment, first resolve the selected
