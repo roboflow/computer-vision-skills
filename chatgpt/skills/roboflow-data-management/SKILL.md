@@ -9,6 +9,8 @@ description: Upload images or videos; manually annotate, correct or review image
 
 For image batches, use `autolabel_models_list` to check compatible, available models and current per-image charges. Preview a representative image with `autolabel_preview(project_id, model, image, ontology)`, then start the chosen model with `autolabel_start` after approval for the paid job. Keypoint projects need a keypoint-compatible catalog entry or trained model and project skeletons. Supported catalog models can take labeled Dataset image IDs in `reference_examples`. A saved Workflow job uses `model_type="workflow"`, its URL slug, `workflow_output`, and `class_mapping`; inspect its published version and try a sample with `workflows_run`.
 
+Auto Label refuses whole selections with hidden media before launch. Use approved visible IDs or request access review.
+
 Action Recognition instead starts video segments with `model="video-segment"` and `model_type="foundational"`; the image catalog and image preview do not apply. Poll `autolabel_job_get` and report confirmed labeled, failed, and unresolved images, or each video's partial outcome. See [labeling guidance](labeling.md#auto-label-details) for model defaults, GPT-6 Luna classification limits, per-class thresholds, `size_filter`, pricing, reference examples, and outcome checks.
 
 ## Video Auto Label
@@ -75,15 +77,23 @@ Use `annotation_batches_move_images` with `project_id`, exactly one selector (`i
 
 The selection must contain one media type; mixed images/videos or a target of another type fail. Sources in an annotation job, the Dataset, or target batch are skipped. Check returned `batchId`, `batchName`, `moved`, and `skipped` before reporting what moved.
 
+`annotation_batches_get` has stored counts; its administration image roster is visibility filtered. See [Dataset Search](dataset-search.md).
+
 ## Dataset Search (RoboQL)
 
 Read [Dataset Search](dataset-search.md) for RoboQL filters, video segment labels, and restricted-media results.
+
+`images_add_to_project`: hidden explicit IDs give ambiguous 404 before a task; queries omit them. Inspect accepted task counts and batch without inferring absence. See [Dataset Search](dataset-search.md).
+
+Asset Library project creation can exclude hidden IDs yet create an empty project. Confirm the target and inspect `imagesLinked` and `batchId`; see [Dataset Search](dataset-search.md).
 
 ## Splits (Train / Valid / Test)
 
 Project Dataset images and videos have train, valid, or test splits. Version generation also rebalances splits in step 2; augmentation applies only to train.
 
 To change existing Dataset splits, confirm weights and class selection, then call `datasets_rebalance_splits(project_id, train, valid, test, mode="rebalance", classes=["jump"])`. Weights are relative whole numbers and need not total 100. Omit `classes` for all Sources. `rebalance` moves the fewest eligible Sources; `shuffle` reassigns them. Poll the returned `taskId` with `async_tasks_get(task_id=taskId)` every 5 seconds until `status` is `completed` or `failed`.
+
+Hidden media can make rebalance, generation, deletion, or merge refuse the whole project with 403. Before merging, review every source and approve at least two compatible fully visible projects; see [Dataset Search](dataset-search.md).
 
 For Action Recognition and classification videos, class matching reads stored segment labels. With `classes=["jump"]`, jump-only videos may move; videos also labeled with unselected classes stay fixed; videos without jump, including unlabeled videos, are ignored.
 
@@ -202,6 +212,8 @@ Before `projects_create`, use `folders_list` to select a visible destination and
 ## Export Formats
 
 Versions can be exported as `.zip` download or `curl` command. 40+ formats supported including COCO, YOLO, Pascal VOC, TFRecord, and more. Full list at `roboflow.com/formats`.
+
+`versions_export` can refuse with 403 for hidden media; old links may fail after restrictions change. Seek administrator review for a complete export.
 
 Export via Python SDK:
 

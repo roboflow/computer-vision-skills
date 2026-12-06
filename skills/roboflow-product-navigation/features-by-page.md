@@ -33,12 +33,13 @@ Base URL: `https://app.roboflow.com`
 | Intent | Web URL | Alternatives |
 |--------|---------|-------------|
 | Search images | `/{ws}/{proj}/images` -> search bar | MCP: `images_search` (semantic), `images_workspace_search` (RoboQL) |
+| Restrict selected workspace media to auth groups | `/{ws}/asset-library` -> select media -> Restrict | Signed-in app action requiring Manage Data Sensitivity. Review the selected media or structured filter and chosen groups before confirming the visibility change; any listed group member can see it. A semantic query cannot select targets. The change is asynchronous; no MCP restriction mutation exists. If no visible eligible media remains, ask a workspace administrator to review access rather than switching credentials. |
 | Filter by class/tag/split | `/{ws}/{proj}/images` -> filter panel | MCP: `images_workspace_search`, e.g. `project:<slug> split:valid` |
 | Add tags to images | `/{ws}/{proj}/images` -> select images -> Tag | -- |
 | Manage classes | `/{ws}/{proj}/settings` | -- |
 | Delete images | `/{ws}/{proj}/images` -> select -> Delete | -- |
 | Check class balance / dataset health | `/{ws}/{proj}/health` | MCP: `projects_health` |
-| Merge projects | `/{ws}/merge` | -- |
+| Merge projects | `/{ws}` -> a project card's **Merge Projects…** menu -> select at least two projects | Verify each selected source is fully visible and compatible; hidden media causes a whole-merge 403 before enqueue. Use another approved selection of at least two fully visible projects or request administrator access review. |
 | Make project public/private | `/{ws}/{proj}/sharing` | -- |
 
 ## Generate Dataset Version

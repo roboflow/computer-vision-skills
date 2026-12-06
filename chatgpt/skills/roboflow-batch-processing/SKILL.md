@@ -31,6 +31,18 @@ batch; the two input paths differ only in **who fills that batch**:
    Workflow compatibility, bills, and registers the durable job. Poll the
    returned `taskId` with `batch_processing_asset_library_task_get` until the
    task is terminal; then monitor its `jobId` with `batch_processing_job_get`.
+
+   A caller with limited auth-group visibility gets 403 for `query` or
+   `all_images=true` after this workspace has ever used media restrictions,
+   even if no item is currently hidden. Folder-limited visibility separately
+   refuses workspace-wide queries. Select 1–2,048 **unique visible** `image_ids`
+   instead, after confirming that this smaller selection is what the user
+   authorizes. A missing or inaccessible explicit ID returns an ambiguous 404
+   before a paid job starts; correct the selection or request workspace
+   administrator access review before retrying. Do not switch identities to
+   bypass restrictions. If no eligible visible IDs remain, report that no job
+   launched. If a larger selection needs multiple paid jobs, disclose and get
+   authorization for those additional launches first.
 2. **Files outside Roboflow, and you only want the outputs?** Stage them
    yourself and drive the run with `batch_processing_guide` +
    `batch_processing_run` as described below (the classic ETL shape: nothing

@@ -49,7 +49,7 @@ For project creation, use `folders_list` to find a visible destination, then `pr
 |------|-------------|--------------|
 | Workspace projects | `/{workspace}` | Project list, asset library tab, create new project |
 | Home | `/{workspace}/home` | Dashboard, recent activity, quick actions |
-| Asset Library | `/{workspace}?tab=asset-library` | Cross-project image library (tab on projects page) |
+| Asset Library | `/{workspace}/asset-library` | Workspace image and video library. A signed-in user with Manage Data Sensitivity can select media, choose one or more auth groups, then use **Restrict**; the change runs asynchronously. Before confirmation, review the selected media or structured filter and groups: visibility changes for every selected Source. Semantic search cannot select restriction targets. This is an app-session action, not an MCP mutation. |
 | Browse images | `/{workspace}/browse` | Browse all workspace images |
 | Models | `/{workspace}/models` | All models in workspace |
 | Workflows list | `/{workspace}/workflows` | All workflows in workspace, create/manage |
