@@ -40,7 +40,7 @@ Base URL: `https://app.roboflow.com`
 | Manage classes | `/{ws}/{proj}/settings` | -- |
 | Delete images | `/{ws}/{proj}/images` -> select -> Delete | -- |
 | Check class balance / dataset health | `/{ws}/{proj}/health` | MCP: `projects_health` |
-| Merge projects | `/{ws}/merge` | -- |
+| Merge projects | `/{ws}/projects` -> select at least two eligible project tiles -> Merge Projects | First selected source sets the new project's folder and base; see `skill://roboflow/roboflow-data-management/project-folder-placement.md`. Use the completed task's View Project URL for the result. |
 | Make project public/private | `/{ws}/{proj}/sharing` | -- |
 
 ## Generate Dataset Version
@@ -120,6 +120,7 @@ For a new project, use `folders_list` to choose a visible destination and `proje
 | Invite team member | `/{ws}/settings/members` -> Invite | -- |
 | Change member role | `/{ws}/settings/members` -> click member | -- |
 | Create project folders | `/{ws}` -> Folders section | MCP: `folders_list` lists visible folders; it does not create one |
+| Delete project folder | `/{ws}/projects` -> Folder menu -> Delete | Check the live destination, affected contents, access and task completion; see `skill://roboflow/roboflow-data-management/project-folder-placement.md` |
 | Set folder permissions | `/{ws}` -> Folder -> Settings | -- |
 | View/change plan | `/{ws}/settings/plan` | -- |
 | Check credit usage | `/{ws}/settings/usage` | -- |

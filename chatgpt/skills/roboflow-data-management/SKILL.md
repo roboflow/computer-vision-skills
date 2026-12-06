@@ -191,13 +191,13 @@ Oriented projects cannot share a group with another project type, including one 
 
 Folders group projects for organization. SSO workspaces can restrict folder access to specific team members.
 
-Before `projects_create`, use `folders_list` to select a visible destination and pass its id as `folder_id` when a folder is intended or required. A folder-scoped key with one root folder defaults there when `folder_id` is omitted; with several roots, choose one explicitly. Read `skill://roboflow/roboflow-data-management/project-folder-placement.md` for placement and refusal handling. Keep the annotation-group check above.
+Before `projects_create`, use `folders_list` to select a visible destination and pass its id as `folder_id` when a folder is intended or required. A folder-scoped key with one root folder defaults there when `folder_id` is omitted; with several roots, choose one explicitly. Website merge creates its project in the **first selected source's live folder** or root, with no folder choice; a root-first merge may be refused. Folder deletion may rehome projects and children to a live ancestor or root and can change other resources and access. Read `skill://roboflow/roboflow-data-management/project-folder-placement.md` before creating, merging or deleting for eligibility, side effects, task outcomes and refusals. Keep the annotation-group check above.
 
 | Action | How |
 |--------|-----|
 | Create | "+ New Folder" from workspace view |
 | Move project | Project menu -> "Move Project" |
-| Delete folder | Folder menu -> "Delete" (projects move to workspace root, not deleted) |
+| Delete folder | Folder menu -> "Delete"; inspect the live destination and affected contents first. Projects and children may move to a live ancestor or root; restricted root placement can refuse deletion. |
 
 ## Export Formats
 
