@@ -65,11 +65,14 @@ load it only when rendering media evidence. If unavailable, use simple captioned
 
 ## Three principles that shape everything
 
-**The test suite only grows.** Every example is a test somebody approved. Examples are added
-or corrected, never removed. Every scoring Run uses the whole suite. Validation means adding
-examples the search never saw and rerunning on the grown suite, not holding part of the suite
-back. The suite outlives the session: a production miss becomes a new example, and any future
-Workflow version is one Run away from a verdict.
+**The test suite grows by default.** Every example is a test somebody approved. Add new
+examples and correct labels in place. When the user explicitly replaces an image, create its
+replacement Case before deleting the old one; do not leave both as one example. Full-suite
+scoring Runs use the current approved Cases; report an explicitly approved narrower Run as
+such, not as a whole-suite verdict. Validation means adding examples the search never saw and
+rerunning on the grown suite, not holding part of the suite back. The suite outlives the
+session: a production miss becomes a new example, and any future Workflow version is one Run
+away from a verdict.
 
 **The Eval decides, not anyone's opinion.** Every candidate goes through the same scoring. No
 claim about a candidate counts until a Run has scored it on the suite. Differences smaller
@@ -167,8 +170,11 @@ Follow `ground-truth.md`.
 2. Decide the Dataset contract before creating any Case: which fields are optional (answers
    that some examples cannot have, scored through `applicability`). The contract cannot be
    changed while a draft Case exists (`gotchas.md`).
-3. Upload them and create Cases as `incomplete`, with the first Workflow's answers as the
-   draft answer key, corrected by your own review of every example.
+3. Before bulk Case image uploads, explain that screening may refuse or redact saved images,
+   that the upload adds artifacts and draft Cases to the Eval Dataset, and obtain approval.
+   Follow `ground-truth.md` for completion verdicts. Create Cases as `incomplete` only from
+   successful completions; review their stored images before relying on the first Workflow's
+   draft answers. Correct each draft against the saved input.
 4. Show uncertain examples first with concrete rule questions, keeping the full suite
    reviewable as contact sheets or a grid. Ask the user to flag errors and explicitly confirm
    the proposed answers and rules. Apply corrections with `workflow_evals_cases_replace`; when
