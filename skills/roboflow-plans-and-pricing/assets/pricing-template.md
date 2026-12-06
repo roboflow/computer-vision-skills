@@ -40,6 +40,12 @@ Extra credits: {{extra_credits}}. Details at [roboflow.com/pricing](https://robo
 |--------|-----------|
 {{self_hosted_rows}}
 
+Self-hosted image inference is no longer billed by its legacy meter. Self-hosted
+video stream charges require a per-stream contract with the stream billing
+feature enabled and are capped per concurrent stream each billing cycle. Check
+the workspace's usage and contract terms before estimating a stream charge;
+other deployment charges may apply.
+
 ### Other
 
 | Action | 1 Credit = |

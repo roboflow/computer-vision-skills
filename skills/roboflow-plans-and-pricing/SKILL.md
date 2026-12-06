@@ -67,6 +67,58 @@ metadata's billing summary does not expose its frozen multiplier, so avoid a
 definitive existing-job quote if the stored policy cannot be verified.
 Replayed hosted calls on unfinished shards can incur additional usage.
 
+### Self-hosted inference and stream usage
+
+The `self-hosted-stream` meter applies to eligible self-hosted video stream
+sessions, not every call to a self-hosted server. The hourly
+`usageBasedPricingReportHourlyInferenceUsageHelpers.concurrentStreamsQuery`
+selects inference usage with `source_duration > 0`, `hosted = false`, and
+`category` of `model` or `workflows`. Image-only calls and other categories do
+not enter this stream meter. The retired `Feature.BillSelfHostedDeployments`
+does not bill self-hosted image inference. Check other applicable deployment
+charges separately; hosted WebRTC and managed Cloud Streams have different
+meters.
+
+`processWorkspaceConcurrentStreams` records self-hosted stream charges only
+when `Feature.BillSelfHostedStreams` is enabled for a workspace contracted per
+stream. `featureUiGroups` displays this conditional meter and its workspace
+rate; its legacy "No longer billed" label does not establish another
+workspace's terms. The stream flag is off by default. Verify the workspace's
+current contract, feature entitlement, usage, conversion rate, and billing
+cycle before concluding that a session is billable or calculating a cost. Use
+the current published rates only where they apply to that contract. If those
+terms or actual usage cannot be verified, explain the uncertainty and do not
+give a definitive estimate or a universal stream rate.
+
+Concurrency is counted across the **workspace** for each active second, then
+`computeBillableSecondsByLevel` limits each concurrency level to its remaining
+`maxCreditsPerStream` for that billing cycle. Only after that cap is applied
+are billable seconds attributed proportionally to API keys at each level. An
+API key is an attribution label, not a separate cap or proof of a charge.
+
+For a specified interval, distinguish these outcomes when interpreting
+verified usage records:
+
+- No qualifying sessions: report **no stream-meter usage for that interval**;
+  still check separately applicable deployment charges. An absent dashboard
+  row by itself does not prove that no sessions ran.
+- Qualifying sessions but the per-stream flag is verified off: report no
+  self-hosted stream charge under that meter. Historical stream usage might
+  not be recorded when the legacy counting gate is also off; do not call an
+  absent meter row proof that no sessions ran.
+- Qualifying sessions with remaining cap and the per-stream flag enabled:
+  report measured workspace concurrency and billable seconds under the
+  verified workspace terms, then any API-key attribution.
+- Qualifying sessions after **every** concurrency level has exhausted its
+  cycle cap: report measured stream usage with **zero additional billable
+  seconds** for that interval. `prepareHourlyStreamUsage` still records
+  `concurrentStreams` when `computeBillableSecondsByLevel` returns zero.
+- Unknown flag, contract, rate, cycle counters, or eligibility: ask for the
+  workspace usage and contract terms or refer the user to their workspace
+  admin or Roboflow billing contact. If the billing pages refuse access, ask
+  an authorized workspace admin to check them. Do not treat missing
+  information as zero.
+
 ## Where to Check
 
 | What | URL |

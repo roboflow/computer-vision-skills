@@ -36,8 +36,18 @@ description: Visually test models and Workflows on images or recorded video; con
 |--------|----------|---------|---------|------------|-----|
 | **Serverless** | Getting started, variable traffic | Low | Auto | Per-inference credit | Yes |
 | **Dedicated** | Predictable workloads, low latency | Very low | Manual/autoscale | Per-hour credits | Optional |
-| **Self-hosted** | Full control, edge | Hardware-dependent | Manual | Metered + infra cost | Optional |
+| **Self-hosted** | Full control, edge | Hardware-dependent | Manual | Own hardware; conditional stream meter | Optional |
 | **Batch Processing** | Large offline datasets, videos | Async (minutes-hours) | Auto-provisioned | Per-job | Optional |
+
+Self-hosted image inference is no longer billed by the retired image meter.
+Eligible self-hosted video stream usage is charged only when
+`Feature.BillSelfHostedStreams` is enabled for a per-stream workspace contract;
+`featureUiGroups` displays that conditional meter. The hourly
+`processWorkspaceConcurrentStreams` applies a billing-cycle cap at each
+workspace concurrency level before attributing billable seconds to API keys.
+Neither a self-hosted deployment nor an API key proves a stream charge. Check
+the workspace's [usage and contract terms](../roboflow-plans-and-pricing/SKILL.md#self-hosted-inference-and-stream-usage)
+before quoting a rate or total; check other deployment charges separately.
 
 ### When to Use Which
 

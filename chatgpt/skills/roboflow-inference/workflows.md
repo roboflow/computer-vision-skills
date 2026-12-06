@@ -654,12 +654,29 @@ pipeline.join()                       # blocks until video source ends or pipeli
 | | Serverless WebRTC (A) | Local WebRTC (B) | InferencePipeline (C) |
 |---|---|---|---|
 | Setup | None — just an API key | `pip install inference-cli && inference server start` | `pip install inference` (heavy deps: torch, opencv, …) |
-| Cost | Per-minute credits (plan-tiered) | Metered credits + your hardware | Metered credits + your hardware |
+| Cost | Hosted per-minute credits (plan-tiered) | Your hardware; conditional self-hosted stream credits | Your hardware; conditional self-hosted stream credits |
 | Latency | Network + GPU; depends on `requested_region` | Local — usually lowest | Local — equivalent to Variant B |
 | GPU | `webrtc-gpu-small/medium/large` | Whatever you have (CPU works for light models) | Whatever you have |
 | Process model | Separate session, frames over WebRTC | Separate server, frames over WebRTC | In-process: workflow runs in your Python script |
 | Best for | Demos, bursty workloads, no local GPU | Edge, on-prem, sustained workloads | Single-host scripts, embedding in your own Python app, no HTTP/WebRTC port available |
 | First run | Slower than subsequent — session handshake + model load on the assigned worker | Slower than subsequent — Docker image pull (if cold) and model load on first call | Slower than subsequent — model download + ONNX warmup |
+
+The self-hosted stream meter for variants B and C is conditional, not a
+universal cost of running either variant. The hourly usage query counts only
+non-hosted `model` or `workflows` sessions with `source_duration > 0`; a local
+WebRTC connection by itself does not prove eligible metered usage. The
+`processWorkspaceConcurrentStreams` charge requires
+`Feature.BillSelfHostedStreams` on a per-stream contract. `featureUiGroups`
+shows that meter only as billed for such workspaces. The per-cycle
+`maxCreditsPerStream` cap applies separately to each **workspace** concurrency
+level before API-key attribution. Self-hosted image inference is no longer
+billed by the retired image meter. If no sessions qualify, report no stream
+meter usage for the interval. If the flag is verified off, report no stream
+charge, even for eligible sessions. If sessions qualify but every level has
+reached its cap, report measured usage with zero additional billable seconds. Verify
+the workspace's [usage and contract terms](../roboflow-plans-and-pricing/SKILL.md#self-hosted-inference-and-stream-usage)
+before estimating a charge; check other applicable deployment charges
+separately. Hosted WebRTC (A) uses its own meter.
 
 **How to present this to the user:** when the streaming deployment choice is not already established, surface all three with a one-line summary of each (use the "Best for" row), then let the user pick; the right answer depends on whether they have Docker, want zero local install, or want the script to be self-contained.
 
