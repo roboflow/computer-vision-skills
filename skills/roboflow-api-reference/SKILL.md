@@ -24,12 +24,12 @@ Use the `inference-sdk` Python package as the preferred client for all inference
 
 | Method | Where | Format |
 |--------|-------|--------|
-| Query parameter | Workspace Platform API and inference hosts | `?api_key=YOUR_KEY` |
-| Request body | Platform API + Workflow inference | `"api_key": "YOUR_KEY"` in JSON body |
-| Header | MCP server (`mcp.roboflow.com`) | `x-api-key: YOUR_KEY` (handled automatically by MCP) |
+| Bearer header | Workspace Platform API | `Authorization: Bearer` with a private key read from `ROBOFLOW_API_KEY` |
+| SDK-managed credential | Inference hosts and Platform API | Pass `os.environ["ROBOFLOW_API_KEY"]` to the SDK; do not construct a URL with the private key |
+| Header | MCP server (`mcp.roboflow.com`) | `x-api-key` (handled automatically by MCP) |
 | Bearer header | Organization API (`api.roboflow.com/organizations`) | `Authorization: Bearer <Organization API key>`; workspace keys do not work |
 
-Ordinary API keys are workspace-scoped. Get yours from **Workspace Settings > API Keys** in the Roboflow dashboard (`app.roboflow.com/{workspace}/settings/api`). Personal API keys are at `/settings/account` → API Keys tab. Organization admins create the separate Organization API key in the Organization dashboard when invitations are enabled.
+Ordinary API keys are workspace-scoped. Manage them in **Workspace Settings > API Keys** in the Roboflow dashboard (`app.roboflow.com/{workspace}/settings/api`). Organization admins create the separate Organization API key in the Organization dashboard when invitations are enabled.
 
 ## SDKs
 
@@ -44,10 +44,11 @@ Ordinary API keys are workspace-scoped. Get yours from **Workspace Settings > AP
 
 ```python
 from inference_sdk import InferenceHTTPClient
+import os
 
 CLIENT = InferenceHTTPClient(
     api_url="https://serverless.roboflow.com",  # or dedicated URL, or localhost
-    api_key="YOUR_KEY"
+    api_key=os.environ["ROBOFLOW_API_KEY"]
 )
 result = CLIENT.infer("image.jpg", model_id="your-project/1")
 ```
@@ -56,8 +57,9 @@ result = CLIENT.infer("image.jpg", model_id="your-project/1")
 
 ```python
 import roboflow
+import os
 
-rf = roboflow.Roboflow(api_key="YOUR_KEY")
+rf = roboflow.Roboflow(api_key=os.environ["ROBOFLOW_API_KEY"])
 project = rf.workspace("my-workspace").project("my-project")
 
 # Upload

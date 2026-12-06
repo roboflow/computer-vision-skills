@@ -69,12 +69,16 @@ already happened, via uploads or a datasource mirror.
 - The Workflow must already exist in the workspace (`workflows_list`,
   `workflows_create`). Jobs reference it by `workflow_id`; there is no
   inline-spec option.
-- API key: the inference-cli reads `ROBOFLOW_API_KEY` from the environment,
-  and every command also accepts `--api-key=<key>`. A key stored by
+- API key: the inference-cli reads `ROBOFLOW_API_KEY` from the environment.
+  A key stored by
   `roboflow login` (`~/.config/roboflow/config.json`) is NOT picked up by
-  the inference-cli: export it or pass `--api-key` explicitly. Mint one with
-  the `api_keys_create` MCP tool. Never have the user paste a private key
-  into chat.
+  the inference-cli: load `ROBOFLOW_API_KEY` for the command. If an appropriate
+  key is unavailable, `api_keys_create` can mint a scoped one and returns its
+  secret once. A media-restriction 403 refuses creation before mutation;
+  ask an authorized administrator to review Manage Data Sensitivity access,
+  without broadening scopes or switching credentials. See
+  `skill://roboflow/roboflow-api-reference/api-key-management.md` for
+  uncertain outcomes. Never have the user paste a private key into chat.
 
 ## Where each step runs, and why
 
