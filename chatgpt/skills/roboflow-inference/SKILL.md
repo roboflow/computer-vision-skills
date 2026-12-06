@@ -32,7 +32,7 @@ has requested that action and the source and destination have been checked.
 ## Devices and production events
 
 - For device access, provisioning, Secure Gateway failover, stream credentials, network checks, captured frames and configuration approvals, read [devices](./devices.md).
-- For production event searches, use case folders and access, image retrieval, grouped filters, event comments, or event deletion, read [Vision Events](./vision-events.md).
+- For production event searches, use case folders and access, checklist definitions and size-refusal recovery, image retrieval, grouped filters, event comments, or event deletion, read [Vision Events](./vision-events.md).
 - For a Workflow blocked by Eval checks or approval, use [publishing with checks or manual approval](./workflows.md#publishing-with-checks-or-manual-approval).
 
 ## Deployment Options

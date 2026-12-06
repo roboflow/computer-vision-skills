@@ -37,6 +37,83 @@ their previous placement after a move. Videos have no folder placement: a use
 case with video-bearing events cannot move into folders, and an event in a
 foldered use case cannot attach a video.
 
+## Use case checklists
+
+At `https://app.roboflow.com/<workspace>/vision-events`, select a use case and
+open its **Checklists** tab to view checklist windows. To edit definitions in
+the web app, use **Edit Checklists** in that use case row's action menu (requires
+Manage Vision Events); the tab itself displays results. The same menu has
+**Automations** for separately managing stored automations. Use the current
+workspace's web URL segment; the MCP responses do not supply a checklist editor
+URL or a use-case deep link.
+
+For MCP, `vision_events_use_cases_list()` requires `vision-events:read`. It
+returns `{useCases, lookbackDays}`; match the selected use case by its returned
+`id` and read its complete `checklists` array. The default list shows active
+use cases; use `status="inactive"` for an archived one. An empty list of use
+cases does not identify a use case to change, while `checklists: []` on a
+matched use case means it has no definitions. If this read is denied or the
+use case is inaccessible, stop before writing: obtain an authorized read or
+use the web editor. If the response lacks a matching `id` or a usable
+`checklists` array, treat it as an unsuccessful read. Do not invent existing
+definitions from a name or a `use_case_id` supplied without a current read.
+
+`vision_events_use_case_checklists_replace(use_case_id, checklists)` requires
+`vision-events:manage` and sends the **complete desired array** for that use
+case. Omitted existing checklists are removed; `[]` clears every definition.
+Each checklist needs a stable, unique `id`, a name, and 1–50 items with unique
+`id` and label. There may be at most 20 checklists. `ordered` defaults to
+`false` if omitted, so explicitly retain `ordered: true` on an existing
+ordered checklist. Keep existing definitions and IDs unless removal or a new
+identity is intended. Before asking for confirmation, show the selected use
+case and complete proposed array, including additions, omissions and order
+changes, and explain the effect on shared historical display. Removing items,
+changing checklist or item IDs, reordering items, or changing **Require Order**
+can recompute or hide past windows. Renaming labels with the same IDs keeps event
+matches but changes displayed names. Shorten text with IDs preserved where
+possible. Confirm the user's intent before this shared-settings replacement.
+Clearing all definitions makes the Checklists tab show no checklists; stored
+events remain in history. Reread just before submitting the confirmed array
+and reconcile any intervening change, since the write has no checklist
+revision guard.
+
+The use case document also stores automations. In
+`app/functions/services/visionEvents/visionEventsSolutionService.js`,
+`updateSolution` applies `rejectOversizedChecklistBytes` first: proposed
+checklists over **700,000 bytes** of UTF-8 JSON get HTTP 400
+`Checklists configuration is too large`. It then applies
+`rejectOversizedAutomationsAndChecklists`: proposed checklists plus **stored
+automations** over **1,024,000 bytes** of UTF-8 JSON get HTTP 400 saying either
+`Checklists are too large to fit alongside this use case's automations. Shorten the checklists or remove automations.`
+or
+`Automations are too large to fit alongside these checklists. Remove automations or shorten the checklists.`
+That message names the larger component; a tie names checklists.
+If present, `automationsCount` in the list response is a count, not the stored
+automations' byte size. Neither checklist tool removes automations.
+
+Other validation failures, such as more than 20 checklists or more than 50
+items in one checklist, are separate from these byte-limit messages. Correct
+the proposed array rather than treating them as a saved replacement. If the
+write is denied for lack of `vision-events:manage`, report that no replacement
+was confirmed and use an authorized editor.
+
+Either size refusal happens before save: report that the checklist replacement
+did **not** happen and the current definitions remain. Do not resend the same
+refused array. Propose a smaller **complete** checklist array, retaining
+previous definitions unless the user intended their removal. If the combined
+message names automations, explain that shortening checklists can also reduce
+the total; changing stored automations is a separate action in the web app and
+requires the user's explicit intent. Do not silently remove automations or
+checklists to fit the budget. Before submitting any revised array after a
+confirmed refusal, call `vision_events_use_cases_list` again and reconcile
+intervening checklist changes with the user-approved result.
+
+On success, check the returned `id` and `checklists` against the selected use
+case and proposed array. If the response is missing, unusable, or the PUT's
+outcome is uncertain, read the current use case and reconcile its complete
+array before retrying. The MCP adapter sends a complete PUT with no checklist
+revision condition; a blind repeat can overwrite another editor's change.
+
 ## View leaderboards in the web app
 
 Open `https://app.roboflow.com/<workspace>/vision-events` to compare use cases
