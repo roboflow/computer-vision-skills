@@ -385,23 +385,48 @@ An own-workspace cloud camera can start a persistent job with OAuth or an API ke
 
 For scheduled processing, prepare the requested schedule and confirm that
 `cloud_streams_job_schedule_set` is available before creating a job. Prefer
-setting the schedule on an existing authorized own-camera job. The tool requires
-an active, enabled persistent job, not a one-run test or a stopped job; creation
-does not accept a schedule or a paused-start parameter. Before creating a new
-job, explain that it can immediately process frames, incur charges, and execute
-Workflow sinks outside the requested windows until the schedule takes effect.
-Obtain authorization for that initial unscheduled interval; without it, do not
-create the job.
+setting the schedule on an existing authorized job for the intended source,
+including an accessible shared-source job when present. Use
+`cloud_streams_jobs_list` to find jobs, and `cloud_streams_job_get(job_id)` to
+verify that `job.sourceId` matches the selected source before changing its shared
+processing schedule. Show the current schedule and explain how setting or clearing
+the requested windows changes processing for everyone using that job. Obtain authorization for this shared change.
+Use its
+returned `job.id` only if `recoveryPolicy='always'`,
+`desiredState='enabled'`, `cancelRequested=false`, and `state` is active
+(queued, claimed, running, waiting or blocked; backend queued variants appear
+as `queued` in the response). A one-run, cancelled or stopped job cannot take a schedule.
+If the list or selected job read is unanswered or lacks these fields, report
+that eligibility is unknown rather than changing it. If none qualifies, report
+that no existing job is schedulable. Relay a schedule refusal and inspect the
+job again before offering a different one. An omitted `recovery_policy` can default to `always` for an
+eligible durable live deployment when persistent recovery is enabled, but
+never infer eligibility from that default: inspect the returned job. Creation
+does not accept a schedule or paused start. Before
+offering a new job, explain that its initial unscheduled interval can process
+frames, incur charges and execute Workflow sinks outside the requested windows.
+Identify the camera, Workflow or model, and any other deployments a requested
+replacement would stop; obtain authorization for those effects before creation.
 
-With that authorization, create the own-camera job using the selected Workflow
-or model input above, a stable `idempotency_key`, and `recovery_policy='always'`,
-then immediately call `cloud_streams_job_schedule_set(job_id, schedule)`. For
-either an existing or new job, use `cloud_streams_job_get(job_id)` to verify the
-attached schedule and current state. If attaching the schedule fails or cannot
-be confirmed on a newly created job, call `cloud_streams_job_cancel(job_id)` and
-poll `cloud_streams_job_get(job_id)` until it has stopped. If stopping cannot be
-verified, report the incomplete cleanup; do not claim the job is stopped or the
-scheduled deployment succeeded.
+With that authorization, create an own-camera job using exactly one of the
+selected `workflow_url`, `workflow_specification`, or `model_id` inputs above,
+a stable `idempotency_key`, and `recovery_policy='always'`. For a newly
+authorized shared-source job, use `cloud_streams_shared_sources_list` and
+`cloud_streams_shared_job_create` with `source_id`, `workflow_url`,
+`idempotency_key` and `recovery_policy='always'` instead; it supports a saved
+Workflow URL and requires an API-key connection. In both cases, describe the
+source, processing, charges and Workflow side effects before starting.
+Read the returned `job.id`; if creation is uncertain or lacks an ID, use the
+same idempotency key to reconcile the same request and inspect jobs before
+another start. Confirm the returned job is still eligible, then immediately call
+`cloud_streams_job_schedule_set(job_id, schedule)`. For either an existing or
+new job, use `cloud_streams_job_get(job_id)` to verify its attached schedule and
+current state. After a failed or uncertain attachment, read `cloud_streams_job_get`
+before cleanup: the schedule may have been saved even if the response was lost.
+If a newly created job is confirmed to have no schedule, cancel it and poll
+`cloud_streams_job_get` until stopped. If the read remains unresolved, report
+that its schedule and processing state are unknown; do not cancel blindly or
+claim success. If stopping cannot be verified, report incomplete cleanup.
 
 A schedule has an IANA `timezone` and 1–14 weekly `windows`, each with `days` (Sunday = 0
 through Saturday = 6), `start`, and `end` in 24-hour `HH:mm` format. For example,
@@ -415,11 +440,11 @@ processing charges. It resumes at the next window, and a Restart keeps its
 schedule.
 
 
-To save a camera's own footage to the workspace Asset Library, use the source recording tools when they are available. This captures the camera's raw stream; it does not run a Workflow or create a Cloud Stream job. Find an own-workspace camera with `cloud_streams_sources_list`, then call `cloud_stream_recordings_list(source_id)` to check `available`, `unavailableReason`, and recordings already in progress. Connector cameras with a serving connector, URL cameras whose connection test passed, and RTMP/DJI sources in a recording-enabled cell are eligible. Uploaded files, temporary browser cameras, and another workspace's shared camera cannot be recorded. A streaming camera is unavailable when its current cell has no recorder. API keys need workspace-wide access; start and cancel require `video-inference-job:create` plus `image:create`, while list and get require `video-inference-job:read`.
+To save a camera's own footage to the workspace Asset Library, use the source recording tools when available. This captures the raw stream without running a Workflow or creating a job. Resolve an own-workspace camera with `cloud_streams_sources_list`, then call `cloud_stream_recordings_list(source_id)` and inspect `available`, `unavailableReason`, and existing recordings. If source discovery has no answer, retry or report that source identity is unknown rather than concluding there is no camera. If the first recordings-list read has no answer or lacks availability fields, availability is unknown: retry or report uncertainty before starting or offering setup. If `available=false`, report the specific `unavailableReason` and do not start. If the list call itself is refused, report the access or source restriction and do not start. Connector cameras with a serving connector, URL cameras whose connection test passed, and RTMP/DJI sources in a recording-enabled cell are eligible. Uploaded files, temporary browser cameras, shared cameras and sources without a recorder cannot be recorded. If none qualify, report the specific restriction and offer supported camera setup only if wanted. The list's `available` excludes concurrent limits. API keys need workspace-wide access; start and cancel require `video-inference-job:create` plus `image:create`, while list and get require `video-inference-job:read`. A recording creates a workspace-wide Asset Library video and camera demand lease; identify these effects and the selected source before asking for authorization.
 
-Call `cloud_stream_recording_start(source_id, duration_seconds)` for a whole number of seconds from 1 through 900. Only one unfinished recording can run for a source and two for a workspace. Start has no idempotency key: after a timeout or uncertain response, list that source before trying again. A `recording_in_progress` or `recording_limit` refusal is a reason to inspect existing recordings, not to start another. Use `cloud_stream_recording_get(source_id, recording_id)` to poll through `queued`, `starting`, `recording`, and `saving` until `completed`, `failed`, or `cancelled`; a requested duration is followed by camera startup and file saving time. Report `failureReason` on failure and `result.truncated` if the file ended early. `cloud_stream_recording_cancel(source_id, recording_id)` discards an unfinished recording; a finished or already-saving recording is returned unchanged.
+Call `cloud_stream_recording_start(source_id, duration_seconds)` for a whole number of seconds from 1 through 900. Only one unfinished recording can run for a source and two for a workspace. Start has no idempotency key: after a timeout, uncertain response or missing `recording.id`, list that source before trying again; if reconciliation is unanswered or ambiguous, report uncertainty instead of repeating the start. For `recording_in_progress`, inspect this source's recordings; for the workspace-wide `recording_limit`, inspect recordings on other owned sources too. Do not start another yet; relay other refusals, including `recording_unavailable` and permission errors. Use the returned `recording.id` (or the matching ID from the list) with `cloud_stream_recording_get(source_id, recording_id)` to poll through `queued`, `starting`, `recording`, and `saving` until `completed`, `failed`, or `cancelled`; a requested duration is followed by camera startup and file saving time. If get fails or returns no usable `recording`, report the last known state as unconfirmed. Report `recording.failureReason` on failure and `recording.result.truncated` if the file ended early. List and get retain non-idempotent destructive annotations: either can expire a recording, delete staged video or queue a missing save task while reconciling. `cloud_stream_recording_cancel(source_id, recording_id)` discards an unfinished recording; a finished or already-saving recording is returned unchanged.
 
-On `completed`, `result.videoAssetId` identifies a video handed to Asset Library ingestion. Wait until that video is available in the library before using it for preview or analysis; recording completion alone does not prove ingestion finished. Search workspace videos with `images_workspace_search(media_types=["video"])` and match the recording filename; screening can delay availability and deduplication can change the final video ID. See [data management](../roboflow-data-management/uploading-data.md#recording-a-cloud-camera) for project import.
+On `completed`, `recording.result.videoAssetId` (when present) identifies a video handed to Asset Library ingestion, not necessarily the final usable ID. If the completed response lacks a usable `recording.result`, retry get or report ingestion as unverified. With `image:read` permission, use `images_workspace_search(query='filename:"<stem>"', media_types=["video"], fields=["id","filename"])` with the extension-free stem returned in `recording.result.filename` when it contains only letters, digits, periods, underscores or hyphens. The library may display `.mp4` as `-mp4`. Always pass `media_types=["video"]`: omission searches images only. Confirm the found video matches that distinctive stem before using the search result's final ID for preview or analysis. If the filename is absent or cannot be safely queried, paginate `images_workspace_search(media_types=["video"], fields=["id","filename"])` using each returned `continuationToken` as `continuation_token` until none remains. If a token repeats or a page fails, stop and report incomplete verification. Omitting `query` lists unfiltered results; the first page defaults to 50, and an absent match there is inconclusive. Match the distinctive stem against each returned `filename` (allowing the library's `-mp4` spelling), or match the provisional `videoAssetId` against `id` if it survived ingestion. If neither identifies a result, report ingestion as unverified; never choose the newest video by guess. A search answer without a usable `results` list or the requested identifying fields is unresolved, not proof the video is absent. If search is unavailable or refused, say ingestion cannot be verified with the current access. If a completed search has no match, ingestion may still be pending; retry later or report it as unverified, not permanently failed. Screening delays availability, and deduplication can change the final video ID; report a pending or unresolved result rather than a usable video until found. With Asset Library access, the current destination is `/{workspace}/asset-library?mediaType=video`, optionally with safely encoded `queryText=filename:"<stem>"`, `startingIndex=0` and `browseQuery=true`, as the source page builds it. The source page's link is a way to check the library, not proof of ingestion: an older recording, missing filename, failed search, unreadable count or ten-minute fallback can show it early. See [data management](../roboflow-data-management/uploading-data.md#recording-a-cloud-camera) for project import.
 
 To switch a camera to a new Workflow, set `replace_deployments=true` only when the
 user explicitly wants to replace its other deployments. The new job is created
