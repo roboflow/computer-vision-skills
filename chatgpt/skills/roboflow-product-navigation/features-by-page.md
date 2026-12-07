@@ -85,11 +85,11 @@ Base URL: `https://app.roboflow.com`
 | Intent | Web URL | Alternatives |
 |--------|---------|-------------|
 | Create workflow | `/{ws}/workflows` -> Create | -- |
-| Edit workflow (visual) | `/{ws}/workflows/{id}` | -- |
-| Edit workflow JSON | `/{ws}/workflows/{id}` -> JSON tab | MCP: `workflow_specs_validate` |
-| Test workflow | `/{ws}/workflows/{id}` -> Preview/Test | MCP: `workflows_run` (published version) |
-| Deploy workflow | `/{ws}/workflows/{id}` -> Deploy | Inference SDK, REST API |
-| List available blocks | `/{ws}/workflows/{id}` -> block palette | MCP resource: `roboflow://workflows/blocks` |
+| Edit workflow (visual) | `/{ws}/solutions/chat?workflowUrl={slug}` | Use returned `app_url` when available |
+| Edit workflow JSON | `/{ws}/solutions/chat?workflowUrl={slug}` -> JSON tab | MCP: `workflow_specs_validate` |
+| Test workflow | `/{ws}/solutions/chat?workflowUrl={slug}` -> Preview/Test | MCP: `workflows_run` (published version) |
+| Deploy workflow | `/{ws}/solutions/chat?workflowUrl={slug}` -> Deploy | Inference SDK, REST API |
+| List available blocks | `/{ws}/solutions/chat?workflowUrl={slug}` -> block palette | MCP resource: `roboflow://workflows/blocks` |
 
 ## Custom Apps
 

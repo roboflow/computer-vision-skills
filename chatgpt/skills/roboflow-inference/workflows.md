@@ -186,26 +186,96 @@ Publish with `agent_workflow_publish` only when the user has authorized making a
 When editing an existing Workflow definition directly, call `workflows_get` with
 `draft=true` and keep its `workflow.branchSave` receipt with the snapshot used for
 the edit. For a specific named branch, use the Workflow document ID with
-`workflow_branches_list`, then use `workflow_branch_get` for its snapshot and receipt.
+`workflow_branches_list` (default `limit=50`, `after=None`; follow `nextCursor` if
+needed), then use `workflow_branch_get` with its returned branch ID for the
+snapshot and status. Only an open branch has a `branchSave` receipt; a null
+receipt cannot authorize a save. If all pages have no eligible branch, report
+that there is nothing to merge and let the user select or create one in the app.
 Pass that exact receipt as `branch_save` to `workflows_update` or
 `workflow_versions_save`. On a head conflict, read the draft again and reconcile
-the change before retrying; do not silently overwrite another edit. Preview a named branch with
-`workflow_branch_merge_preview` before calling
-`workflow_branch_merge(workflow_id=..., branch_id=..., expected_head_version_id=...,
-expected_main_head_version_id=..., message=...)`. Pass the branch and Main heads
-from that same preview. Use the optional `message` to describe the merge in the
-user's words. The API trims it, treats a blank message as absent, and rejects a
-message over 2000 characters. Its first line (up to 120 characters) titles the
-merged Main version; without a message, the branch name is used.
+the change before retrying; do not silently overwrite another edit.
 
-If either head changes, preview again and reconcile before retrying. A merge
-conflict leaves Main unchanged. If the preview reports `status="nothing_to_merge"`, stop the
-normal merge even if `changes.merge` lists canvas layout changes: a normal merge
-would return `NOTHING_TO_MERGE`, and layout-only edits stay on the branch rather
-than changing Main. If the user explicitly wants Main replaced with the branch's
-complete document, including its layout, use `overwrite_main=true` with the
-previewed heads; this can also discard Main's other changes. Merging changes Main
-but does not publish. A receipt for Main already saves Main.
+`workflow_branches_list`, `workflow_branch_get` and
+`workflow_branch_merge_preview(workflow_id, branch_id)` require `workflow:read`
+and Workflow read ACL. Merge also requires `workflow:update`, `model:infer` for
+specification validation, and Workflow write ACL:
+`workflow_branch_merge(workflow_id, branch_id, expected_head_version_id,
+expected_main_head_version_id, overwrite_main=false, message=None)`. The
+`workflow_id` here is the Workflow **document ID**, not its URL slug. Workspace
+access and branching entitlement apply to every branch call. OAuth uses the
+connected member, who needs `manage_workflows` RBAC; a raw workspace API key acts
+as the owner. Folder-scoped credentials are refused. Only the author can merge a
+non-default branch; any authorized Workflow writer can merge the default branch.
+If access is refused, identify the missing scope, workspace, ACL, RBAC,
+credential type, feature or author requirement when the response establishes it.
+An inaccessible Workflow may appear as 404; report that it could not be read in
+the connected workspace without guessing which permission is missing. Do not
+retry unchanged access, switch credentials or overwrite Main to evade refusal.
+
+Workspace entitlement alone does not activate branching on a particular Workflow.
+For branch 409 responses, inspect `error.details.code`: the outer `error.code`
+is `CONFLICT`. MCP may surface the API error as JSON text in a failed tool call;
+parse it when present, and do not infer a missing code from a truncated message.
+`BRANCHING_DISABLED` means no branch read, preview or merge can proceed until an
+eligible writer enables Branching for that Workflow in the
+app's Version Control or Configure Workflow panel, after saving pending edits.
+For `error.details.reason="feature_unavailable"` (403), explain the workspace
+lacks branching entitlement; enabling a Workflow session cannot bypass that
+limit.
+
+Preview the selected branch with `workflow_branch_merge_preview` and keep its
+`headVersionId` and `mainHeadVersionId` together. A preview writes nothing, does
+not validate the merged specification, and `status="clean"` is advisory. Check
+the branch is still `open` before a new normal merge: an archived or already
+merged branch is ineligible. On `BRANCH_ARCHIVED`, have an eligible writer
+unarchive it in the app before a new preview; on `BRANCH_MERGED`, use only the
+original-head replay path below or select another open branch. For
+`status="conflict"`, report `conflicts` and resolve them before another normal
+preview and merge. For `status="invalid"`,
+report `input` and `reason` and resolve the stored config first. For
+`status="nothing_to_merge"`, stop the normal merge even if `changes.merge` lists
+canvas layout changes: it would return `NOTHING_TO_MERGE`, leaving layout-only
+edits on the branch. `overwrite_main=true` is a separate, explicit choice to
+replace Main with the branch's complete document, including layout and possibly
+discarding Main-only changes. It can merge layout-only differences, but still
+refuses when the complete documents match or a stored config is invalid.
+
+Before merging, show the user the previewed changes and ask for confirmation:
+the call creates a Main version, updates Main's saved draft, closes the source
+branch, and, for a default-branch merge, creates a new open `dev` branch. It
+does not Deploy or change the published version. Use the same preview's two
+heads as `expected_head_version_id` and `expected_main_head_version_id`; omit
+`overwrite_main` for its `false` default unless replacement was explicitly
+approved. An omitted `message` defaults to `None`; otherwise use the user's
+words. The API trims it, treats blank as absent, and rejects over 2000
+characters. Its first line (up to 120 characters) titles the merged Main
+version; without a message, the branch name is used. The normal merge can
+still fail validation with `MERGE_INVALID` or a block refusal: report the
+reason and do not claim Main changed.
+
+Only a successful merge response with `mergedVersionId` and `published:false`
+establishes a saved Main version. A `HEAD_CHANGED` 409 requires reading the
+current branch and Main heads, previewing again and reconciling before a new
+merge. A retryable validator 503 writes no Main version; check current branch
+and Main state before retrying the same approved merge after recovery. After
+an uncertain or lost response, retain the original preview heads and branch ID;
+inspect it with `workflow_branch_get` even if it vanished from the default
+branch list, which excludes merged branches. Read `workflow_branches_list` for
+Main's current head. If the branch is still open with both heads unchanged,
+retry only the same approved request. An authorized retry with the original
+expected branch head may instead return `replayed:true` and its original
+`mergedVersionId`, even after Main moves. This proves that head was merged, not
+that this request or its `message` or `overwrite_main` choice landed. A replay's
+`mainHeadVersionId` repeats the original merged version and is not necessarily
+Main's current head. Compare the saved version with the approved preview in
+Main history in the app where possible; if it cannot be inspected, disclose
+uncertainty about who merged it and with which options. Replay requires current Workflow
+write access and ignores the original expected Main head. If the head changed,
+re-preview and reconcile. If the old branch cannot be read or replayed, report
+that the merge outcome is unverified and inspect Main history in the app before
+any new merge. Never claim success from preview metadata alone. A receipt for
+Main already saves Main; Deploy is a
+later, separate action.
 
 ### Publishing with checks or manual approval
 
@@ -275,7 +345,7 @@ Whichever mode authored it, these calls run the latest **published** version. Th
 - **MCP:** `workflows_run` with `workflow_id` (and optional `parameters`). The workspace comes from the OAuth or API-key connection; there is no separate workspace argument.
 - **SDK:** `client.run_workflow(workspace_name=..., workflow_id=..., images=..., parameters=...)`.
 
-**`workflow_id` is the workflow URL slug, not the document ID.** `workflows_create` / `workflows_get` return both — only the slug is recognised at run time. Find it in the `url` field of those responses, or in the browser address bar at `https://app.roboflow.com/<workspace-slug>/workflows/<workflow-slug>`.
+**For `workflows_run`, `workflow_id` is the Workflow URL slug, not the document ID.** `workflows_create` / `workflows_get` return both. Find the slug in their `workflow.url` field. Branch merge returns version IDs, not a link or slug: read the Workflow with `workflows_get(workflow_id=<document ID>, draft=true)` for its current `workflow.url` before making a link. Prefer an authoritative returned `app_url` when one exists. Otherwise open `https://app.roboflow.com/<workspace-slug>/workflows/<workflow-slug>`; this route redirects to the current editor at `/<workspace-slug>/solutions/chat?workflowUrl=<workflow-slug>`. Never use a document ID or `mergedVersionId` as the route slug.
 
 **`workspace_name` (SDK only)** is your workspace URL slug — the path segment immediately after `app.roboflow.com/` when you're signed into the dashboard. If you only have an API key and need the slug programmatically, see [Finding your workspace slug](#finding-your-workspace-slug) below.
 
