@@ -21,7 +21,10 @@ Use an available MCP app when the person wants to interact in chat. They do not 
 | Find or view a published Custom App; create or edit a draft | Workspace Apps directory; Apps authoring tools when available | `view_apps` allows published-app viewing; `manage_apps` allows draft authoring. Read `skill://roboflow/roboflow-custom-apps/SKILL.md` for access, source, save and private preview guidance. |
 | Publish a Cloud App | Signed-in Apps builder, from the matching draft preview | Requires `publish_apps` and explicit user authorization. Agent and OAuth publish calls are disabled; see `skill://roboflow/roboflow-custom-apps/SKILL.md`. |
 | Just view the original photo or recorded video | The host’s media viewer or the relevant Roboflow media page | Do not run paid inference, create labels or start a live stream merely to display media. |
-| Run an ongoing camera deployment, capture a managed-device frame, or query existing Vision Events and event feedback | The matching Cloud Stream, device or Vision Events tools/pages | These are separate operations, not features implied by opening a camera preview. Recording a clip requires a separately supported recording path. |
+| Manage an ongoing Cloud Stream deployment | `/{workspace}/deployments?tab=cloud-streaming` or `/{workspace}/cloud-streaming/streams/{encodedSourceId}` for a known source; append `?job={encodedJobId}` for an existing job | Use the verified own source ID and returned job ID. Scheduled processing requires an active enabled persistent job; see `skill://roboflow/roboflow-inference/workflows.md#managed-cloud-streams`. |
+| Start a model on an own cloud camera | The known source page with `?run=1&runModel={encodedModelId}` | This opens setup only; preselection requires source management access, a model in the loaded picker and no competing selection. `cloud_streams_job_create` starts an authorized paid run of an unsaved generated Workflow; inspect warnings and `job.imageOutput`. **Save as Workflow** requires signed-in `manage_workflows`, stream and model-project access, and allowed blocks; it saves an independent copy. See `skill://roboflow/roboflow-inference/workflows.md#managed-cloud-streams`. |
+| Record an owned cloud camera's raw video | The known source page, or Cloud Stream recording tools when available | Check recording availability first. The recording creates an Asset Library video without a Workflow job; see `skill://roboflow/roboflow-inference/workflows.md#managed-cloud-streams`. |
+| Capture a managed-device frame, or query existing Vision Events and event feedback | The matching device or Vision Events tools/pages | These operations are separate from opening a camera preview. |
 | Report a product bug or send product feedback | `meta_feedback_send` when requested | Product feedback is separate from annotation edits or event feedback. |
 
 Ask only for unresolved inputs. Reuse attachments, selected assets, project/model/Workflow references and open-session context. Never fabricate file references, images or batches to make an app open. Keep upload, asset association and batch bookkeeping behind the scenes, and report unavailable media or unsupported schemas honestly.
@@ -47,14 +50,15 @@ For project creation, use `folders_list` to find a visible destination, then `pr
 
 | Page | URL Pattern | What's There |
 |------|-------------|--------------|
-| Workspace projects | `/{workspace}` | Project list, asset library tab, create new project |
+| Workspace projects | `/{workspace}` | Project list, create new project |
 | Home | `/{workspace}/home` | Dashboard, recent activity, quick actions |
-| Asset Library | `/{workspace}?tab=asset-library` | Cross-project image library (tab on projects page) |
+| Asset Library | `/{workspace}/asset-library` | Workspace image and video library; requires Asset Library search access |
 | Browse images | `/{workspace}/browse` | Browse all workspace images |
 | Models | `/{workspace}/models` | All models in workspace |
 | Workflows list | `/{workspace}/workflows` | All workflows in workspace, create/manage |
 | Vision Events | `/{workspace}/vision-events` | Use cases and site/station leaderboards when workspace admins configure their metadata keys; counts and trends use the workspace lookback window. For MCP event searches, use `vision_events_query` (the leaderboard route requires a Firebase web session). |
-| Deployments | `/{workspace}/deployments` | Dedicated deployments, batch processing, edge devices (tabs) |
+| Deployments | `/{workspace}/deployments` | Dedicated deployments, batch processing and Cloud Streaming (tabs) |
+| Cloud Streams | `/{workspace}/deployments?tab=cloud-streaming`; source detail at `/{workspace}/cloud-streaming/streams/{encodedSourceId}` | Cloud camera sources, jobs and source recording controls; use `?job={encodedJobId}` for a known job or `?run=1&runModel={encodedModelId}` to open model setup |
 | Edge Devices | `/{workspace}/deployment-manager/devices` | Edge device management |
 | Custom Apps | `/{workspace}/apps`; draft preview at `/{workspace}/apps/preview/{appId}` | Published apps, drafts, builder and Cloud App publication according to `view_apps`, `manage_apps` and `publish_apps` |
 
