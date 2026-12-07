@@ -15,6 +15,8 @@ Action Recognition instead starts video segments with `model="video-segment"` an
 
 For an Action Recognition batch, choose the actions to label and their descriptions before starting `autolabel_start` with `model="video-segment"`, `model_type="foundational"`, and an ontology mapping each action description to an existing project class. Set `model_options={"sampleFps": n}` when a different sampling rate is needed; the rate applies to the whole job. The Roboflow website can preview segments for a selected video interval, but MCP `autolabel_preview(project_id, model, image, ontology)` accepts one image only and cannot preview video. See [video Auto Label guidance](labeling.md#video-auto-label) for action selection, website preview costs, and sampling.
 
+If those Videos came from a split upload, follow [video upload outcomes](uploading-data.md#video-upload) before selecting an ID or starting a Batch job. Reconcile uploaded parts with the Batch roster and original-time coverage; obtain approval for any partial action. The original upload ID is not a Video.
+
 ## Manual annotation in chat
 
 Use `annotation_editor_open` for “a few images to annotate,” labeling from scratch, missed boxes or reviewing Auto Label results. It opens an image editor, not the native Action Recognition video editor. For video job review, use the website video editor or the job review tools described in `skill://roboflow/roboflow-data-management/labeling.md`. Auto Label is optional. Read `skill://roboflow-apps/annotation-editor/SKILL.md` for supported image project types and preparation.

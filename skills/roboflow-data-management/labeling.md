@@ -129,6 +129,10 @@ The website's video preview runs on a selected interval of one video, up to 30 s
 
 For MCP, call `autolabel_start(project_id, batch_id, model="video-segment", model_type="foundational", ontology={"a person jumps": "jump"}, model_options={"sampleFps": 4})` with descriptions mapped to existing project classes. Omitting the ontology uses all project classes and their saved descriptions; include only the intended actions to limit this run. Sample FPS accepts 0.5 to 12 and defaults to 8. Higher FPS can catch faster actions, but samples more frames, takes longer, and costs more; the website applies the same rate to its preview and job. Sampling uses a grid from the start of each video, so overlapping preview intervals and the job select the same frame times. The job writes time segments for every video in the batch and replaces existing segments; videos with frame annotations retain those annotations and receive no segments. Inspect each video's result with `autolabel_job_get` before reporting completion.
 
+For a split project upload, first poll the **original** upload ID and reconcile its ordered uploaded part Video IDs with the selected Batch's current members. Read Batch metadata with `annotation_batches_get` and paginate `images_search(project_id, batch_id=..., media_types=["video"])` for the actual IDs; compare the complete roster and count. A newly published part normally joins the original Batch; a deduplicated part can reuse a Video outside it. Pending or failed parts are absent and an overall `failed` response can still have pending parts that later publish. Do not start a job from a partial snapshot as if it covered the original. Disclose excluded or unknown intervals, verify offsets from each part's `videoPart.startSeconds` only when `originalId` matches this upload, or from confirmed earlier durations, and obtain approval for the exact partial Batch action. The job labels **all current eligible Batch members**, including any unrelated Videos; verify the roster again just before starting. If the roster cannot be reconciled, do not claim the job covers the requested parts.
+
+For `model="video-segment"`, check the same gates as the job quote: an Action Recognition **video** Batch with every member visible, 1–50 Videos, each with readable duration no longer than 30 minutes, plus the managed-provider plan gate or a configured workspace provider key. Over 50 split parts can make the whole Batch ineligible. Report no eligible Batch when a gate fails; arrange a user-approved eligible subset before starting if appropriate. A trained video segment model has the same Batch and duration limits, but its provider gate differs; verify its model eligibility separately. To create a subset, `annotation_batches_create(project_id, source_batch_id, image_ids, name?)` requires selected Source IDs in that one Batch, one media type, and at least one member. `annotation_batches_move_images(project_id, image_ids=..., batch_id=...)` can select across Batches, but skips Sources already in a job, Dataset, or target Batch; it rejects mixed media or zero movable Sources. Check returned moved/skipped counts, then reread the target Batch and coverage before starting the paid job.
+
 ## Annotation Workflow
 
 ```
@@ -139,7 +143,7 @@ Upload -> Batch (Unassigned) -> Assign Job -> Annotating -> Review -> Dataset
 
 ### Batches
 
-Each upload creates a batch. Batches track images through the pipeline.
+New project uploads create or join a batch; a split video's newly published parts share the original Batch, while a deduplicated part can reuse a Source outside it. Batches track Sources through the pipeline.
 
 | Column | Status |
 |--------|--------|

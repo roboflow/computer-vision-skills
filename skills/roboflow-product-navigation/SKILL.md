@@ -47,10 +47,10 @@ For project creation, use `folders_list` to find a visible destination, then `pr
 
 | Page | URL Pattern | What's There |
 |------|-------------|--------------|
-| Workspace projects | `/{workspace}` | Project list, asset library tab, create new project |
+| Workspace projects | `/{workspace}` | Project list, create new project |
 | Home | `/{workspace}/home` | Dashboard, recent activity, quick actions |
-| Asset Library | `/{workspace}?tab=asset-library` | Cross-project image library (tab on projects page) |
-| Browse images | `/{workspace}/browse` | Browse all workspace images |
+| Asset Library | `/{workspace}/asset-library` | Workspace media list; requires `search_workspace_images` |
+| Browse images | `/{workspace}/browse` | Workspace browse list; requires `dataset.browse` |
 | Models | `/{workspace}/models` | All models in workspace |
 | Workflows list | `/{workspace}/workflows` | All workflows in workspace, create/manage |
 | Vision Events | `/{workspace}/vision-events` | Use cases and site/station leaderboards when workspace admins configure their metadata keys; counts and trends use the workspace lookback window. For MCP event searches, use `vision_events_query` (the leaderboard route requires a Firebase web session). |
@@ -84,16 +84,18 @@ For project creation, use `folders_list` to find a visible destination, then `pr
 | Annotate batch | `/{workspace}/{project}/annotate/batch/{batchId}` | Annotate specific batch, create jobs, auto-label |
 | Annotate job | `/{workspace}/{project}/annotate/job/{jobId}` | Work on specific annotation job |
 | Images | `/{workspace}/{project}/images` | Grid view of all images, search, filter by tag/class/split |
-| Browse | `/{workspace}/{project}/browse` | Dataset image browser |
+| Browse | `/{workspace}/{project}/browse` | Project media list; requires `dataset.browse` |
 | Explore | `/{workspace}/{project}/explore` | Visual dataset exploration |
 | Dataset health | `/{workspace}/{project}/health` | Class balance, image sizes, annotation stats |
 | Settings / Classes | `/{workspace}/{project}/settings` | Manage classes, project settings |
-| Videos | `/{workspace}/{project}/videos` | Video management |
+| Annotate one Video | `/{workspace}/{project}/annotate/video/{videoId}` | Individual Video annotation page; requires that Video in this project and `dataset.annotate` access |
 | Active Learning | `/{workspace}/{project}/active-learning` | Active learning configuration |
 | Train | `/{workspace}/{project}/train` | Start training, model architecture selection |
 | Models and comparison | `/{workspace}/{project}/models?version={versionId}` | Open Compare for the selected evaluated version and Add Model for a cross-version candidate; the Models page initially opens Fine-tuned. A specific non-NAS evaluation needs its model drilldown with the exact public model ID in `openModelEval` and its selected `modelEvalId` (paid plans); see [features by page](./features-by-page.md) for legacy model paths |
 | Deploy | `/{workspace}/{project}/deploy` | API snippet, SDK code, deployment options |
 | Overview | `/{workspace}/{project}/overview` | Project overview (public projects) |
+
+For a split upload, use an `uploaded` part's returned `videoId` when selecting a Video. The original upload ID and pending/failed part IDs are not browsable Videos. `/{workspace}/asset-library` and `/{workspace}/{project}/browse` are **lists**, not ID-specific Video pages; `/{workspace}/{project}/videos` redirects to Browse. Offer the annotation URL only after checking project membership and the viewer's annotation and folder access. Otherwise give an accessible list route if its permission gate passes, or report that the Video cannot be opened with this account. A selected part represents only its interval of the original; establish original-time coverage before promising a particular moment.
 
 ### Version Level
 
