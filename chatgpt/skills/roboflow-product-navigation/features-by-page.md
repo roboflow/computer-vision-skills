@@ -10,7 +10,9 @@ Base URL: `https://app.roboflow.com`
 
 | Intent | Web URL | Alternatives |
 |--------|---------|-------------|
-| Upload images/videos from your computer (local files) | `/{ws}/{proj}/upload` | Python SDK: `project.upload(path)`. MCP: prefer `image_upload_files` with host-provided files (images, or MP4/MOV for video-only projects). Fallback: `image_upload` + client ZIP/PUT, or `video_upload` + raw video PUT. Poll `image_upload_status` for ZIPs, then `video_upload_status` for every returned video ID; inspect warnings for skipped media. |
+| Upload images/videos from your computer (local files) | `/{ws}/{proj}/upload` | Python SDK: `project.upload(path)`. MCP: prefer `image_upload_files` with host-provided files (images, or MP4/MOV for video-only projects); poll ZIP `image_upload_status`, then each staged `video_upload_status`. For one raw MP4/MOV up to 50 GiB, `video_upload` needs a client signed PUT; poll `video_upload_status` with its original ID. The server may split above 2 GiB or 30 minutes; the client cannot choose. Inspect ordered parts and use only uploaded final part Video IDs. Its `split` argument assigns a Dataset split. See `skill://roboflow/roboflow-data-management/uploading-data.md`. |
+| Browse an uploaded workspace Video or a split part | `/{ws}/asset-library` | Browsable Asset Library list, not an individual Video page. Use only an uploaded part's final `videoId`; report pending, failed, or inaccessible parts. |
+| Browse project Videos or open one for annotation | `/{ws}/{proj}/browse`; `/{ws}/{proj}/annotate/video/{videoId}` | Browse is a list; the latter opens one selected Video. A split upload's original ID is not a Video. Verify part coverage and project access before linking or annotating. |
 | Import from S3/GCS/Azure | `/{ws}/{proj}/upload` -> Cloud Import tab | Python SDK with cloud URLs |
 | Import images from cloud storage (S3 / GCS bucket mirror) | `/{ws}/settings/datasources` | MCP: `connect_cloud_storage`; see `skill://roboflow/roboflow-cloud-storage/SKILL.md` |
 | Import from Universe | `/{ws}/{proj}/upload` -> Universe tab | MCP: `universe_search` then fork |
