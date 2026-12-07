@@ -183,9 +183,9 @@ Oriented projects cannot share a group with another project type, including one 
 
 ## Project Folders
 
-Folders group projects for organization. SSO workspaces can restrict folder access to specific team members.
+Folders group projects for organization. With FolderPermissions enabled, a Roboflow admin or bare owner title does not bypass folder read or write checks. Broad access needs an explicit all-folder user grant or an effective role listed in `rolesWithAllFolderAccess`; a custom role can override the base role, and an auth-group-only role does not give a workspace-wide folder list. Otherwise an unrestricted open folder chain or the action's explicit or inherited ACL must allow access. Disabled FolderPermissions bypasses the folder ACL. A visible folder is not proof of read or write access.
 
-Before `projects_create`, use `folders_list` to select a visible destination and pass its id as `folder_id` when a folder is intended or required. A folder-scoped key with one root folder defaults there when `folder_id` is omitted; with several roots, choose one explicitly. Read `skill://roboflow/roboflow-data-management/project-folder-placement.md` for placement and refusal handling. Keep the annotation-group check above.
+Before `projects_create`, use `folders_list` to select a visible destination and pass its id as `folder_id` when a folder is intended or required. Listing is no write preflight; creation enforces destination access, so report a refusal rather than assuming a listed folder was writable. A folder-scoped key with one root folder defaults there when `folder_id` is omitted; with several roots, choose one explicitly. Empty or omitted results can reflect access limits. Read `skill://roboflow/roboflow-data-management/project-folder-placement.md` for placement and refusal handling. Keep the annotation-group check above.
 
 | Action | How |
 |--------|-----|

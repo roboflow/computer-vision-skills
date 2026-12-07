@@ -17,7 +17,7 @@ Use an available MCP app when the person wants to interact in chat. They do not 
 | See what this project’s serving model detects on a photo or recorded clip | `project_deployment_preview` | Resolve one workspace image or video. It runs inference; it is not an annotation editor or a saved-model switch. Read `skill://roboflow-apps/model-preview/SKILL.md`. |
 | See or test a saved Workflow’s visual outputs on a photo or recorded clip | `workflows_preview` | Resolve one workspace image or video, inputs and outputs. Read `skill://roboflow-apps/workflow-preview/SKILL.md`; respect execution costs and sinks. |
 | Connect/watch a cloud phone, webcam or network camera; try a Workflow live on a Cloud Stream source | `streams_connect`, then `streams_preview` on that session | Reuse an open cloud camera card for Workflow changes or playback problems. Read `skill://roboflow-apps/stream-preview/SKILL.md`. |
-| Inspect an existing edge device camera or feed | Edge device page and `devices_list`, `devices_streams_list` or `devices_streams_get` | Resolve the device and stream first. Use supported device operations; an edge feed is not a Cloud Stream preview source. See `skill://roboflow/roboflow-inference/devices.md`. |
+| Inspect an existing edge device camera or feed | Edge device page and `devices_list`, `devices_streams_list` or `devices_streams_get` | Resolve an accessible device and stream first. A missing list item or access-shaped 404 can reflect folder permissions; exclude it from actions and request an authorized grant if no eligible device remains. An edge feed is not a Cloud Stream preview source. See `skill://roboflow/roboflow-inference/devices.md`. |
 | Find or view a published Custom App; create or edit a draft | Workspace Apps directory; Apps authoring tools when available | `view_apps` allows published-app viewing; `manage_apps` allows draft authoring. Read `skill://roboflow/roboflow-custom-apps/SKILL.md` for access, source, save and private preview guidance. |
 | Publish a Cloud App | Signed-in Apps builder, from the matching draft preview | Requires `publish_apps` and explicit user authorization. Agent and OAuth publish calls are disabled; see `skill://roboflow/roboflow-custom-apps/SKILL.md`. |
 | Just view the original photo or recorded video | The host’s media viewer or the relevant Roboflow media page | Do not run paid inference, create labels or start a live stream merely to display media. |
@@ -43,7 +43,7 @@ Workspace -> Project -> Version -> Model
 
 ### Workspace Level
 
-For project creation, use `folders_list` to find a visible destination, then `projects_create(folder_id=...)` when a folder is intended or required. A folder-scoped key with one root defaults there; several roots require an explicit folder. Respect 403 access/root-placement refusals and 409 unusable-folder refusals. See `skill://roboflow/roboflow-data-management/project-folder-placement.md`.
+For a selected folder destination or scoped source, use `folders_list` to find visible folders, then verify the action's read or write access. A listed folder proves neither permission. An empty or refused list does not prove there are no folders; unrelated Workflow and device reads do not need this list first. Admin or bare owner status alone does not bypass enabled FolderPermissions. Broad access requires an explicit all-folder user grant or effective role in `rolesWithAllFolderAccess`; otherwise the action needs an unrestricted open folder chain or an explicit or inherited ACL grant. Disabled FolderPermissions bypasses the folder ACL. Folder creation, moves, and project placement still require applicable folder access. For a new project, a folder-scoped key with one root defaults there when `folder_id` is omitted; several roots require an explicit destination. Distinguish member ACL denial from key scope and root-placement refusals; seek the appropriate authorized grant or scope review without switching credentials. See `skill://roboflow/roboflow-data-management/project-folder-placement.md`.
 
 | Page | URL Pattern | What's There |
 |------|-------------|--------------|
@@ -112,7 +112,7 @@ For project creation, use `folders_list` to find a visible destination, then `pr
 | Page | URL Pattern | What's There |
 |------|-------------|--------------|
 | Workflows list | `/{workspace}/workflows` | All workflows, create new |
-| Workflow editor | `/{workspace}/workflows/{workflow-id}` | Visual block editor, JSON editor, preview, test |
+| Workflow editor | `/{workspace}/solutions/chat?workflowUrl={workflow-slug}` | Signed-in Workflow editor; prefer a returned `app_url` when available and use the Workflow's `url` slug, not document `id` |
 
 ### Universe (separate domain)
 

@@ -5,6 +5,8 @@ user authorization; an accepted command or saved patch does not prove it is live
 
 ## Device access
 
+With FolderPermissions enabled, an admin flag or bare owner role alone does not grant foldered-device access. The actor needs an explicit all-folder user grant, an effective role in `rolesWithAllFolderAccess`, an unrestricted open folder chain, or the relevant explicit or inherited folder ACL; disabling FolderPermissions bypasses the folder ACL. `devices_list()` and direct reads such as `devices_get(device_id)` can be visibility limited. An omitted device, empty list, 403, or access-shaped 404 does not prove the device is absent. Use only accessible devices for stream, model, or job recommendations and actions. If none is eligible, report the limit and ask an authorized workspace member for the needed access. Do not switch credentials or workspaces, or retry a refused ID unchanged. Device read grants cached under the old policy are revalidated by `deviceReadGrants.ts`; an old grant is not proof of current access. Its `unavailable` outcome can also mean a revocation hold or changing permission epoch prevented a new grant; report that as unverified and recheck current access later rather than claiming the device is missing or treating it as an ACL denial. `folders_list` is useful when selecting a folder destination or scoped source, not a prerequisite for unrelated device reads.
+
 In the Roboflow app, when device configuration approval is enabled, the platform checks separate
 actions: `edit_device_configuration` for configuration and stream changes,
 `manage_device_software` for provisioning, service versions and software pins,

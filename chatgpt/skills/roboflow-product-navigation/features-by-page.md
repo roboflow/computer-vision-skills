@@ -75,21 +75,23 @@ Base URL: `https://app.roboflow.com`
 | Get API snippet for model | `/{ws}/{proj}/deploy` | -- |
 | Run inference on image | `/{ws}/{proj}/deploy` -> Try tab | MCP: `models_infer` |
 | Set up dedicated deployment | `/{ws}/deployments?tab=dedicated` | API |
-| View edge devices and their camera feeds | `/{ws}/deployment-manager/devices` | MCP: `devices_list`, then `devices_streams_list` for the selected device; Cloud Stream preview and recording require a separate cloud source. |
+| View edge devices and their camera feeds | `/{ws}/deployment-manager/devices` | MCP: `devices_list`, then `devices_streams_list` for an accessible device. An omitted device or access-shaped 404 can reflect folder access, not absence; exclude refused devices. Cloud Stream preview and recording require a separate cloud source. |
 | Batch processing | `/{ws}/deployments?tab=batch` | -- |
 | Monitor Vision Events by use case, site or station | `/{ws}/vision-events` | Site/station boards appear when admins configure their metadata keys. Counts cover the workspace lookback; trends compare its recent and earlier halves. MCP event search: `vision_events_query` with a use case ID. The leaderboard route requires a Firebase web session. |
 | Upload custom model weights | `/{ws}/{proj}/deploy` -> Upload | Python SDK: `version.deploy(model_type, path)` |
 
 ## Workflows
 
+`workflows_list` is visibility limited and may include a write-only Workflow; verify the needed read or write action with `workflows_get` or the relevant operation. A 403, access-shaped 404, or omitted item may reflect folder ACLs. Do not recommend or run an inaccessible Workflow. If none remains eligible, report the limit and ask an authorized member for the needed grant.
+
 | Intent | Web URL | Alternatives |
 |--------|---------|-------------|
 | Create workflow | `/{ws}/workflows` -> Create | -- |
-| Edit workflow (visual) | `/{ws}/workflows/{id}` | -- |
-| Edit workflow JSON | `/{ws}/workflows/{id}` -> JSON tab | MCP: `workflow_specs_validate` |
-| Test workflow | `/{ws}/workflows/{id}` -> Preview/Test | MCP: `workflows_run` (published version) |
-| Deploy workflow | `/{ws}/workflows/{id}` -> Deploy | Inference SDK, REST API |
-| List available blocks | `/{ws}/workflows/{id}` -> block palette | MCP resource: `roboflow://workflows/blocks` |
+| Edit workflow (visual) | `/{ws}/solutions/chat?workflowUrl={workflowSlug}` | Prefer a returned `app_url`; use the Workflow `url` slug, not its document ID |
+| Edit workflow JSON | `/{ws}/solutions/chat?workflowUrl={workflowSlug}` | MCP: `workflow_specs_validate` |
+| Test workflow | `/{ws}/solutions/chat?workflowUrl={workflowSlug}` | MCP: `workflows_run` for the published version |
+| Deploy workflow | `/{ws}/solutions/chat?workflowUrl={workflowSlug}` | Inference SDK, REST API |
+| List available blocks | `/{ws}/solutions/chat?workflowUrl={workflowSlug}` | MCP resource: `roboflow://workflows/blocks` |
 
 ## Custom Apps
 
@@ -113,14 +115,14 @@ Base URL: `https://app.roboflow.com`
 
 ## Team & Workspace Management
 
-For a new project, use `folders_list` to choose a visible destination and `projects_create(folder_id=...)` when needed. A scoped key with one root defaults there; several roots require an explicit folder. A 403 can mean denied folder or root placement; a 409 means an unusable folder. See `skill://roboflow/roboflow-data-management/project-folder-placement.md` for the full flow and annotation-group check.
+For a selected folder source or destination, use `folders_list` to discover visible folders, then verify action-specific read or write access. Listing alone proves neither. Empty, omitted, refused or access-shaped 404 results can reflect folder ACLs, not absence. Do not require a folder list before unrelated Workflow, device or datasource reads, and exclude inaccessible resources from actions. Admin or bare owner status alone does not bypass enabled FolderPermissions: access needs an explicit all-folder user grant, an effective role in `rolesWithAllFolderAccess`, an unrestricted open folder chain, or an explicit or inherited ACL grant. Disabled FolderPermissions bypasses the folder ACL. Folder creation, moves and project placement need applicable access. For a new project, a scoped key with one root defaults there; several roots require an explicit folder. Distinguish member ACL denial from key scope or root-placement refusal; ask an authorized member for the right grant or scope review, without switching credentials. See `skill://roboflow/roboflow-data-management/project-folder-placement.md`.
 
 | Intent | Web URL | Alternatives |
 |--------|---------|-------------|
 | Invite team member | `/{ws}/settings/members` -> Invite | -- |
 | Change member role | `/{ws}/settings/members` -> click member | -- |
 | Create project folders | `/{ws}` -> Folders section | MCP: `folders_list` lists visible folders; it does not create one |
-| Set folder permissions | `/{ws}` -> Folder -> Settings | -- |
+| Set folder permissions | `/{ws}` -> folder tile menu -> Set Permissions | Available when FolderPermissions is enabled and the actor has `manage_folder_permissions` plus write access to that folder; ACL mutations are guarded by both checks |
 | View/change plan | `/{ws}/settings/plan` | -- |
 | Check credit usage | `/{ws}/settings/usage` | -- |
 | Purchase credits | `/{ws}/settings/plan` -> Buy Credits | -- |

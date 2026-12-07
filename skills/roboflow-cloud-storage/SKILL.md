@@ -16,8 +16,15 @@ in automatically. Two pieces work together:
   credential), which objects (glob rules), and how they sync. "Datasource" is
   the user-facing name; the platform stores it as a bucket-mirror config.
 
-> Imports land at the **workspace** level. The datasource API cannot target a
-> specific project/dataset today.
+> A datasource can import to the workspace root, a project dataset (`datasetId`),
+> a root folder (`folderId`), or a compatible pair. The platform API supports these
+> targets. Check the connected MCP tool schema before supplying `dataset_id` or
+> `folder_id`; some MCP versions do not expose target arguments on
+> `datasource_create`, `datasource_update`, or `connect_cloud_storage`. Use the
+> signed-in `/{workspace}/settings/datasources` page when target selection is
+> needed and the connected tools lack it. The app picker offers workspace,
+> project, or root folder; the API also permits a compatible dataset/folder pair.
+> Do not claim an MCP root import reached a specific project or folder.
 
 > Only want to run a model/Workflow over the files and collect the outputs,
 > without importing anything into Roboflow? That is batch processing — see the
@@ -39,11 +46,16 @@ run. Prefer it for new setups.
   Datasources). The datasource must exist before anything can be validated or
   triggered — there is nothing to mirror without it.
 - `trigger` (default true) starts a mirror run **only if validation passes**;
-  triggering consumes credits.
+  triggering consumes credits. Before calling, identify the credential and
+  datasource that will be created or reused, target workspace/project/folder,
+  selected objects, overwrite and orphan-removal rules, any recurring schedule,
+  and possible downstream screening or Workflow automation. Get approval for
+  those shared changes and the paid run; pass `trigger=false` if a run was not
+  authorized.
 - Returns `{credentialId, credentialCreated, datasourceId, validation,
   triggered, batchIds?}`. If a new credential was created but a later step
-  failed, you get `status: "partial"` with the ids so you can clean up with
-  `credentials_delete` / `datasource_delete`.
+  failed, you get `status: "partial"` with the ids. Inspect what was created;
+  ask before any cleanup with `credentials_delete` / `datasource_delete`.
 
 ## Credentials
 
@@ -72,6 +84,33 @@ If your client can't elicit securely, the tool returns
 > otherwise.
 
 ## Datasources
+
+Choose the import target before creating or changing a datasource. Where the
+connected tool offers `dataset_id` and `folder_id`, these map to the API's
+top-level `datasetId` and `folderId`. Omission on create means a workspace-root
+target; omission on update preserves that field. On update, an explicit empty
+string clears the corresponding target. Read the saved datasource afterward to
+verify its effective target, especially when changing just one field. A
+`datasetId` must belong to this workspace; a `folderId` must be a root folder in
+this workspace. If both are given, the dataset must be in that root folder's
+hierarchy; a workspace-root dataset cannot be paired with a folder. The actual
+destination is the dataset's own folder when a dataset is specified, otherwise
+the supplied root folder. With FolderPermissions enabled, create or target update
+requires write access to that destination folder unless the actor has effective
+all-folder access. A workspace-root destination has no folder write check.
+
+An admin flag or bare owner role is not an all-folder bypass. Broad access
+requires an explicit user grant or an effective role in
+`rolesWithAllFolderAccess`; a personal custom role can override a base role,
+and an auth-group-only custom role does not grant a workspace-wide folder list.
+Otherwise an unrestricted open folder chain or the applicable explicit or
+inherited ACL must allow the action. Disabled FolderPermissions bypasses that
+folder ACL. Use `folders_list` when selecting a folder target, but its returned
+`id` proves list visibility, not read or write permission. An empty or omitted
+folder, 403, or access-shaped 404 can reflect an ACL or key scope. Report the
+specific access limit and ask an authorized member for the needed destination
+write grant or credential-scope review; do not switch credentials, silently
+change target, or retry unchanged. A member grant cannot expand a scoped key.
 
 ### Bucket
 - `bucket_type`: `s3` or `gcs`
@@ -108,8 +147,12 @@ rule selects a subset and controls sync behavior:
 2. **Validate** (`datasource_validate`) — checks `listFiles`, `headFile`,
    `getFile`, and per-rule `headGlobFile`; returns `{checks, errors}`. Run it to
    self-diagnose a bad credential/bucket **before** triggering.
-3. **Trigger** (`datasource_trigger`) — starts the mirror job; **consumes
-   compute/storage credits**. Returns `{batchIds}`.
+3. **Trigger** (`datasource_trigger`) — starts the mirror job at its persisted
+   target; it does not take a new destination or repeat the create/update folder
+   write check. Read the saved target and mirror rules before approval.
+   **Consumes compute/storage credits.** Returns `{batchIds}`. If
+   the trigger response is lost, inspect saved config and jobs before another
+   trigger; do not start a duplicate run blindly.
 4. **Poll** (`datasource_job_get(config_id, job_id)` with a `batchId` as `job_id`) — `status`
    (running/completed/failed), per-stage `counters`, `errors`, timestamps.
 
@@ -155,7 +198,10 @@ later sync to ingest the new bytes. Do not treat an unchanged held or permanentl
 failed version as a new upload merely because another mirror run completed.
 
 **Update** (`datasource_update`): only fields you pass change; to change the
-bucket pass `bucket_type` + `bucket_name` + `region` together.
+bucket pass `bucket_type` + `bucket_name` + `region` together. A target change
+revalidates the effective dataset and folder combination and destination write
+access. Check the returned config before triggering; if a write is refused or
+its outcome is uncertain, read the saved config before any retry.
 **Delete** (`datasource_delete`): removes the config, **not** already-mirrored
 images. Deleting a credential still referenced by a datasource makes its runs
 fail.

@@ -26,6 +26,8 @@ description: Visually test models and Workflows on images or recorded video; con
 
 ## Devices and production events
 
+Foldered Workflows and devices may be omitted or hidden by access checks. Admin or bare owner status alone does not bypass enabled FolderPermissions; read [workflows](./workflows.md#running-a-saved-workflow) and [devices](./devices.md#device-access) before recommending or acting on a candidate. Do not treat an empty list or access-shaped 404 as proof of absence.
+
 - For device access, provisioning, Secure Gateway failover, stream credentials, network checks, captured frames and configuration approvals, read [devices](./devices.md).
 - For production event searches, use case folders and access, image retrieval, grouped filters, event comments, or event deletion, read [Vision Events](./vision-events.md).
 - For a Workflow blocked by Eval checks or approval, use [publishing with checks or manual approval](./workflows.md#publishing-with-checks-or-manual-approval).
