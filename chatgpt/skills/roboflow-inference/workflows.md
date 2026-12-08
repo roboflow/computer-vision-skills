@@ -231,13 +231,55 @@ Publishing can stage Workflow pins on production devices for another approval;
 check each device's `devices_get_config.configProposal` before saying it changed
 live configuration. See [devices](./devices.md).
 
-When reporting whether a Workflow improved across Workflow Eval Runs, use
-`workflow_evals_runs_list(eval_id, limit?, cursor?)` to read the saved Run summaries.
-Matching non-null `datasetSnapshotFingerprint` values establish the same Cases and ground
-truth; matching non-null `compiledSpecFingerprint` values establish the same checks.
-Require both matches before comparing scores, and check that the scored Case selection
-and runtime conditions are comparable. Null fingerprints do not establish comparability,
-including when both Runs have null values. Present incomparable results separately.
+When comparing historical Workflow Eval Runs, page through
+`workflow_evals_runs_list(eval_id, include_inference_server=true, limit?, cursor?)`;
+add `include_check_count=true` if the frozen Check count is useful. Restart at the
+first page if a snapshot cursor expires. An empty list has no Run to compare;
+ordinary latest-Run navigation can use `limit=1` without either include. Use each
+returned Run `id` with `workflow_evals_runs_get(eval_id, run_id)` and
+`workflow_evals_runs_configuration(eval_id, run_id)` for full frozen details.
+If the connected MCP version lacks `include_inference_server`, omit it and read
+each Run's server from its configuration; an omitted list field is not a
+recorded null server.
+Read `sharedConfiguration.caseSelection` and `sharedConfiguration.executionReuse`
+for **each** Run:
+matching counts or `runs_get` fingerprints cannot prove equal-size explicit
+selections contain the same Cases. Compare explicit `caseIds`, or verify the same
+frozen Dataset snapshot when both selections are `all`. Require matching non-null
+`datasetSnapshotFingerprint` and `compiledSpecFingerprint`; nulls cannot establish
+comparability, even when both values are null.
+
+`inferenceServer` describes the frozen Run, not the Eval's current setting. Compare
+the server `kind` and full `url` for `dedicated` or `local`, along with Case
+selection, Spec, reuse and actual timing conditions before interpreting score or
+latency differences. `serverless` is the Cloud API; `dedicated` is a deployment;
+`local` is a local server. `executionMode="browser"` marks browser-run execution,
+but only a recorded local server identifies its host. Null means the server was
+unrecorded or its history is unavailable. Present Runs with different or unknown
+servers or fingerprints separately; state the uncertainty and do not name a
+cross-server speed winner or attribute the delta to a Workflow change.
+
+Run summaries include active and failed Runs, not final scores. Check terminal
+state and result availability. For completed Runs, or adequately covered
+`partially_completed` Runs, get actual Execution IDs from
+`workflow_evals_executions_list(eval_id, run_id)` and read
+`workflow_evals_executions_get` and `workflow_evals_results_overview` for each
+`execution_id`. Check final `summaryIsFinal` and completed, failed and skipped
+Case counts against the selected population. For partial Runs, page through
+`workflow_evals_results_cases_list(eval_id, run_id, execution_id, state="completed")`
+to verify which Case IDs actually contributed; unequal or unknown scored coverage
+cannot support a like-for-like winner. Compare the measured `runtime.medianLatencyMs` only with the same
+`runtime.latencySource` and comparable Case coverage. A missing median excludes a
+speed winner; missing Check scoring excludes a candidate only if that Check is a
+required quality gate. With no required scored Check, eligible measured speed can
+decide. Report failed, skipped or unavailable results and no reliable winner when
+none qualifies. Prefer a returned app URL; otherwise use the Eval's returned
+`url` slug from `workflow_evals_get(eval_id=...)` and Run `id` at
+`https://app.roboflow.com/{workspace}/workflows/evals/{evalUrl}/runs/{runId}`
+(encode the path segments). A denied read needs
+authorized Eval access or connection scope, not an unchanged retry. If a Run or
+its configuration is unavailable, report the gap; do not start a paid replacement
+Run just to fill historical evidence.
 
 ### Diagnosing an incomplete Eval Run
 

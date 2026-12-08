@@ -244,14 +244,59 @@ measured runtime/reuse conditions. Separate and label incompatible historical ru
 latency as unavailable when unmeasured, and do not invent an aggregate quality score. Trace
 metrics to saved Run/Execution ids and suite revisions, not screenshot captions.
 
-For historical Runs of one Eval, page through `workflow_evals_runs_list(eval_id, limit?,
-cursor?)` and compare the Run summaries before interpreting score deltas. Matching
-**non-null** `datasetSnapshotFingerprint` values establish the same Cases and ground truth;
-matching **non-null** `compiledSpecFingerprint` values establish the same checks. Both must
-match to compare scores across Runs, and the scored Case selection and runtime/reuse
-conditions must also be comparable. A null fingerprint on either Run does not establish
-that dimension, even if both are null; do not infer comparability from equal Case or Check
-counts alone. Present results separately when comparability cannot be established.
+For historical Runs of one Eval, page through
+`workflow_evals_runs_list(eval_id, include_inference_server=true, limit?, cursor?)` (add
+`include_check_count=true` when the frozen Check count helps). Follow `nextCursor`; if
+its read snapshot expires, restart from the first page. An empty `items` array means
+there is no Run to compare. The ordinary latest-Run lookup can use
+`workflow_evals_runs_list(eval_id, limit=1)` without the expensive includes. Use each
+list item's `id` as `run_id`, then read `workflow_evals_runs_get(eval_id, run_id)` and
+`workflow_evals_runs_configuration(eval_id, run_id)` for **each** historical Run.
+If the connected MCP version lacks `include_inference_server`, omit that argument
+and use each Run's configuration for server provenance; an omitted list field is
+not a recorded null server.
+The configuration response returns `sharedConfiguration.caseSelection`,
+`sharedConfiguration.executionReuse` and the
+full frozen configuration; Run-list counts and `runs_get` cannot establish that
+two explicit selections contain the same Cases. Compare the exact `caseIds` when
+both selections are explicit, or verify matching frozen Dataset snapshots when
+both select all Cases. Require equal, non-null `datasetSnapshotFingerprint` and
+`compiledSpecFingerprint`; equal nulls, Case counts or Check counts prove nothing.
+
+The list's optional `inferenceServer` comes from the **frozen Run**, not the Eval's
+current setting (`workflowEvalsResultsService.ts::frozenRunFacts`). Compare its
+`kind` and, for `dedicated` or `local`, its full `url`, plus the selected Cases,
+Spec, `executionReuse` and actual reuse/timing conditions before attributing
+score or latency differences to a Workflow change. `serverless` is the Cloud API,
+`dedicated` a deployment, and `local` a local server. `executionMode="browser"`
+identifies browser-run execution; only a recorded `local` server configuration
+identifies its host (`live-run-model.ts::runServerDetails`). A null server means
+missing or unavailable history, not the same server or proof of serverless.
+Different or unknown servers or fingerprints make a like-for-like speed conclusion
+unreliable. Present those Runs separately, state the uncertainty, and do not name
+a cross-server speed winner or attribute their delta to the candidate.
+
+The list is navigation, not a result ranking. Check each Run's terminal state and
+final result availability; a queued or running Run has no final comparison, and a
+failed or cancelled Run is not a successful result. For completed Runs and
+`partially_completed` Runs with enough comparable Case coverage, obtain the actual
+Execution IDs from `workflow_evals_executions_list(eval_id, run_id)`; read
+`workflow_evals_executions_get` and `workflow_evals_results_overview` with each
+`execution_id`. Check final `summaryIsFinal` and completed, failed and skipped
+Case counts against the selected population. For partial Runs, page through
+`workflow_evals_results_cases_list(eval_id, run_id, execution_id, state="completed")`
+to verify which Case IDs actually contributed; unequal or unknown scored coverage
+cannot support a like-for-like winner. Compare measured `runtime.medianLatencyMs` only when its
+`latencySource` matches, using the same Case population and runtime conditions.
+Missing median excludes a speed winner. Apply the Goal Card's quality gate only
+when its required Check has a final score or pass rate; if no scored Check is
+required, measured speed alone can rank eligible Executions. Explain failed,
+skipped and unavailable results. If none qualifies, report no reliable winner and
+the missing evidence rather than treating an empty or unmeasured result as zero.
+If a read is denied, report the permission or connection-scope refusal and ask
+for authorized access; do not retry unchanged. If a Run or its frozen
+configuration has disappeared, report which evidence is unavailable and stop
+the comparison rather than rebuilding it with a new paid Run.
 
 If temporal context helps explain a transition, optionally render a short saved clip or frame
 sequence with `draw-vision`. Align predictions to actual source timestamps and mark unscored
