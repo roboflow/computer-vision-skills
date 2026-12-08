@@ -28,7 +28,7 @@ Ask only for unresolved inputs. Reuse attachments, selected assets, project/mode
 
 For an ambiguous request to preview, restart or record a "stream", "camera" or "feed", use the current selection, recent conversation and verified device/stream state to establish edge versus cloud. A newer explicit target takes precedence; RTSP or camera type alone does not decide where processing runs. Check plausible existing edge feeds with `devices_list` and `devices_streams_list` before opening a cloud connection flow. If the destination remains unclear, ask one focused question. Cloud Stream preview and source recording require a cloud source. Do not treat an edge feed's absence from the cloud source list as disconnection, or use `streams_connect` to reach an existing edge feed. Offer separate cloud setup only when the user wants it.
 
-For a newly trained model that is not the project’s serving model, use the model/Workflow path described in `roboflow-inference`; do not silently replace the endpoint just to get a preview. Recorded-video previews are bounded clips, not a substitute for processing a whole video or collection.
+For a newly trained model that is not the project’s serving model, use the model/Workflow path described in `roboflow-inference`; do not silently replace the endpoint just to get a preview. Recorded-video previews are bounded clips, not a substitute for processing a whole video or collection. If a raw upload was split, poll its original upload ID and navigate only with an `uploaded` part's final Video ID. A part is not the entire original; verify its original-timeline coverage from a matching `videoPart.originalId` and `startSeconds` plus duration, or confirmed earlier durations, before selecting it for a requested interval. Defer interval-specific navigation when coverage is unknown. Report pending, failed, or inaccessible parts, and say when no eligible part is available. An overall `failed` result can still include pending parts; recheck before treating the eligible set as final.
 
 Production base URL: `https://app.roboflow.com`. Preserve the app origin in the resolved project URL for other environments, such as staging.
 
@@ -47,9 +47,9 @@ For project creation, use `folders_list` to find a visible destination, then `pr
 
 | Page | URL Pattern | What's There |
 |------|-------------|--------------|
-| Workspace projects | `/{workspace}` | Project list, asset library tab, create new project |
+| Workspace projects | `/{workspace}` | Project list and create new project |
 | Home | `/{workspace}/home` | Dashboard, recent activity, quick actions |
-| Asset Library | `/{workspace}?tab=asset-library` | Cross-project image library (tab on projects page) |
+| Asset Library | `/{workspace}/asset-library` | Browsable workspace assets, including uploaded Videos; requires `search_workspace_images`; not an individual Video page |
 | Browse images | `/{workspace}/browse` | Browse all workspace images |
 | Models | `/{workspace}/models` | All models in workspace |
 | Workflows list | `/{workspace}/workflows` | All workflows in workspace, create/manage |
@@ -88,7 +88,8 @@ For project creation, use `folders_list` to find a visible destination, then `pr
 | Explore | `/{workspace}/{project}/explore` | Visual dataset exploration |
 | Dataset health | `/{workspace}/{project}/health` | Class balance, image sizes, annotation stats |
 | Settings / Classes | `/{workspace}/{project}/settings` | Manage classes, project settings |
-| Videos | `/{workspace}/{project}/videos` | Video management |
+| Videos | `/{workspace}/{project}/browse` | Browse project Videos with `dataset.browse`; `/videos` redirects here |
+| Annotate one Video | `/{workspace}/{project}/annotate/video/{videoId}` | Individual project Video page; use an uploaded part's final `videoId` only if it belongs to that project and the user has `dataset.annotate` and folder access. Otherwise offer an accessible list route above; if neither list is accessible, explain the access gap instead of offering a dead link. |
 | Active Learning | `/{workspace}/{project}/active-learning` | Active learning configuration |
 | Train | `/{workspace}/{project}/train` | Start training, model architecture selection |
 | Models and comparison | `/{workspace}/{project}/models?version={versionId}` | Open Compare for the selected evaluated version and Add Model for a cross-version candidate; the Models page initially opens Fine-tuned. A specific non-NAS evaluation needs its model drilldown with the exact public model ID in `openModelEval` and its selected `modelEvalId` (paid plans); see [features by page](./features-by-page.md) for legacy model paths |

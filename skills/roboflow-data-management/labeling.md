@@ -123,6 +123,8 @@ catalog models, not uploaded models.
 
 ### Video Auto Label
 
+For a raw upload that split into parts, follow [Video Upload](uploading-data.md#video-upload): poll the original ID, use only uploaded part Video IDs, reconcile their actual Batch membership, and verify the original-timeline coverage. A `failed` overall status can still include uploaded and pending parts. Before a Batch job or website preview on a partial set, disclose omitted, pending, or unmapped coverage and obtain authorization for the partial action. One part is not the whole original.
+
 For an Action Recognition project, select at least one action from its project classes. Each action has one optional description of what happens in the video. In the website, skipping an action removes it from this run without deleting the project class; a newly typed action becomes a project class when the preview runs, or when the job starts if no preview ran. Existing action names cannot be renamed in that selector. Edited descriptions are saved to the project when the job starts. Check with the user before adding project classes or changing shared descriptions.
 
 The website's video preview runs on a selected interval of one video, up to 30 seconds, and shows predicted segments in action lanes on the timeline. It is a paid preview that saves no labels, so ask before running it. Select the actions and Sample FPS first; changing either makes the preview out of date. The site can start without a preview if no video has a known duration. MCP `autolabel_preview(project_id, model, image, ontology)` is image-only and cannot run this video preview; do not pass it a video or treat an image preview as evidence of segment quality.
