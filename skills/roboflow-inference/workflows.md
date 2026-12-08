@@ -341,7 +341,26 @@ source, check that the Cloud Stream tools are available. Use
 `cloud_streams_sources_list` to find the camera and `cloud_streams_jobs_list`
 or `cloud_streams_job_get` to inspect jobs. Cloud Stream preview and source
 recording require a cloud source; an edge feed's absence from this list does not
-mean the device feed is disconnected.
+mean the device feed is disconnected. The own and shared source tools return
+`{sources: [...]}` from the external video-sources API, not the browser's
+`{sources, jobs}` listing. Use `cloud_streams_shared_sources_list` for a shared
+camera. A rejected listing, missing or non-array `sources`, or malformed entries
+(including missing usable string IDs or non-boolean `shared`/`public` flags)
+leave source existence unverified; retry the read or report that it is
+unavailable. Do not turn it into a claim of zero sources or
+a false camera-not-found decision. A validated empty `sources` array only means
+no visible sources of that kind in this workspace at that time. For a verified
+existing source, open `/{ws}/cloud-streaming/streams/{sourceId}` in the browser,
+using the returned `sources[].id` encoded as one path segment. The Cloud Streams
+section root redirects to `/{ws}/deployments?tab=cloud-streaming`; an edge feed
+belongs on the edge device page. Do not build a source link from an unverified
+ID or a job ID.
+If the connected MCP can still turn a malformed upstream listing into
+`{sources: []}`, that apparent empty result is not validated evidence; check
+the Cloud Streams browser tab or report source discovery as unverified.
+For a verified job on that source, `?job={jobId}` selects the run; use its
+actual `job.id` or `successorJobId`, URL-encoded as a query value, only after
+checking that the job's `sourceId` matches the verified source.
 
 To add a camera that Roboflow pulls from an address or connected provider, check
 `video_pull_capabilities` for supported URL schemes and providers. Use
@@ -363,6 +382,11 @@ published Workflow URL slug (its `url` field), or pass an inline
 `workflow_url`, `workflow_specification`, and `model_id`. Use a stable idempotency
 key for the same request. Use `cloud_streams_job_cancel` to stop a job, then poll
 its status.
+If a create response is uncertain or lacks a usable `job.id`, inspect current
+jobs before retrying the exact same request with its original idempotency key;
+do not claim a job started or choose a new key to guess. A size or access
+refusal calls for refreshed source and permission evidence. A changed size is
+a new request with a new key only after the original outcome is reconciled.
 
 With `model_id`, the platform checks access to the model's project and generates
 a Workflow for this job; it does not save an editable Workflow. By default it
@@ -385,7 +409,59 @@ or false also keeps manual sizing for other keys. If the job reports
 `sizeNote: "unsized_cell"`, that cell has no size catalog and cannot resize
 the job automatically.
 
-An own-workspace cloud camera can start a persistent job with OAuth or an API key, subject to its permissions. Shared-source starts require an API-key connection. Do not ask users to paste a key into chat. For a temporary cloud camera test, use `streams_connect` and `streams_preview` instead of leaving a persistent deployment running.
+For an explicit `processor_size`, use only `gpu-s-v1`, `gpu-m-v1`, `gpu-l-v1`,
+or `cpu-standard-v1`, and only when the verified source advertises that exact
+value in `availableProcessorSizes` for the selected GPU or CPU `tier`. Ignore
+unknown advertised values; the source page also filters them through its known
+size schema before matching the tier. Omitted `tier` defaults to GPU; select
+`tier='cpu'` for `cpu-standard-v1`. If the sizes field is missing or malformed,
+or no advertised known size matches,
+manual sizing is unverified, not proof that the source cannot run. Where eligible,
+`auto_size=true` remains an option for GPU jobs with a non-folder-scoped key;
+omitting both size and `auto_size` remains a separate platform-default path.
+Do not claim a memory, reservation-unit or price estimate for an unknown size.
+
+When inspecting a job, an unknown nonempty `processorSize` is a server value
+you may quote as unranked. It does not prevent the job or its status from being
+displayed: the source page simply omits its known-size label. Do not infer
+memory, reservation units, price or relative size from its name. A missing
+`processorSize` is different: for GPU-memory retry comparison, the source page
+uses `gpu-s-v1` as its baseline.
+
+For a failed job (`error` or `blocked`) with `lastError.code` of
+`gpu_memory_exceeded`, inspect a fresh `cloud_streams_job_get(job_id)` result
+before suggesting recovery. If it has `successorJobId`, read that job by ID
+and direct the user to the successor instead of starting another retry. A
+resource-limit failure is a GPU-memory failure on the known `gpu-l-v1` size
+with no successor, resize error or test-stop request. In that case Cloud
+Streams cannot support that Workflow's
+resource requirements; suggest smaller or fine-tuned smaller models, not an
+upsize. Otherwise suggest a manual larger-size retry only if the user can
+manage this non-withdrawn source, the job is not automatically resizing
+(`autoResize` is not true and `validation` is absent), and its current size is
+known or absent. Filter `availableRetryProcessorSizes` to known GPU values
+with more reservation units than the current known size (or `gpu-s-v1` when
+absent). Do not rank an unknown current size or an unknown retry option. If
+none qualifies, say no verified larger manual retry is available; do not
+recommend an upsize.
+
+There is no MCP manual retry-size tool. For an eligible retry, direct the user
+to the verified source page, selecting the failed `job.id` with `?job=`, and
+its **Retry on** size action. With no eligible
+larger size, the page offers **Try Again** only for a rerunnable job with usable
+saved Workflow, promoted snapshot or model configuration on a non-uploaded
+source; otherwise a user who can manage the source may choose **Run Something
+Else**. A resource-limit failure has neither error-card action: use the smaller
+model path and a newly approved run. If access, job state or configuration is
+unverified, report that limit and ask a source manager to inspect the page.
+Before asking for approval for any new or repeated run, identify the source,
+Workflow or model, selected size or sizing mode, recovery policy or schedule,
+ongoing charges and Workflow sinks, and whether `replace_deployments` will stop
+other jobs or the run will continue alongside them. A retry or new run can
+create a successor job; verify
+its returned job ID and status before claiming it is running.
+
+An own-workspace cloud camera can start a persistent job with OAuth or an API key, subject to its permissions. MCP job starts require `video-inference-job:read`, `video-inference-job:create`, `workflow:read` and `model:infer`. Shared-source starts require an API-key connection and `cloud_streams_shared_job_create` with a saved Workflow; that tool has no `model_id`, inline Workflow or size arguments. Do not ask users to paste a key into chat. For a temporary cloud camera test, use `streams_connect` and `streams_preview` instead of leaving a persistent deployment running.
 
 For scheduled processing, prepare the requested schedule and confirm that
 `cloud_streams_job_schedule_set` is available before creating a job. Prefer
