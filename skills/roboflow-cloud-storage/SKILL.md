@@ -31,6 +31,11 @@ in automatically. Two pieces work together:
 credential, create the datasource, validate access, and start the first mirror
 run. Prefer it for new setups.
 
+Before confirmation, identify the credential to reuse or create, bucket and
+glob scope, datasource and shared mirror settings to create, and whether the
+default `trigger=true` will start a paid run that can add, detach or remove
+workspace Sources. Obtain approval for that concrete setup and run.
+
 - Reuse a credential: pass `credential_id` (from `credentials_list`).
 - Create a new credential: pass `credential_name` + `credential_type` (the
   secret is collected securely out-of-band — see Security).
@@ -90,11 +95,11 @@ rule selects a subset and controls sync behavior:
   lines list object paths to import.
 - `id` — rule id (auto-generated; pass an existing id on update to edit in place).
 - `settings` (omitted keys use server defaults):
-  - `removeOrphanedSourcesWhenDisappeared` (default true) — delete mirrored
-    images when the source object is removed.
+  - `removeOrphanedSourcesWhenDisappeared` (default false) — remove an orphaned
+    mirrored Source after its bucket path is removed or detached when enabled.
   - `namingStrategy` (`fullPath`|`fileName`|`eTag`|`metadata`, default
     `fullPath`); `namingStrategyMetadataKey` required when `metadata`.
-  - `updateImageWhenNewer` (true) / `updateImageStrategy` (`overwrite`).
+  - `updateImageWhenNewer` (default true) / `updateImageStrategy` (default `overwrite`).
   - `updateMetadataWhenNewer` (true) / `updateMetadataStrategy`
     (`mergeBucketWins` default; also `overwrite`|`merge`|`mergeUserWins`|
     `untilFirstChange`|`append`).
@@ -115,11 +120,18 @@ rule selects a subset and controls sync behavior:
 
 ### Images held for screening
 
-For a datasource covered by an On Upload screening automation, new images and
-overwrites with changed pixels are held until its Workflow allows or redacts
-them. A changed-pixel overwrite detaches the prior Source from the bucket path;
-if screening rejects the replacement, that path can have no Source. An
-overwrite with unchanged pixels can update the existing Source in place.
+With an active On Upload screening gate, a new image without an eligible
+same-scope reusable Source is held until its Workflow allows or redacts it;
+rejected images never become Sources. Reuse checks workspace, visibility,
+folder and restrictions, not just matching pixels. When
+`updateImageWhenNewer` ingests changed bytes and the pixels change, an
+overwrite detaches the prior Source from the bucket path. The datasource's
+`removeOrphanedSourcesWhenDisappeared` policy (default false) determines
+whether a detached Source is cleaned up. Even when enabled, cleanup deletes
+only a mirror-created Source with no remaining bucket, Project or Dataset link;
+an adopted upload is untracked from this bucket, not deleted. Existing links
+and annotations are not evidence that the new path was accepted. Rejection can
+leave the path with no Source. Unchanged pixels can update the Source in place.
 
 A completed mirror run can precede screening verdicts. Call
 `datasource_job_get(config_id, job_id)` with the datasource id and a `batchId`
@@ -127,13 +139,36 @@ from `datasource_trigger`. In `counters.INGEST_FILE.meta`,
 `imageHeldForScreening` counts images held in this run, including changed-pixel
 overwrites; `imageScreeningSkipped` counts object versions an earlier sync
 already held that remain pending or were rejected. Neither counter is a count
-of available Sources. Check screening verdicts before treating held images as
-available.
+of available Sources or a live verdict count. Check individual verdicts with
+`images_screening_status(image_id)` only when an authoritative held ID is
+available. If IDs are absent, report per-image outcomes as unverified rather
+than inferring rejection from the counters or repeating the mirror run.
 
-An On Sync automation may run a batch Workflow after the mirror. Its job waits
-for eligible new-image verdicts and search indexing, and can fail if no
-eligible images are admitted. It does not wait for held overwrites. Check the
-batch job separately from the mirror run before reporting its outcome.
+An On Sync automation may run a batch Workflow after the mirror. A held
+changed-pixel overwrite is not selected by that run; a later changed path
+with no Source is treated as a new-image hold and its On Sync task may await
+the verdict. If no tagged new Source or promotable hold remains, no job is
+launched. If a task was launched and all its awaited holds are rejected, its
+`waitForScreening` step fails before a durable batch job is registered. Check
+the pipeline task with `batch_processing_asset_library_task_get(task_id)` or
+`async_tasks_get(task_id)` when its ID is available; after registration, use
+`batch_processing_job_get(job_id)` for the durable job. A missing job alone
+does not identify the cause: entitlement, automation or key availability may
+also prevent launch. If no task or job can be correlated, say the On Sync
+outcome is unverified. Mirror completion alone does not prove batch success.
+Do not rerun a completed mirror just because screening is pending.
+
+If a late verdict for an older held version attaches it to a path whose bucket
+object has since changed, check the current Source and
+`updateImageWhenNewer` before promising reconciliation. A later sync picks up
+newer bytes for an existing Source only when that setting is enabled (the
+default); when disabled, the mirror pins its earlier bytes. A path with no
+Source is a new import and can fetch current bytes. Enabling updates changes a
+shared datasource setting, so obtain approval before changing it. Before
+recommending or triggering a manual resync, explain that it can consume credits
+and change mirrored Sources, and obtain the user's approval. Check the prior
+run, task and available per-item verdicts first so an uncertain retry does not
+duplicate work.
 
 ### Videos held for screening
 
@@ -173,6 +208,9 @@ fail.
 | `datasource_validate` | Check bucket access before a run |
 | `datasource_trigger` | Start a mirror run (consumes credits) |
 | `datasource_job_get` | Poll a mirror run's status and counters, including skipped screened videos |
+| `images_screening_status` | Check a known held image ID's verdict; an absent ID leaves the individual outcome unverified |
+| `batch_processing_asset_library_task_get` / `async_tasks_get` | Inspect a known On Sync pipeline task before a durable batch job exists |
+| `batch_processing_job_get` | Inspect a registered On Sync batch job by its returned job ID |
 | `video_upload_status` | Check a known mirrored video upload ID for its final status and video ID |
 
 ## Related Pages

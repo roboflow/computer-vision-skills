@@ -45,18 +45,39 @@ batch; the two input paths differ only in **who fills that batch**:
 
 "Datasource" and "bucket mirror" are one thing: a datasource is the
 user-facing name for a bucket-mirror config, the importer that fills the
-Asset Library. An On Sync automation can run a Workflow after the mirror. On a
-datasource covered by On Upload screening, new images and changed-pixel
-overwrites are held until the screening Workflow allows or redacts them;
-mirror completion alone does not make them available Sources. Changed-pixel
-overwrites detach the prior Source from the bucket path, which can remain
-without a Source after rejection. The On Sync batch job waits for eligible
-new-image verdicts and search indexing, and can fail if none are admitted. It
-does not wait for held overwrites. Inspect that job separately from the mirror
-run. Use `datasource_job_get(config_id, job_id)` to read
+Asset Library. With an active On Upload gate, new images without an eligible
+same-scope reusable Source are held until screening allows or redacts them.
+When `updateImageWhenNewer` ingests changed bytes, a changed-pixel overwrite
+detaches the old Source from the bucket path. The datasource orphan policy
+(default `removeOrphanedSourcesWhenDisappeared=false`) controls its cleanup;
+even when enabled, it deletes only mirror-created Sources without another
+bucket, Project or Dataset link; adopted uploads are only untracked. Rejection
+can leave the path empty. Unchanged pixels can update in place.
+An On Sync automation selects tagged new Sources and promotable new-image
+holds, not held overwrites. A later change to a path with no Source can be a
+new-image hold that its task awaits. No job launches if neither eligible group
+remains. An already launched pipeline task fails if all awaited holds reject,
+possibly before durable job registration. Use `datasource_job_get(config_id,
+job_id)` with the mirror's `batchId` to read
 `counters.INGEST_FILE.meta.imageHeldForScreening` and
-`counters.INGEST_FILE.meta.imageScreeningSkipped`; these count held images and
-previously held object versions, respectively, not available Sources.
+`counters.INGEST_FILE.meta.imageScreeningSkipped`. These are historical hold
+and skip counts, not available Sources or live verdicts. With an authoritative
+held ID, use `images_screening_status(image_id)`; otherwise state individual
+outcomes are unverified. Inspect a known On Sync task with
+`batch_processing_asset_library_task_get(task_id)` or `async_tasks_get(task_id)`;
+only after registration inspect its `jobId` with `batch_processing_job_get`.
+If no task or job is correlated, leave the outcome unverified. Mirror
+completion and an absent durable job do not establish success or why no job
+launched. Do not repeat a completed sync solely because screening is pending.
+If a late verdict attaches an older held version after the bucket path changed,
+check the current Source and `updateImageWhenNewer` before promising
+reconciliation. A later sync picks up newer bytes for an existing Source only
+when that setting is enabled (the default); disabling it pins earlier bytes.
+A path with no Source can import the current bytes. Obtain approval before
+enabling updates because it changes a shared datasource setting. Before
+suggesting or starting a manual resync, explain its credit cost and possible
+changes to mirrored Sources and obtain approval; inspect the prior task and
+available verdicts first.
 
 In pipeline terms: a staged job is the T of an ETL flow (no load ever
 happens), and an Asset Library job is the T of an ELT flow — the load
