@@ -76,7 +76,22 @@ Base URL: `https://app.roboflow.com`
 | View edge devices and their camera feeds | `/{ws}/deployment-manager/devices` | MCP: `devices_list`, then `devices_streams_list` for the selected device; Cloud Stream preview and recording require a separate cloud source. |
 | Batch processing | `/{ws}/deployments?tab=batch` | -- |
 | Monitor Vision Events by use case, site or station | `/{ws}/vision-events` | Site/station boards appear when admins configure their metadata keys. Counts cover the workspace lookback; trends compare its recent and earlier halves. MCP event search: `vision_events_query` with a use case ID. The leaderboard route requires a Firebase web session. |
+| Read a known Vision Event's comments | `/{ws}/vision-events?useCase={useCaseId}&tab=search&eventId={eventId}` | Opens Search event detail and comments. The URL selects by event ID alone; use a timestamped MCP read when IDs repeat. |
+| Open Operator Feedback Review | `/{ws}/vision-events?useCase={useCaseId}&tab=review` | The Review tab requires the `VisionEventsReviewQueue` feature and `view_vision_events`; a compatible project and eligible session are needed to see queue comments. |
 | Upload custom model weights | `/{ws}/{proj}/deploy` -> Upload | Python SDK: `version.deploy(model_type, path)` |
+
+A use-case-only Vision Events URL does not select an event. For an exact
+comment thread when event IDs repeat, resolve `eventTimestamp` with
+`vision_events_query`, then call
+`vision_events_comments_list(use_case_id, event_id, timestamp=eventTimestamp)`.
+A refused read does not establish an empty thread. The Review session also
+needs reviewable frames, `dataset.upload`, `create_job` and an available lease;
+its queue can exclude a known event. Comments appear beside selected-frame
+feedback but do not make a correct, incorrect or inconclusive decision.
+Composing requires `create_vision_events` and an active use case. If Review
+has no eligible result, use Search event detail or the timestamped MCP thread;
+do not infer that comments or feedback are absent. See
+`skill://roboflow/roboflow-inference/vision-events.md`.
 
 ## Workflows
 

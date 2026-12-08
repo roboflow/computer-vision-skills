@@ -57,6 +57,30 @@ The leaderboard and admin settings routes require a Firebase web session cookie.
 For MCP event searches, use `vision_events_query` with a use case ID instead of
 calling those web routes with an MCP API key.
 
+## Operator Feedback Review
+
+Open `/{workspace}/vision-events?useCase={useCaseId}&tab=review` for the
+Operator Feedback Review queue. The Review tab appears only when the workspace
+has the `VisionEventsReviewQueue` feature and the signed-in user has
+`view_vision_events`. It opens a project picker, not an arbitrary event. A
+session needs an eligible selected project, `dataset.upload` and `create_job`,
+reviewable frames, and an available review lease. Suggested projects must be
+folder-visible and of a compatible type: object detection, instance
+segmentation, keypoint detection, or classification (a missing project type
+defaults to object detection). When candidate frames have predictions, a
+project must share a prediction class; when none has predictions, compatible
+projects can be offered without class overlap.
+
+A queue frame needs a live event in the lookback window with operator feedback
+and a usable input source ID (falling back to its rendered source ID). Search
+filters carried into the session can narrow the queue. Live review decisions,
+missing Source records, and frames already in the selected project exclude
+results. Frames sharing a source ID are deduplicated. A displayed zero marked
+as a lower bound can still hide reviewable frames. No eligible project or
+frame means no actionable result in this Review session; it does not establish
+that an event has no feedback or comments. For a known event, use Search or
+`vision_events_comments_list` instead.
+
 ## Retrieve event images
 
 `vision_events_query` returns image IDs in `events[].images[]`. Use `sourceId`
@@ -100,41 +124,106 @@ bulk-ingest delay does not apply to them.
 ## Event comments
 
 Comments are notes on an event, separate from operator feedback. They do not
-mark an event correct or incorrect, change its feedback status, or establish
-that a review is correct. Find the event and its `timestamp` with
-`vision_events_query` before commenting. When several events share an
-`eventId`, pass the selected event's exact timestamp to
+mark an event correct, incorrect, or inconclusive, change its feedback status,
+or make an Operator Feedback Review decision. They appear on the selected
+non-feedback event's detail view in Search at
+`/{workspace}/vision-events?useCase={useCaseId}&tab=search&eventId={eventId}`
+and beside operator feedback for a selected, eligible Review queue frame.
+The Review tab grants no extra comment permission: composing requires
+`create_vision_events` and an active use case. Before posting, tell the user
+that everyone who can see the event can see the comment and that deleting it
+later leaves its earlier text in revisions while the event remains readable.
+An inactive use case can retain a readable thread but refuses new comments and
+edits; that write refusal does not prove the event or comments are absent.
+For a refused write, check use-case status and the caller's scope and role
+before seeking access or retrying.
+
+The Search URL selects by `eventId` alone. If that ID occurs at several
+timestamps, it cannot guarantee the intended occurrence. Find the event and
+its `timestamp` with `vision_events_query` before commenting. When several
+events share an `eventId`, pass the selected event's exact timestamp to
 `vision_events_comments_list(use_case_id, event_id, timestamp)` and
 `vision_events_comment_create(use_case_id, event_id, body, timestamp)`;
 omitting it selects the most recent event with that ID. Use the timestamp as
-returned, including its fractional seconds and offset.
+returned, including its fractional seconds and offset. Use the timestamped
+MCP list call to inspect the exact thread when a Search link is ambiguous.
 
-List comments before editing or deleting to get `commentId`, `eventTimestamp`,
-`canEdit` and `canDelete`. Use
-`vision_events_comment_edit(use_case_id, event_id, comment_id, body)` only when
-`canEdit` is true. Only the author can edit, and editing replaces the current
-body while preserving earlier text in `revisions`. Use
+With a read-capable credential, list comments before editing or deleting to
+get `commentId`, `eventTimestamp`, author identity, `canEdit` and `canDelete`.
+Use `vision_events_comment_edit(use_case_id, event_id, comment_id, body)` only
+when `canEdit` is true. Only the author can edit, and editing replaces the
+current body while preserving earlier text in `revisions`. Use
 `vision_events_comment_delete(use_case_id, event_id, comment_id)` only when
-`canDelete` is true and the user has confirmed deletion. The author or a member
-with Manage Vision Events permission can delete. A deleted comment remains in
-the thread with an empty body and its earlier text in `revisions`; it cannot be
-edited or restored. A raw API key comments as that key, so another key cannot
-edit its comments.
+`canDelete` is true and the user has confirmed the event, comment text, author
+and deletion. The author or a member with Manage Vision Events permission can
+delete; removing another author's words is moderation. The platform API
+accepts `vision-events:manage` for moderation, but the connected MCP tool's
+declared scope determines whether manager-only OAuth can invoke it. A deleted
+comment remains in the thread with an empty body and its earlier text in
+`revisions`; it cannot be edited or restored. An OAuth connection comments as
+its user; a raw API key comments as that key, so another key cannot edit its
+comments. A write-only or manager-only credential may not read the thread:
+a read refusal does not prove a comment is absent or a write failed.
+Use an authorized read-capable credential or report the state as uncertain.
+An empty `comments` list from `vision_events_comments_list` for a confirmed
+live, exact event means that resolved thread is empty; a 403 or 404 does not
+establish that.
+
+The in-app Solutions agent's `visionEvents.comments`, `addComment`,
+`editComment` and `deleteComment` act as the signed-in user, subject to that
+user's permissions. Its comment pages are bounded: if `omittedOlderComments`
+is nonzero, pass `olderCursor` as `before` to read older comments. Before
+editing `bodyTruncated` text, fetch that `commentId` in full. To inspect
+history, call `visionEvents.comments` with `commentId` and
+`includeHistory=true` to obtain revision IDs. Page older revisions with
+`revisionsBefore`; fetch any `bodyOmitted` or `bodyTruncated` revision by
+`revisionId` before asserting its contents. Omitted text or pages do not show
+that no older discussion exists. Its comment read and add actions also select
+the most recent event with an ID when
+`eventTimestamp` is omitted, so pass the selected event's timestamp.
+For in-app actions, use `created` or `edited` with the returned `comment` as
+confirmation; `unchanged` and `already_deleted` do not mean this action made
+a change. Treat `not_allowed`, `not_found` and `conflict` as refusals to
+investigate rather than successful posts. Post only when the user asks; show
+and confirm agent-written wording first. Before moderating someone else's
+comment, identify its author and text and confirm that deletion with the user.
 
 If a create, edit or delete response is lost or a server error leaves its
-outcome uncertain, list the comments before trying again. For an edit or
-deletion, pass the comment's `eventTimestamp` to the list call and inspect its
-current body, deletion state and revisions. A second create could duplicate a
-comment, and a second edit could overwrite newer text. If the first create is absent, confirm it failed
-before posting again; it may still be saving.
+outcome uncertain, use a read-capable credential to list the exact timestamped
+thread before considering another write. For an edit or deletion, pass the
+comment's `eventTimestamp` to the list call and inspect its current body,
+`deletedAt` and revisions. A second create could duplicate a comment, and a
+second edit could overwrite newer text. An empty thread while the first post
+may still be in flight does not prove failure; do not blindly repost. If read
+access is refused, obtain authorized read access or report uncertainty.
+The web app restores a failed in-flight post's draft and error when that event
+is reopened after moving away. Report a post as saved only from a confirmed
+create response with its `commentId` or from a read of the saved comment;
+an unsent draft is not a post.
+
+After an uncertain moderation delete, a read-capable credential may observe
+`deletedAt` in that exact thread. Report observed deletion separately from
+audit confirmation: deletion can persist before moderation audit writing
+fails. Without a readable thread, leave deletion state uncertain. Do not
+repeat deletion merely to seek an audit entry.
 
 ## Deleting events and optional media
 
-Ask the user to confirm the use case, event IDs and whether media should also be
-removed before `vision_events_delete`. Event deletion is soft; media stays by
-default. `delete_media=true` permanently removes only media with no other live
+Before `vision_events_delete`, explain that deleting the parent event makes
+its comments and revisions unreadable and initiates physical purge regardless
+of `delete_media`. Deleting a use case also makes its threads unreadable and
+initiates purge. Purge or retry queueing can fail, so an unreadable thread does
+not prove physical cleanup completed. Ask the user to confirm the use case,
+event IDs, affected threads, list memberships and whether media should also be
+removed. An ID-only delete can affect several timestamped occurrences with the
+same ID. Event deletion is soft; media stays by default. `delete_media=true`
+permanently removes only media with no other live
 event, project, Dataset, Eval Dataset or bucket-mirror references. It additionally
 needs `project:update` with `vision-events:manage`; folder-scoped API keys cannot
 request media deletion. Read `deleted`, `notFound` and `media.deleted/kept/failed`:
 kept media was not removed, and cleanup failure can follow successful event
-deletion. Report those outcomes separately.
+deletion. Report those outcomes separately from unverified comment purge. A
+deleted or aged-out event has no readable thread. After an uncertain event
+delete, check current events and exact comments only when authorized; a 404
+comment read establishes unreadability, not completed purge. Do not blindly
+repeat the deletion.
