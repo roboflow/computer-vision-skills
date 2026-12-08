@@ -79,10 +79,10 @@ For project creation, use `folders_list` to find a visible destination, then `pr
 |------|-------------|--------------|
 | Project (auto-redirect) | `/{workspace}/{project}` | Redirects to most relevant sub-page based on state |
 | Upload | `/{workspace}/{project}/upload` | Drag-and-drop images/videos, import from cloud (S3/GCS/Azure) |
-| Annotate | `/{workspace}/{project}/annotate` | Annotation board with batches and jobs |
+| Annotate | `/{workspace}/{project}/annotate` | Requires `dataset.annotate`; the board shows caller-visible batches and jobs, and without `view_all_jobs` its job cards show only jobs assigned to the caller as labeler |
 | Image editor | `/{workspace}/{project}/images/{imageId}` | Open a resolved image directly for annotation and correction |
-| Annotate batch | `/{workspace}/{project}/annotate/batch/{batchId}` | Annotate specific batch, create jobs, auto-label |
-| Annotate job | `/{workspace}/{project}/annotate/job/{jobId}` | Work on specific annotation job |
+| Annotate batch | `/{workspace}/{project}/annotate/batch/{batchId}` | Requires `dataset.annotate` to open. A classification member with only `update_label` may read the signed-in batch Source list without opening this page. |
+| Annotate job | `/{workspace}/{project}/annotate/job/{jobId}` | Known-job page requiring `dataset.annotate` and applicable job and editor access; a hidden board card or denied page does not prove an empty roster. See `skill://roboflow/roboflow-data-management/labeling.md` before review. |
 | Images | `/{workspace}/{project}/images` | Grid view of all images, search, filter by tag/class/split |
 | Browse | `/{workspace}/{project}/browse` | Dataset image browser |
 | Explore | `/{workspace}/{project}/explore` | Visual dataset exploration |
