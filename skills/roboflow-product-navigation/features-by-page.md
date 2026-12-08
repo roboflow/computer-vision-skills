@@ -104,9 +104,10 @@ Base URL: `https://app.roboflow.com`
 |--------|---------|-------------|
 | Search for datasets | `universe.roboflow.com` -> search | MCP: `universe_search` |
 | Search for models | `universe.roboflow.com` -> search (filter: has model) | MCP: `universe_search` |
-| Read an exact public project or version link | `universe.roboflow.com/{user}/{proj}` (optionally `/dataset/{version}` or `/model/{version}`) | MCP: `projects_get(project_id="{user}/{proj}")`; for a named version, `versions_get(project_id="{user}/{proj}", version_number={version})`. Report an unavailable exact link; do not substitute a search result. |
+| Read an exact public project or version link | `universe.roboflow.com/{user}/{proj}` (optionally `/dataset/{version}`) | When connected, MCP: `projects_get(project_id="{user}/{proj}")`; for a named version, `versions_get(project_id="{user}/{proj}", version_number={version})`. Before connection, verify in the public overview and model picker. A supplied `/model/{version}` URL redirects without selecting the version: retain it. Report an unavailable exact version or an unresolved access refusal; do not substitute a search result. |
 | Fork dataset to workspace | `universe.roboflow.com/{user}/{proj}` -> Fork | -- |
-| Try a pretrained model | `universe.roboflow.com/{user}/{proj}/model` | MCP: `models_infer` with universe model ID |
+| Try a pretrained model | `universe.roboflow.com/{user}/{proj}` -> select the exact available model/version | MCP: `models_infer(model_id=<selected displayed ID>, image=<HTTPS URL or base64 image>)`; this runs one image and returns JSON, without deploying a model. |
+| Connect an assistant to Roboflow from a Universe model | `universe.roboflow.com/{user}/{proj}` -> select exact model/version -> Deploy Model > MCP > Install the Roboflow MCP Server | Pick the actual client tab: Claude, Claude Code, ChatGPT, Cursor, Codex, or Microsoft. Follow its `AgentInstallSteps` and destination, then sign in to Roboflow, choose a workspace, review access, and Allow. The extra Claude connector link appears only on the Claude Code tab. Opening or copying setup is not connection, deployment, or inference; see `skill://roboflow/roboflow-universe/SKILL.md`. |
 | Download dataset | `universe.roboflow.com/{user}/{proj}` -> Download | Python SDK: `rf.universe(user, proj).version(v).download(fmt)` |
 
 ## Team & Workspace Management

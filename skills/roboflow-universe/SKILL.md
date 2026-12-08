@@ -17,13 +17,13 @@ Open repository of 1M+ computer vision datasets and 50K+ pre-trained models at `
 | Project | `universe.roboflow.com/{owner}/{project}` | Overview, classes, metrics, license, fork |
 | Images | `universe.roboflow.com/{owner}/{project}/browse` | Browse images with annotations |
 | Dataset version | `universe.roboflow.com/{owner}/{project}/dataset/{version}` | Version details, splits, download |
-| Model | `universe.roboflow.com/{owner}/{project}/model/{version}` | Try model, metrics, deploy snippet |
+| Model overview | `universe.roboflow.com/{owner}/{project}` | Select an available model/version, try it, or open Deploy Model. `/model` and `/model/{version}` redirect here; the numbered redirect does not retain the version selection. |
 
 ## Searching Universe
 
 ### MCP Tool
 
-When the user supplies a Universe project link such as `https://universe.roboflow.com/{owner}/{project}`, keep that exact owner and project. Call `projects_get(project_id="{owner}/{project}")` to read the public project. For a link naming a version, such as `/dataset/{version}` or `/model/{version}`, also call `versions_get(project_id="{owner}/{project}", version_number={version})`. If the exact project or version is unavailable, say that the supplied link could not be resolved and ask the user to check it. Do not replace it with a similarly named result from search.
+When the user supplies a Universe project link such as `https://universe.roboflow.com/{owner}/{project}`, keep that exact owner and project. If MCP is already connected, call `projects_get(project_id="{owner}/{project}")` to read the public project. For a link naming a version, such as `/dataset/{version}` or `/model/{version}`, also call `versions_get(project_id="{owner}/{project}", version_number={version})` and compare the returned version with the requested one. Before MCP connection, verify what is visible on the public Universe overview and its model picker; do not claim an MCP read occurred. The numbered model route redirects to the overview, so retain the version from the original URL and select it there. If the exact public project or version is unavailable, report that; if an MCP read is refused and the public page cannot verify it, report the access or verification gap and ask the user to check the link or access. Do not replace it with a similarly named result from search. A dataset version alone does not prove that a runnable model exists for it.
 
 Use `universe_search` to discover datasets/models when the user asks for alternatives or describes a topic without an exact project link. Pass a descriptive query (e.g. "hard hat detection construction site").
 
@@ -135,15 +135,34 @@ When exporting a public version through `versions_export(project_id, version_num
 
 ## Using a Universe Model
 
+### Connect an MCP client from the model overview
+
+On `https://universe.roboflow.com/{owner}/{project}`, use the model picker to select the **exact available version and model** the user named. Check the model ID displayed for that selection before opening **Deploy Model** > **MCP** > **Install the Roboflow MCP Server**. If that version has no selectable model, report it; if several models match and the user's choice is unclear, ask which model they mean. The dialog shows the selected model ID to try after connection. A `/model/{version}` link redirects to the overview and does not select that version for you.
+
+Choose the tab for the user's actual client. Each tab renders that client's `AgentInstallSteps` from `AgentIntegration/agents.tsx::getAgent`; follow its current steps and destination rather than treating one client's link or commands as universal:
+
+| Client tab | Current setup path |
+|------------|--------------------|
+| Claude | In Claude, Customize > Plugins > Roboflow > Add. |
+| Claude Code | Register the `roboflow/computer-vision-skills` marketplace, install the `roboflow` plugin, then run `claude mcp login plugin:roboflow:roboflow` and check `claude mcp list`. The extra **Add Roboflow to Claude** connector link is shown on this tab only. |
+| ChatGPT | In ChatGPT, Plugins > Roboflow > Install plugin; confirm the connected account in plugin settings. |
+| Cursor | In the Cursor web app, Customize > Browse Marketplace > Roboflow > Add Plugin > Sign In; confirm Plugin Connected. |
+| Codex | Follow the Codex tab's **Add to Codex** link. Its setup guide uses the ChatGPT plugin installation and connected-account check shared with Codex. |
+| Microsoft | Use an eligible Microsoft 365 work account with a Copilot license and Cowork plugin admin access; Plugins > Cowork > Roboflow MCP > Connect. Confirm the connection. |
+
+Before asking the user to connect, explain that the steps install or configure the Roboflow plugin in their chosen client and authorize access to the workspace they select. On first use, complete Roboflow sign-in, choose the intended workspace, review the requested access, and select **Allow**; then check that the client shows Roboflow as connected. Opening the dialog, selecting a tab, copying steps, or installing a plugin alone does not establish the connection. Connection setup does not deploy or run the selected model or change the MCP server API. If sign-in, workspace selection, or access approval fails or is declined, report the client as unconnected and use that client's setup or access recovery; do not report a deployment.
+
+After connection, use the exact model ID shown in the dialog for a requested one-image check: `models_infer(model_id=<displayed model ID>, image=<HTTPS URL or base64 image>)`. The ID can be a legacy `{project}/{version}` or registered `{workspace}/{model-slug}` ID; do not fabricate an `{owner}/{project}/{version}` inference ID. `confidence` and `overlap` are optional and each defaults to `0.5`. Read the returned `model_id` and JSON `result` as inference output, not as a deployment confirmation. Empty predictions mean no predictions were returned for that image at the applied thresholds; they do not show that the version is unavailable. An empty or uninterpretable result does not establish a useful prediction. If inference is refused or the selected ID is unusable, report the failure for that exact ID and check its availability or access before retrying; do not silently switch versions.
+
 ### Direct Inference via Workflows
 
 1. Create a Workflow in Roboflow
 2. Add a model block
 3. Switch to **Public Models** tab
-4. Paste the model ID from the Universe model page (copy icon at top)
+4. Paste the selected model ID copied from the Universe overview or Deploy Model dialog
 5. Click **Use model ID**
 
-Model ID format: `{owner}/{project}/{version}` (shown on Universe model page).
+Use the selected model ID as shown. Legacy version models use `{project}/{version}`; registered models may use `{workspace}/{model-slug}`.
 
 ### Checkpoint Training
 

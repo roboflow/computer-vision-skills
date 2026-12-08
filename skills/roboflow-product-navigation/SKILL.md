@@ -120,8 +120,12 @@ For project creation, use `folders_list` to find a visible destination, then `pr
 |------|-------------|--------------|
 | Universe home | `universe.roboflow.com` | Search datasets/models, trending projects |
 | Dataset page | `universe.roboflow.com/{user}/{project}` | Overview, images, classes, download, fork |
-| Model page | `universe.roboflow.com/{user}/{project}/model` | Try model, API snippet, deploy |
+| Model overview | `universe.roboflow.com/{user}/{project}` | Select an available model/version, try it, or open Deploy Model. `/model` and numbered `/model/{version}` redirect here; the numbered redirect does not retain the selection. |
 | Dataset browse | `universe.roboflow.com/{user}/{project}/browse` | Explore images with annotations |
+
+For an exact public model link, preserve its Universe owner, project, and version. If MCP is connected, verify the project with `projects_get(project_id="{user}/{project}")` and any named version with `versions_get(project_id="{user}/{project}", version_number={version})`. Before connection, use the public Universe overview and its model picker to verify the requested version and model; do not claim an MCP read occurred. Select the exact available model and check the displayed model ID. If it is unavailable, or an MCP read is refused and the public page cannot verify it, report that instead of substituting a search result. These Universe routes are separate from `https://app.roboflow.com/{workspace}/{project}` project and deployment routes above.
+
+For connection instructions, open **Deploy Model** > **MCP** > **Install the Roboflow MCP Server** on that selected model. Choose the user's client tab: Claude, Claude Code, ChatGPT, Cursor, Codex, or Microsoft. Follow that tab's `AgentInstallSteps` and client-specific destination; the extra **Add Roboflow to Claude** connector link appears on the Claude Code tab only. The user must sign in to Roboflow, choose a workspace, review access, and allow the connection. Opening the dialog or copying instructions has not connected the client, deployed the model, or run inference. A later one-image `models_infer(model_id=<displayed ID>, image=<HTTPS URL or base64 image>)` call is separate. See `skill://roboflow/roboflow-universe/SKILL.md` for the six setup paths and model ID handling.
 
 ### Other Pages
 
