@@ -75,8 +75,14 @@ already happened, via uploads or a datasource mirror.
   inline-spec option.
 - API key: the inference-cli reads `ROBOFLOW_API_KEY` from the environment.
   The user should provision a key through Roboflow's account controls and set
-  it locally. Never ask for a private key in chat, print it, put it in a
-  command argument, or create a new key without an explicit user request.
+  it locally. If they explicitly request a new key, follow
+  `skill://roboflow/roboflow-api-reference/api-key-management.md`: under media
+  restrictions a non-admin OAuth caller without Manage Data Sensitivity gets
+  a pre-creation 403. Ask an authorized administrator to review access; do
+  not broaden scopes or switch credentials to bypass it. Reconcile an
+  uncertain result before another attempt. Never ask for a private key in
+  chat, print it, put it in a command argument, or create a new key without
+  an explicit user request.
 
 ## Where each step runs, and why
 

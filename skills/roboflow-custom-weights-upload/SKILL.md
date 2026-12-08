@@ -37,7 +37,8 @@ environment used for training (it already has `torch` and the matching
    hunting for one — permission systems rightly block that. If
    `ROBOFLOW_API_KEY` is already set in the environment
    (`test -n "$ROBOFLOW_API_KEY"`) or the working project has a `.env` that
-   defines it, use it. Otherwise mint a scoped key with the MCP
+   defines it, use it. Otherwise explain the proposed scopes and folder access,
+   obtain authorization to create a credential, and mint a scoped key with the MCP
    `api_keys_create` tool — it returns the secret once (`api_keys_roll` is
    the only other tool that does; `api_keys_list` / `api_keys_get` return
    masked metadata) — and write it yourself to a `.gitignore`'d `.env` as
@@ -64,9 +65,15 @@ environment used for training (it already has `torch` and the matching
    preflight below only confirms the key and the workspace read, not the
    deploy scope.
 
-   If the `api_keys_create` call is denied (permission systems may flag
-   credential creation during an upload task) or unavailable, do not work
-   around the denial. Ask the user to choose: (a) explicitly authorize
+   If `api_keys_create` returns the media-restriction 403, no key was created:
+   a non-admin OAuth caller needs Manage Data Sensitivity to receive the
+   one-time secret, even after the feature is switched off on a workspace that
+   previously restricted media. Ask an authorized administrator to review
+   access; do not switch credentials, drop scopes, or roll a key to bypass it.
+   See `skill://roboflow/roboflow-api-reference/api-key-management.md` for
+   uncertain results and key-read limits. If credential creation is denied by
+   the client permission system or unavailable, do not work around the denial.
+   Ask the user to choose: (a) explicitly authorize
    minting a temporary scoped key, which you revoke with `api_keys_revoke`
    after the upload; (b) set `ROBOFLOW_API_KEY` themselves in their shell or
    a `.env`; or (c) point you at an existing `.env` that already defines it.
