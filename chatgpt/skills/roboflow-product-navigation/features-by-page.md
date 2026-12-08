@@ -76,6 +76,8 @@ Base URL: `https://app.roboflow.com`
 | Run inference on image | `/{ws}/{proj}/deploy` -> Try tab | MCP: `models_infer` |
 | Set up dedicated deployment | `/{ws}/deployments?tab=dedicated` | API |
 | View edge devices and their camera feeds | `/{ws}/deployment-manager/devices` | MCP: `devices_list`, then `devices_streams_list` for the selected device; Cloud Stream preview and recording require a separate cloud source. |
+| Set up ongoing live-camera PPE monitoring | `/{ws}/apps/ppe-detection` | Built-in Safety Compliance, also launched from Apps; offer only with verified `FirstPartyApps`, `viewStreamProcessing`, and `view_apps` or `manage_apps`. Setup needs camera management, an eligible source, a current estimate and credits. See [Safety Compliance](#safety-compliance). |
+| Apply for Stream Enablement | `/{ws}/deployments?tab=cloud-streaming` -> Stream Enablement Program -> Apply Now | Signed-in full Cloud Streaming page with `viewStreamProcessing` access. The `sent` result means a contact application was submitted; opening the tab or booking a call does not enable a camera or start processing. |
 | Batch processing | `/{ws}/deployments?tab=batch` | -- |
 | Monitor Vision Events by use case, site or station | `/{ws}/vision-events` | Site/station boards appear when admins configure their metadata keys. Counts cover the workspace lookback; trends compare its recent and earlier halves. MCP event search: `vision_events_query` with a use case ID. The leaderboard route requires a Firebase web session. |
 | Upload custom model weights | `/{ws}/{proj}/deploy` -> Upload | Python SDK: `version.deploy(model_type, path)` |
@@ -98,7 +100,18 @@ Base URL: `https://app.roboflow.com`
 | Find or view a published Custom App | `/{ws}/apps`; published app at `/{ws}/apps/run/{appId}` | `view_apps` grants published-app viewing. MCP: `apps_list`, `apps_read` when available; see `skill://roboflow/roboflow-custom-apps/SKILL.md` |
 | Create or edit a Custom App draft | `/{ws}/apps` -> builder | `manage_apps` grants draft authoring. MCP: `apps_read_source`, `apps_read_contract`, `apps_create`, `apps_write_files` when available; see `skill://roboflow/roboflow-custom-apps/SKILL.md` |
 | Prepare a private draft preview | `/{ws}/apps/preview/{appId}` | `manage_apps` grants draft previews. MCP: `apps_preview` when available; see `skill://roboflow/roboflow-custom-apps/SKILL.md` |
+| Open the built-in Safety Compliance app or contact its team | `/{ws}/apps/ppe-detection` -> Talk to our team for contact | This is separate from a Custom App draft, published `/{ws}/apps/run/{appId}`, camera preview, and Vision Events search. Contact topics are deploy on a device, customize, help and feedback; `sent` confirms a message submission, not deployment. |
 | Publish a Cloud App | `/{ws}/apps/preview/{appId}` -> Publish | Requires `publish_apps` and a matching ready preview; Agent and OAuth publish calls are disabled. See `skill://roboflow/roboflow-custom-apps/SKILL.md` |
+
+### Safety Compliance
+
+Check the signed-in workspace feature and permissions before offering the route; failed or unknown checks do not establish access. Viewing is different from managing a camera. The app selects eligible workspace cameras or available public samples; temporary sources, uploaded clips with `videoUploadId`, and sources without persistent Workflows are excluded. A connector test stream with `kind=file` is not excluded solely by kind. Pull URL sources need a compatible GPU processor and available connection. If the source list is loading or inaccessible, report uncertainty; if no source passes, explain the blocker or guide an authorized user to Cloud Streaming camera setup. An offline but otherwise supported camera can be configured to resume later.
+
+The app can save camera rules and a private managed Workflow before processing begins; first estimate may need `manage_workflows` and a compatible source, a trashed graph needs `restore_workflow`, and recording may need `manage_vision_events` to create a use case. Before requesting an estimate or start, check that selected gear is available, SMS destinations are valid, and email destinations are accepted workspace members when unrestricted email is unavailable. Correct refused inputs or seek an authorized member; resolve incompatible camera setup before retrying.
+
+A current price estimate and available credits are required to start. Saved setup, a pending start, a job processing frames (**Monitoring**) and recorded Vision Events are distinct. Rules and monitoring persist after closing the page; an inspection update restarts active linked jobs and a paused camera uses the new version on resume. Inspect app camera and linked-job status before recovery or retry, especially after an uncertain start: paused or stopped may resume, blocked needs its error corrected, reconnecting or waiting needs a camera check, and starting or unavailable status is not success. A Cloud Stream job with `managedWorkflow: true` has intentionally null `workflowUrl` and `workflowSpecification`; the private Workflow is hidden from ordinary Workflow reads. Use the app, not a guessed editor URL or a generic 404 workaround. If the app is disabled, an authorized camera manager may stop existing monitoring there while recorded events remain.
+
+For an uncertain contact or enablement submission, inspect the form receipt before retrying; neither has a submission-status lookup.
 
 ## Universe (Pretrained Models & Datasets)
 

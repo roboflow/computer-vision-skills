@@ -339,6 +339,41 @@ or `cloud_streams_job_get` to inspect jobs. Cloud Stream preview and source
 recording require a cloud source; an edge feed's absence from this list does not
 mean the device feed is disconnected.
 
+`cloud_streams_jobs_list()` takes no arguments; read its `jobs[]`, then pass a
+returned `jobs[].id` to `cloud_streams_job_get(job_id)` and read its `job` for
+current state, `sourceId` and error details. Job lists are filtered by source
+access. An empty list, denied read or 404 does not prove that no camera is
+monitoring; report the visibility limit and use the authorized app view.
+For `managedWorkflow: true`, the job is an app-managed Safety Compliance
+deployment. Its `workflowUrl` and `workflowSpecification` are intentionally
+null, and `previewWorkflowId` and Workflow parameter keys are withheld. This
+does not mean the job lacks a Workflow. Ordinary `workflows_list` and
+`workflows_get` hide the private definition, and ordinary Workflow permissions
+exclude it from selection, editing, forking and deployment. Do not guess an ID,
+work around a generic 404, reconstruct the graph from job metadata, or use it
+as the `workflow_url` or inline specification for a new job. Keep status
+inspection available; if no ordinary eligible Workflow job remains, say so.
+This is the boundary enforced by `privateManagedWorkflow.ts::isPrivateManagedWorkflow`,
+`workflowPermissionsHelper.js`, and `videoSourcesService.js::publicJob`.
+For Safety Compliance rules, camera changes, pauses, resumes and updates, send
+an authorized user to `/{workspace}/apps/ppe-detection`, not a Workflow editor
+or the Cloud Streaming job page at
+`/{workspace}/cloud-streaming/streams/{sourceId}?job={jobId}` (only use actual
+returned IDs for job inspection). Do not substitute
+`cloud_streams_job_create` with any of its `workflow_url`,
+`workflow_specification` or `model_id` variants, or
+`cloud_streams_shared_job_create`, even with optional arguments omitted: these
+start ordinary potentially paid jobs, not Safety Compliance setup. The app's
+**Monitoring** status requires a running job with processed frames; a generic
+running state or saved setup alone does not prove live PPE monitoring.
+Inspect the app camera and linked job before recovery: a paused or stopped camera with saved rules may resume in the app
+after checking source and price; a blocked or errored job needs its error
+resolved; reconnecting or waiting calls for a source check; pending or missing
+status needs a refresh before claiming success.
+After an uncertain app estimate or start, check current state before retrying;
+reapplying successful rules can restart paid processing. The separate ordinary
+Cloud Stream Workflow and model procedures below apply only to nonprivate jobs.
+
 To add a camera that Roboflow pulls from an address or connected provider, check
 `video_pull_capabilities` for supported URL schemes and providers. Use
 `video_pull_create(name, provider={connectionId, cameraId, resolution?})` for a
@@ -672,7 +707,7 @@ pipeline.join()                       # blocks until video source ends or pipeli
 
 | Tool | Purpose |
 |------|---------|
-| `workflows_list` | List all workflows in the workspace |
+| `workflows_list` | List visible ordinary Workflows in the workspace; private managed app graphs are omitted |
 | `workflows_get` | Get a workflow's definition |
 | **`workflows_run`** | Run the published Workflow by `workflow_id` (URL slug); workspace comes from the connection. Optional `parameters`. |
 | `workflows_create` / `workflows_update` | Save a new Workflow, or a new definition of an existing one |
