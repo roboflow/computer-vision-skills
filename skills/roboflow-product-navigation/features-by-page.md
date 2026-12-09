@@ -21,8 +21,8 @@ Base URL: `https://app.roboflow.com`
 | Draw bounding boxes | `/{ws}/{proj}/annotate` | -- |
 | Draw polygons/masks | `/{ws}/{proj}/annotate` (select polygon/mask tool) | -- |
 | Annotate keypoints | `/{ws}/{proj}/annotate` (keypoint project) | -- |
-| Use AI auto-label | `/{ws}/{proj}/annotate/batch/{batchId}/autoLabel` | MCP: `annotations_save` with model predictions |
-| Use Label Assist (model-assisted) | `/{ws}/{proj}/annotate` -> toggle Label Assist | -- |
+| Label this image with AI | `/{ws}/{proj}/annotate` -> open an image -> Label with AI -> Labeling Method; choose an eligible AI Model, My Models or Public Models, then This image | `annotation_editor_open` opens the chat image editor; its controls may differ from the website. Review predictions and save before treating them as annotations. |
+| Auto Label all eligible images | `/{ws}/{proj}/annotate` -> open an annotation job or unassigned batch -> Label with AI -> All images; try and review This image before starting. The separate batch Auto Label page remains at `/{ws}/{proj}/annotate/batch/{batchId}/autoLabel`. | MCP: `autolabel_models_list`, optional `autolabel_preview`, then paid `autolabel_start` after choosing how existing labels are handled and getting approval. Follow returned `jobId` with `autolabel_job_get`; Dataset acceptance is separate. See `skill://roboflow/roboflow-data-management/labeling.md`. |
 | Use Smart Polygon (SAM) | `/{ws}/{proj}/annotate` -> Smart Polygon tool | -- |
 | Assign labeling to team | `/{ws}/{proj}/annotate/batch/{batchId}/createJob` | MCP: `annotation_jobs_create` |
 | Review annotation batches | `/{ws}/{proj}/annotate` | MCP: `annotation_batches_list`, `annotation_batches_get` |
