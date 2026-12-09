@@ -127,9 +127,10 @@ folder and restrictions, not just matching pixels. When
 `updateImageWhenNewer` ingests changed bytes and the pixels change, an
 overwrite detaches the prior Source from the bucket path. The datasource's
 `removeOrphanedSourcesWhenDisappeared` policy (default false) determines
-whether an unused Source is removed when no Project or other bucket link retains
-it; existing Project links and annotations are not evidence that the new path
-was accepted. Rejection can leave the path with no Source. Unchanged pixels can
+whether a detached Source is cleaned up. Even when enabled, cleanup deletes
+only a mirror-created Source without another bucket, Project or Dataset link;
+an adopted upload is untracked from this bucket, not deleted. Existing links
+and annotations are not evidence that the new path was accepted. Rejection can leave the path with no Source. Unchanged pixels can
 update the Source in place.
 
 A completed mirror run can precede screening verdicts. Call
