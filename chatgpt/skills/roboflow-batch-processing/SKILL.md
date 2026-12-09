@@ -68,7 +68,10 @@ If no task or job is correlated, leave the outcome unverified. Mirror
 completion and an absent durable job do not establish success or why no job
 launched. Do not repeat a completed sync solely because screening is pending.
 If a late verdict attaches an older held version after the bucket path changed,
-the next sync reconciles it. Before suggesting or starting a manual resync,
+read `datasource_get(config_id)` and check the current Source and matching
+rule's `updateImageWhenNewer`. A later sync updates an existing Source only
+when enabled; a path without a Source can import the current bytes. Enabling
+updates changes shared settings and needs approval. Before a manual resync,
 explain its credit cost and possible changes to mirrored Sources and obtain
 approval; inspect the prior task and available verdicts first.
 

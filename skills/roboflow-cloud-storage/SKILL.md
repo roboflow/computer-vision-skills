@@ -127,9 +127,10 @@ folder and restrictions, not just matching pixels. When
 `updateImageWhenNewer` ingests changed bytes and the pixels change, an
 overwrite detaches the prior Source from the bucket path. The datasource's
 `removeOrphanedSourcesWhenDisappeared` policy (default false) determines
-whether an unused Source is removed when no Project or other bucket link retains
-it; existing Project links and annotations are not evidence that the new path
-was accepted. Rejection can
+whether a detached Source is cleaned up. Even when enabled, cleanup deletes
+only a mirror-created Source without another bucket, Project or Dataset link;
+an adopted upload is untracked from this bucket, not deleted. Existing links
+and annotations are not evidence that the new path was accepted. Rejection can
 leave the path with no Source. Unchanged pixels can update the Source in place.
 
 A completed mirror run can precede screening verdicts. Call
@@ -158,7 +159,11 @@ outcome is unverified. Mirror completion alone does not prove batch success.
 Do not rerun a completed mirror just because screening is pending.
 
 If a late verdict for an older held version attaches it to a path whose bucket
-object has since changed, a new sync reconciles the current path. Before
+object has since changed, check the current Source and the matching rule's
+`updateImageWhenNewer` in `datasource_get(config_id)` first. A later sync
+updates an existing Source only when that setting permits newer bytes; with
+updates disabled it retains the older bytes. A path with no Source can import
+the current bytes. Enabling updates changes shared settings and needs approval. Before
 recommending or triggering that manual resync, explain that it can consume
 credits and change mirrored Sources, and obtain the user's approval. Check
 the prior run, task and available per-item verdicts first so an uncertain
