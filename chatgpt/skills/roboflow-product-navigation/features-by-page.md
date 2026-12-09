@@ -77,8 +77,46 @@ Base URL: `https://app.roboflow.com`
 | Set up dedicated deployment | `/{ws}/deployments?tab=dedicated` | API |
 | View edge devices and their camera feeds | `/{ws}/deployment-manager/devices` | MCP: `devices_list`, then `devices_streams_list` for the selected device; Cloud Stream preview and recording require a separate cloud source. |
 | Batch processing | `/{ws}/deployments?tab=batch` | -- |
-| Monitor Vision Events by use case, site or station | `/{ws}/vision-events` | Site/station boards appear when admins configure their metadata keys. Counts cover the workspace lookback; trends compare its recent and earlier halves. MCP event search: `vision_events_query` with a use case ID. The leaderboard route requires a Firebase web session. |
+| Monitor Vision Events by use case, site or station | `/{ws}/vision-events` | Site/station boards need configured metadata keys, a Firebase web session and View Vision Events access. Read `skill://roboflow/roboflow-inference/vision-events.md` for ranking, filters and recovery. MCP `vision_events_query(use_case_id=...)` searches one use case, not the board. |
 | Upload custom model weights | `/{ws}/{proj}/deploy` -> Upload | Python SDK: `version.deploy(model_type, path)` |
+
+The board counts only active, reachable use cases and live events in the
+workspace lookback; deleted and operator-feedback events are excluded. Missing
+site values are counted separately, not ranked. Missing station values can
+appear as unranked **Not Set** rows that do not open. With neither metadata key
+and no `rank` URL parameter, the use case table initially sorts by **Last
+Event**, even though its rank mode is volume. On a split board select a site,
+then choose a use case from the menu if a row has several. An absent or invalid
+site selection resolves automatically; check the displayed site before
+attributing a result to it. A board row covering part of a use case opens
+Search with available site, station and lookback filters; a complete row
+covering all its traffic opens unfiltered. Check the resulting filters. A
+partial, failed or empty board cannot support a
+winner. **Proven at Other Sites** requires an active site, complete results, a
+use case seen at another named site but absent here, and an enabled agent
+action with Manage Workflows permission. At most three appear. **Bring Here**
+starts an assisted request to choose a destination and camera or area, not a
+live deployment. A Proven row opens without source-site filters; apply its
+site and lookback before judging that site's outcomes. If loading fails, use
+**Try Again** where shown; the no-key table has no failure alert or retry
+button, so reload or retry later for a known failure.
+
+For a known non-feedback event's comments, use
+`/{ws}/vision-events?useCase={useCaseId}&tab=search&eventId={eventId}`. For an
+eligible frame in Operator Feedback Review, use
+`/{ws}/vision-events?useCase={useCaseId}&tab=review`. Offer the Review tab only
+when the `VisionEventsReviewQueue` feature and `view_vision_events` permission
+pass; a session also needs a compatible
+project, reviewable frames, `dataset.upload`, `create_job` and an available
+lease. The selected frame's comment thread sits beside operator feedback;
+comments do not decide its verdict. Composing needs `create_vision_events`.
+The queue
+can exclude the event, so an empty queue means no actionable review work,
+not no discussion. Inspect a known event in Search or call
+`vision_events_comments_list(use_case_id, event_id, timestamp=eventTimestamp)`;
+comments are separate from review decisions. Operator-feedback records
+themselves have no comment thread. A Search link selects by event ID; if IDs
+repeat, verify the opened event timestamp before using its thread.
 
 ## Workflows
 
