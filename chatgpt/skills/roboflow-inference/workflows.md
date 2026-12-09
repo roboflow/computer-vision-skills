@@ -454,15 +454,13 @@ folder-scoped API key cannot start a recovering job; use an authorized member
 or workspace-wide key rather than retrying that refusal unchanged. For
 either an existing or new job, use `cloud_streams_job_get(job_id)` to verify the
 attached schedule and current state. After a failed or uncertain schedule-set
-response, read `cloud_streams_job_get(job_id)` before cleanup. Keep a newly
-created job when that read confirms the requested schedule. Cancel the new job
-only when a successful read confirms the schedule is absent; poll
-`cloud_streams_job_get(job_id)` until it has stopped. If the read fails or its
-`job.schedule` cannot be interpreted, report the unresolved state and retry
-the read; do not assume either attachment or absence. If a different schedule
-is attached, report the mismatch and seek an authorized correction. Report incomplete cleanup if a stop
-cannot be verified. For an existing job, report a schedule refusal or unresolved
-result without cancelling it.
+response, read `cloud_streams_job_get(job_id)` before cleanup. Keep a newly created job only when the read confirms the requested schedule.
+If that schedule is absent, different, or cannot be confirmed, cancel only
+the job just created for this scheduled deployment with
+`cloud_streams_job_cancel(job_id)`, then poll `cloud_streams_job_get` until
+stopped. Report incomplete cleanup if stopping cannot be verified; do not
+claim the scheduled deployment succeeded. For a pre-existing job, report
+the refusal or uncertain schedule without cancelling it.
 
 A schedule has an IANA `timezone` and 1–14 weekly `windows`, each with `days` (Sunday = 0
 through Saturday = 6), `start`, and `end` in 24-hour `HH:mm` format. For example,
