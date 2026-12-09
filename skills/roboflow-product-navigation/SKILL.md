@@ -82,7 +82,7 @@ For project creation, use `folders_list` to find a visible destination, then `pr
 | Annotate | `/{workspace}/{project}/annotate` | Requires `dataset.annotate`; board shows caller-visible batches and jobs, and without `view_all_jobs` job cards are limited to jobs assigned to the caller as labeler |
 | Image editor | `/{workspace}/{project}/images/{imageId}` | Open a resolved image directly for annotation and correction |
 | Annotate batch | `/{workspace}/{project}/annotate/batch/{batchId}` | Annotate specific batch, create jobs, auto-label |
-| Annotate job | `/{workspace}/{project}/annotate/job/{jobId}` | Requires `dataset.annotate`, editor and folder access, and own labeler or reviewer assignment unless `view_all_jobs`; an assigned reviewer may open a job whose card is hidden on the board |
+| Annotate job | `/{workspace}/{project}/annotate/job/{jobId}` | Requires `dataset.annotate`, project annotation write and folder write access. The editor roster requires own-labeler or `view_all_jobs` access; an assigned reviewer may read job details without permission to read that roster |
 | Images | `/{workspace}/{project}/images` | Grid view of all images, search, filter by tag/class/split |
 | Browse | `/{workspace}/{project}/browse` | Dataset image browser |
 | Explore | `/{workspace}/{project}/explore` | Visual dataset exploration |
