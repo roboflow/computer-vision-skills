@@ -10,6 +10,16 @@ Base URLs:
 
 Keys are addressed by their non-secret `keyId` field. Secret key values are **never returned** by any list or get endpoint — they are shown exactly once, in the response from the create endpoint (or from the roll endpoint, which mints a replacement).
 
+## Invalid-key responses and recovery
+
+An unknown or revoked workspace API key normally produces `401` on the Platform API; the MCP `x-api-key` gate also rejects a dead key with `401` before any tool runs. A disabled key can also produce `401`, but it is a real key and does not count toward the invalid-key limit. On `401`, stop retries, check the client's configured credential and intended workspace, then correct or replace the credential before retrying. Do not try a series of guessed keys. The dashboard cannot show an existing private key's secret again. A user with access can inspect key metadata at **Workspace Settings > API Keys** (`https://app.roboflow.com/{workspace}/settings/api`). With a separate authorized credential, `api_keys_list` with `include_disabled=true` (REST: `includeDisabled=true`) includes disabled keys; the default list omits them, and both lists omit revoked keys. The listing contains masked metadata, can be limited by the caller's folder access, and cannot prove which secret the client sent. An empty list does not prove that no key exists. If access is refused or the result cannot identify the key, ask the workspace administrator to verify it. Re-enabling, creating, or rolling a key changes shared access and needs the user's approval after identifying affected consumers; rolling immediately revokes the old secret and moves any dedicated deployment to the replacement.
+
+Model access and inference requests can instead report `403` for an invalid or unauthorized key. Read the error before deciding whether the key is bad or its scope is insufficient; see [inference error responses](inference.md#error-responses). Do not guess another secret to resolve a permission refusal.
+
+The Platform API counts **distinct** unknown or revoked key handles per IP over 60 seconds. Repeating the same bad handle within that window adds no distinct-key penalty, although it still fails authentication. In the current US and EU production and staging configurations, `invalidApiKeyBanMode` is `log`: with the limiter available, reaching ten distinct invalid handles is counted and logged, but does **not** block the IP. A five-minute IP ban applies only in a deployment configured with `invalidApiKeyBanMode='enforce'` and a working limiter. In that mode, the tenth distinct invalid handle within 60 seconds starts the block; later requests from the same IP, even with a valid key, receive the plain-text `429` response `Too many requests with an invalid api_key. Please try again later.`
+
+If that exact ban response appears, stop key attempts and wait for the block to expire. Verify the intended credential without sending more guesses, then retry after the block. Do not rotate through keys to evade it. A `429` alone does not prove an invalid-key ban or that a previously valid key was revoked: inspect its body and any `Retry-After` header for the relevant endpoint limit. If the response is missing or unclear, report that the cause is unverified and avoid immediate retries.
+
 ## Publishable vs. Private Keys
 
 | | Publishable Key | Private API Key |

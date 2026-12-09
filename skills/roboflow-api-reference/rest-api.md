@@ -208,10 +208,11 @@ Media restricted to workspace auth groups is filtered from image searches for ca
 
 | Status | Meaning |
 |--------|---------|
-| 401 | Missing or invalid `api_key` |
+| 401 | Missing or invalid workspace `api_key`; correct the credential before retrying (see [API key recovery](api-key-management.md#invalid-key-responses-and-recovery)) |
 | 403 | Not authorized for this resource |
 | 404 | Project/version not found |
 | 409 | Duplicate image (skipped) |
 | 413 | Image exceeds size limits |
 | 422 | Validation error (missing/invalid required fields) |
 | 423 | Folder usage paused |
+| 429 | Inspect the response for the relevant endpoint limit; an invalid-key IP ban applies only where enforcement is enabled (see [API key recovery](api-key-management.md#invalid-key-responses-and-recovery)) |

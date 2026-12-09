@@ -29,7 +29,9 @@ Use the `inference-sdk` Python package as the preferred client for all inference
 | Header | MCP server (`mcp.roboflow.com`) | `x-api-key: YOUR_KEY` (handled automatically by MCP) |
 | Bearer header | Organization API (`api.roboflow.com/organizations`) | `Authorization: Bearer <Organization API key>`; workspace keys do not work |
 
-Ordinary API keys are workspace-scoped. Get yours from **Workspace Settings > API Keys** in the Roboflow dashboard (`app.roboflow.com/{workspace}/settings/api`). Personal API keys are at `/settings/account` → API Keys tab. Organization admins create the separate Organization API key in the Organization dashboard when invitations are enabled.
+Ordinary API keys are workspace-scoped. Manage them in **Workspace Settings > API Keys** in the Roboflow dashboard (`app.roboflow.com/{workspace}/settings/api`). Organization admins create the separate Organization API key in the Organization dashboard when invitations are enabled.
+
+For a workspace key rejected with `401`, correct the configured credential before retrying. The current US and EU Platform API configurations log distinct invalid keys without imposing an IP ban; a five-minute, plain-text `429` ban applies only where `invalidApiKeyBanMode='enforce'`. See [api-key-management.md](api-key-management.md#invalid-key-responses-and-recovery) for the response and recovery steps; other `429` responses have different causes.
 
 ## SDKs
 
