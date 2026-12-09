@@ -423,10 +423,13 @@ another start. Confirm the returned job is still eligible, then immediately call
 new job, use `cloud_streams_job_get(job_id)` to verify its attached schedule and
 current state. After a failed or uncertain attachment, read `cloud_streams_job_get`
 before cleanup: the schedule may have been saved even if the response was lost.
-If a newly created job is confirmed to have no schedule, cancel it and poll
-`cloud_streams_job_get` until stopped. If the read remains unresolved, report
-that its schedule and processing state are unknown; do not cancel blindly or
-claim success. If stopping cannot be verified, report incomplete cleanup.
+Keep a newly created job only when the read confirms the requested schedule.
+If that schedule is absent, different, or cannot be confirmed, cancel only
+the job just created for this scheduled deployment with
+`cloud_streams_job_cancel(job_id)`, then poll `cloud_streams_job_get` until
+stopped. Report incomplete cleanup if stopping cannot be verified; do not
+claim the scheduled deployment succeeded. For a pre-existing job, report
+the refusal or uncertain schedule without cancelling it.
 
 A schedule has an IANA `timezone` and 1–14 weekly `windows`, each with `days` (Sunday = 0
 through Saturday = 6), `start`, and `end` in 24-hour `HH:mm` format. For example,
