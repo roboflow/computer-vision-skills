@@ -128,13 +128,14 @@ For project creation, use `folders_list` to find a visible destination, then `pr
 | Page | URL Pattern | What's There |
 |------|-------------|--------------|
 | Account settings | `/settings/account` | Profile, email, password, API keys |
+| Organization invitations and API keys | `/organizations/{organizationId}/invitations` | Signed-in Organization admins with dashboard access; Invitations must be enabled, and ordinary admins need Organization Dashboard enabled. See [features by page](./features-by-page.md) for invitation and key recovery. |
 | Roboflow Rapid | `/{workspace}/rapid/{rapidDataId}` | Guided flow: upload, auto-label, train, deploy |
 
 ## API Keys
 
 - Workspace API key: `/{workspace}/settings/api`
 - Personal API key: `/settings/account` -> API Keys tab
-- Both are needed for different SDK/API operations
+- Organization API key: `/organizations/{organizationId}/invitations` -> API Keys panel. This separate `rf_org_...` bearer key is shown once and authenticates the public Organization API, not workspace MCP `api_keys_*` tools. See `skill://roboflow/roboflow-api-reference/rest-api.md`.
 
 ## Project Types
 

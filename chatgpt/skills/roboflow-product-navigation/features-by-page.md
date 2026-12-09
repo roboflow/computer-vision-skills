@@ -118,6 +118,7 @@ For a new project, use `folders_list` to choose a visible destination and `proje
 | Intent | Web URL | Alternatives |
 |--------|---------|-------------|
 | Invite team member | `/{ws}/settings/members` -> Invite | -- |
+| Invite a person to create a new Organization-funded workspace, or manage Organization API keys | `/organizations/{organizationId}/invitations` -> Invitations | Sign in as an Organization admin, choose the Organization in the workspace switcher, then open Invitations. The tab and key panel require Invitations enabled and dashboard access; ordinary Organization admins also need Organization Dashboard enabled. Choose the invitation's monthly credits before sending. |
 | Change member role | `/{ws}/settings/members` -> click member | -- |
 | Create project folders | `/{ws}` -> Folders section | MCP: `folders_list` lists visible folders; it does not create one |
 | Set folder permissions | `/{ws}` -> Folder -> Settings | -- |
@@ -129,5 +130,9 @@ For a new project, use `folders_list` to choose a visible destination and `proje
 | Get personal API key | `/settings/account` -> API Keys | -- |
 | Configure SSO | `/{ws}/settings/plan` (Enterprise) | -- |
 | View audit logs | `/{ws}/settings/audit-logs` (Enterprise) | -- |
+
+The Organization route is separate from workspace settings. If its Invitations tab or key panel is missing, check the signed-in Organization admin role and the Invitations and Dashboard features with a platform admin. A 403 can also require staff export-control authorization for an Organization workspace. An invitation offers a person a **new** Organization-funded workspace with the credits chosen for that invitation; confirm the recipient email and monthly credits before sending. The person must sign in with that same, verified email and accept the email link. If it is unverified, they should open Roboflow's verification email, then reopen the invitation link. An accepted invitation does not prove setup finished: if the acceptance page says setup is incomplete, the invitee should select **Finish Setup**.
+
+Organization API keys are separate `rf_org_...` bearer keys, distinct from workspace and personal keys and dashboard permissions. The full key is shown only at creation; at most two can be active. Confirm the key's name and intended callers before creating it. If a key is lost or creation had an uncertain outcome, inspect the Organization key list before creating another. The list shows metadata, not the secret. Revoke only an identified key after confirming which systems use it: revocation stops their requests immediately and cannot be undone. If the key cannot be identified, ask the Organization admin to investigate before revoking anything. Then create a replacement in the Organization page. Never pass an Organization key to workspace MCP `api_keys_*` tools. For `Authorization: Bearer`, `GET /organizations` to discover its ID, invitation pagination, and `created`/`emailSent` interpretation, read `skill://roboflow/roboflow-api-reference/rest-api.md`.
 
 For plans, credits, and cost estimation, see `skill://roboflow/roboflow-plans-and-pricing/SKILL.md`.
