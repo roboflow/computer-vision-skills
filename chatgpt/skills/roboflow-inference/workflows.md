@@ -421,12 +421,60 @@ Call `cloud_stream_recording_start(source_id, duration_seconds)` for a whole num
 
 On `completed`, `result.videoAssetId` identifies a video handed to Asset Library ingestion. Wait until that video is available in the library before using it for preview or analysis; recording completion alone does not prove ingestion finished. Search workspace videos with `images_workspace_search(media_types=["video"])` and match the recording filename; screening can delay availability and deduplication can change the final video ID. See [data management](../roboflow-data-management/uploading-data.md#recording-a-cloud-camera) for project import.
 
-To switch a camera to a new Workflow, set `replace_deployments=true` only when the
-user explicitly wants to replace its other deployments. The new job is created
-first; older deployments on the camera are then stopped and may briefly run and
-bill alongside it. The job does not inherit the previous job's inputs. Check the
-replacement result for incomplete stops and poll affected jobs. Reuse the same
-idempotency key only for retries of the same request.
+To switch an own-workspace cloud camera to a new Workflow or model, inspect its
+current jobs first. Identify the deployments that could be stopped and the new
+paid job, Workflow sink effects, and input values that the new job needs; inputs
+are not inherited. Obtain the user's explicit choice to replace those camera
+deployments before setting `replace_deployments=true`. This is a deployment, not
+a preview. With the flag omitted or false, `cloud_streams_job_create` starts a
+parallel job and stops none. With it true, the API creates the new job before
+requesting stops of deployments ordered before it on that camera, including any
+that started after the earlier inspection. The new and older jobs can briefly
+process and bill together. Newer deployments are left running.
+
+Read the create response's `job.id`, `replacedJobIds`, `stillRunningJobIds`,
+`otherDeploymentJobIds`, and `replacementIncomplete`. The MCP response has no
+`created` flag: a same-key retry may return the earlier job, so do not describe
+that response as a fresh start. Replacement fields are absent when the flag is
+omitted or false. `replacedJobIds` means
+stop requests succeeded, not that those jobs are confirmed stopped.
+`stillRunningJobIds` names older deployments whose stops failed or could not be
+requested. `otherDeploymentJobIds` names newer deployments left running; a
+same-key replay must not stop them. If `replacementIncomplete=true` or
+`otherDeploymentJobIds=null`, the camera listing was unusable and other jobs
+are unknown. Empty arrays alone do not prove a completed switch. Read
+`cloud_streams_job_get(job_id)` for the new job and every affected job; poll
+until their states resolve, and use
+`cloud_streams_jobs_list()` to find current camera jobs when IDs or the listing
+are missing. Report which job is confirmed active and which older or newer jobs
+still run; check the returned `recoveryPolicy` before promising persistence.
+If list/get is empty or unreadable, report that the current deployment is
+unverified. Do not claim the switch finished while an older deployment or an
+unresolved other job may still run.
+
+Follow each `successorJobId` from the new and affected jobs with
+`cloud_streams_job_get(job_id=successorJobId)` through the current chain before
+declaring an outage or starting paid work again. Automatic resize or restart
+can end the original job while its successor continues; report the current
+successor's ID and state, including which one is active. If a successor cannot
+be read, report the state as uncertain. `running` confirms an
+active job, not a live Workflow result: wait for `job.stats.frames > 0` on the
+current running job or another verified first result before saying the new
+Workflow is live. A queued, waiting, or claimed job is still starting or paused.
+
+After a lost or unusable response, a 5xx, a key conflict, or incomplete
+replacement, read current jobs before retrying; these outcomes do not prove
+nothing started. Retry an interrupted replacement with the identical
+request, including `replace_deployments=true`, and the original
+`idempotency_key` to finish eligible stops. A replay of an ended deployment
+cannot stop newer deployments; inspect the current jobs and report that result.
+If a clear validation or access refusal occurs, explain the reason and resolve
+it before another request. A later intentional switch needs a new key and user
+authorization: it creates another paid deployment and may run Workflow sinks.
+For a signed-in member with Cloud Streaming access, link the confirmed current
+job at `https://app.roboflow.com/{workspace}/cloud-streaming/streams/{encodedSourceId}?job={encodedJobId}`
+using the selected source ID and the current job or successor ID, with IDs URL
+encoded.
 
 ### Deploy
 
