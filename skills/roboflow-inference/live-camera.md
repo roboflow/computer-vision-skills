@@ -31,4 +31,3 @@ For a known B-frame camera, raw playback needs HLS. If the card or host cannot p
 ## Effects and navigation
 
 Before asking the user to approve a new operation, identify its effects: opening with no session creates a preview session; adding a video source saves a workspace camera; `streams_preview` starts a credit-consuming Workflow execution; **Stop processing** affects that session's execution. Viewer controls and fullscreen do not change a shared camera or its settings. Keep camera credentials and media grants in the app. For a website fallback, use an authoritative source-page URL when returned; otherwise navigate from the workspace's Cloud Streaming tab (`/{workspaceUrl}/deployments?tab=cloud-streaming`), using its URL slug rather than the session ID.
-
