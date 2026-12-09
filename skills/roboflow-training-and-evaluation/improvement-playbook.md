@@ -7,6 +7,8 @@ description: Diagnostic playbook for improving trained model accuracy — decisi
 
 This page is the compact version: a decision tree, the tables for reading an evaluation, and the training-side fixes. Its companion `skill://roboflow/roboflow-training-and-evaluation/model-diagnosis.md` is the long form, organised as Steps 0–5; each section below names the step to open when the short answer is not enough.
 
+Use available aggregate scores for aggregate conclusions. When a finding names failing images or prescribes an image-level action, verify those images and their per-image predictions are accessible first. Restricted media can leave aggregate Model Eval panels readable while per-image reads return 403 `hidden_media`; `images_search` omits restricted images. If the needed images cannot be checked, state the evidence limit and seek workspace administrator access review rather than naming an unverified cause or treating a visible search as a complete inventory.
+
 | Need | Page |
 |---|---|
 | A fast answer for a known symptom | This page: decision tree, then the matching section |

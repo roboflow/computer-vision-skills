@@ -218,6 +218,8 @@ For validation trends, use `trainings_get(..., include_epochs=true)` with the `t
 
 Evaluation runs after training on paid plans; open results from Models.
 
+Restricted per-image predictions can return 403; see [model diagnosis](./model-diagnosis.md).
+
 For cross-version scoring, pass the target `version_number` to `model_evals_check_compatibility` before `model_evals_create`; omission selects a versioned model's training or uploaded-to version. Inspect blocks, leakage, and `targetOnly`/`modelOnly` classes. A start is paid and needs `train_model` plus target-folder write access, or API-key `training-job:create` scope. Before confirmation, disclose any default-target update to headline metrics and recommended inference confidence. An Instant model or versionless upload with no version can create a hidden version and overwrite project preprocessing with auto-orient; get approval for that shared change too. Reuse active or done runs; check the bounded `model_evals_list` after a lost response before retrying. Read panels when `model_evals_get(eval_id)` says done. See [model diagnosis](./model-diagnosis.md#comparing-candidates) for the full decision and recovery flow.
 
 | Feature | What it shows |

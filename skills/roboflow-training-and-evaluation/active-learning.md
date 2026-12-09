@@ -41,6 +41,8 @@ Collecting every frame is rarely useful. Three common approaches:
 
 ## Reviewing and Using Collected Images
 
+Review only Sources visible to the caller. Restricted Sources can be omitted from search or direct reads, so a visible review queue is not proof that every collected image is accounted for. If a named example cannot be inspected, exclude it from diagnosis and retraining recommendations and request workspace administrator access review; check upload screening status separately for held uploads.
+
 1. **Review in Roboflow** — Images land in Active Learning review queues. Saved predictions appear as pre-annotations, so annotation is correction rather than drawing from scratch.
 2. **Annotate** — Accept, correct, or discard pre-annotations. Use AI-assisted labeling for blank images.
 3. **Generate a new version and retrain** — Choose the initialization that fits the experiment; reuse the previous model only when it is a suitable checkpoint and is public or belongs to the credential's workspace. An OAuth member also needs `get_weights` permission for private weights. If access is denied, let the user choose how to proceed.

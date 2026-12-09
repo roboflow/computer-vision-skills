@@ -35,6 +35,15 @@ and limit fixed while following `nextCursor`, even after an empty page. Restart
 without a cursor on 409. `total: null` means unknown. This read does not execute
 Workflows or generate embeddings.
 
+Media restrictions can omit Source-backed Cases from Case search and
+`workflow_evals_cases_list` pages; follow `nextCursor` but do not treat the
+visible pages as a complete Case inventory. A direct Case read may return the
+same 404 for a hidden Case as for a missing one. The app gallery can report
+`total=null` when visibility is filtered. A screening hold is a separate
+upload-readiness state, so check that state before calling a Case missing.
+If approved coverage needs an inaccessible Case, ask a workspace administrator
+to review access or get a newly approved visible example.
+
 ### The contract comes first
 
 Write the Dataset's `ground_truth_contract` (and which fields are `optional`) before the

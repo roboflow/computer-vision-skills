@@ -47,10 +47,9 @@ For project creation, use `folders_list` to find a visible destination, then `pr
 
 | Page | URL Pattern | What's There |
 |------|-------------|--------------|
-| Workspace projects | `/{workspace}` | Project list, asset library tab, create new project |
+| Workspace projects | `/{workspace}` | Project list and project creation |
 | Home | `/{workspace}/home` | Dashboard, recent activity, quick actions |
-| Asset Library | `/{workspace}?tab=asset-library` | Cross-project image library (tab on projects page) |
-| Browse images | `/{workspace}/browse` | Browse all workspace images |
+| Asset Library | `/{workspace}/asset-library` | Standalone workspace image and video page; requires `search_workspace_images`. **Restrict** is available when Data Sensitivity is enabled, the signed-in user has Manage Data Sensitivity, and at least one auth group exists. Select media or a structured filtered query, choose groups, and review the selection and groups before confirming. Semantic search cannot select restriction targets. The change runs asynchronously in the app session; there is no MCP mutation. A restricted or omitted item needs administrator access review, not an identity change. |
 | Models | `/{workspace}/models` | All models in workspace |
 | Workflows list | `/{workspace}/workflows` | All workflows in workspace, create/manage |
 | Vision Events | `/{workspace}/vision-events` | Use cases and site/station leaderboards when workspace admins configure their metadata keys; counts and trends use the workspace lookback window. For MCP event searches, use `vision_events_query` (the leaderboard route requires a Firebase web session). |

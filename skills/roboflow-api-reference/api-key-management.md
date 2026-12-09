@@ -124,6 +124,8 @@ Body fields (all optional):
 
 **Who can create keys.** The acting credential may create keys only if it is **unscoped** (full access) or was granted the `api-key:create` scope; an OAuth token also needs the `create_api_key` permission. On workspaces with **Advanced API Keys**, new keys created from the dashboard are **scoped** (not full access) and `api-key:create` is **off by default** — include it explicitly only if the key must manage keys.
 
+While media restrictions are in effect, a non-admin OAuth caller also needs **Manage Data Sensitivity** to receive the one-time secret from create or roll. This applies after restrictions have been used even if the feature is later switched off. A missing permission returns 403 **before mutation**; request the proper role rather than switching identity to bypass media access. This sensitivity gate is separate from Advanced API Keys plan checks. Raw workspace keys can see restricted media within their folder and credential grants, which is why the secret response is guarded. List and get return masked metadata, never an existing secret.
+
 **Scopes are stored as explicit leaves.** A section name (e.g. `model`) or a `role:<name>` preset is expanded to its current leaf scopes at create time, so a key never auto-gains an ability added to that group later — request the new scope explicitly when you need it.
 
 **Agents: scope to least privilege.** When you create a key on a workspace that has **Advanced API Keys**, you should pass an explicit `scopes` array covering only the abilities the key actually needs (e.g. `["image:create"]` for an upload-only key) rather than a full-access key. If the workspace does **not** have Advanced API Keys, only full-access keys can be created — tell the user that scoped, least-privilege keys are available on the **Enterprise** plan.
@@ -248,6 +250,8 @@ If you're using the Roboflow MCP server, prefer these tools over raw REST calls:
 | `api_keys_disable` | Temporarily disable a key (reversible) |
 | `api_keys_revoke` | Permanently revoke a key |
 | `api_keys_roll` | Rotate a key: revoke it and mint a same-identity replacement (returns the one-time secret); may set the replacement's `rotation_due_at` and `owners` |
+
+For OAuth create or roll, distinguish a 403 for missing Manage Data Sensitivity from a plan gate for requested advanced fields; inspect the response reason and do not retry unchanged. A successful roll retires the old key. If the create or roll response is lost, inspect masked `api_keys_list` or `api_keys_get` state before another mutation: the key may have been created or rolled, and the one-time secret cannot be recovered by list/get. Do not blindly repeat a roll. Arrange an authorized replacement if the secret was not captured; there is no reveal endpoint.
 
 There is intentionally no tool to unprotect a key. Removing the protected flag requires a deliberate dashboard action, to prevent accidental exposure.
 

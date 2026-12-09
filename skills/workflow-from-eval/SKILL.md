@@ -49,6 +49,12 @@ the engine: `workflow_evals_agent_manifest` lists its resources and
 Read them in preflight. This skill owns the protocol and the search; those resources own the
 API contract.
 
+Restricted Case/result pages can omit hidden media; direct 404 and gallery
+`total=null` do not establish absence. Require accessible saved per-Case
+evidence for coverage and must-never rules before choosing a winner. If none
+qualifies, seek access review or a revised approved comparison; see
+[ground truth](ground-truth.md) and [search](search.md).
+
 Guides in this skill:
 
 - `intake.md`: the questions, the Goal Card, how concerns become scoring.

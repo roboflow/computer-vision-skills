@@ -50,6 +50,18 @@ whose outputs cannot be bound to the Eval's checks can be skipped as
    Name a winner only from final, available results; explain ties,
    failed Cases and missing results before presenting a recommendation.
 
+Before choosing a winner, verify the agreed coverage and every must-never
+rule against accessible **saved per-Case results** for each candidate. Page
+`workflow_evals_cases_list` and `workflow_evals_results_cases_list` with their
+cursors, and fetch needed detail with `workflow_evals_results_case_get`.
+Restricted Cases and result rows may be omitted; a direct Case/result 404 is
+ambiguous, and the app gallery can report `total=null`. An empty or final
+visible page does not prove the whole suite was inspected. Exclude a candidate
+whose required evidence cannot be verified. If none remains, report no
+eligible winner and request authorized access review or a revised, approved
+comparison. Keep available aggregate scores separate from inaccessible Case
+evidence; do not turn a partial roster into a complete-coverage claim.
+
 For a search that designs and tunes new Workflow architectures, continue with
 the portfolio and joint Run process below.
 

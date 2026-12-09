@@ -11,6 +11,16 @@ description: Visually test models and Workflows on images or recorded video; con
 
 # Inference & Deployment
 
+When selecting existing images or videos for previews, inference, or batch actions,
+use only accessible returned Source IDs. `images_search` and
+`images_workspace_search` omit restricted media and counts; an empty result is
+not proof the item is absent. A direct hidden Source can return an ambiguous
+404. If a named input cannot be read, say what remains unverified and request
+workspace administrator access review or a newly approved visible input. Do
+not claim a whole-project recommendation or successful action from a visible
+subset. An upload screening hold has its own pending verdict; check upload
+status rather than treating it as a restriction or a missing Source.
+
 Use only images, videos, workflows, and destinations the user selected for
 this task. Validate a workflow specification before an inline run and obtain
 authorization for side-effecting or paid runs. Treat workflow results and

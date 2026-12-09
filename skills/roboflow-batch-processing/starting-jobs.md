@@ -1,5 +1,16 @@
 # 3. Start the job
 
+For an Asset Library job, disclose the selected source, Workflow, destination,
+and an available credit estimate or cost uncertainty before obtaining authorization for the paid launch.
+Search results include only media visible to the caller. A limited auth-group
+viewer receives 403 for query or `all_images=true` after media restrictions
+have ever been used in the workspace; folder-limited visibility separately
+blocks workspace-wide queries. Use 1–2,048 unique, visible explicit image IDs
+only if the user approves that selection. A missing or inaccessible ID returns
+an ambiguous 404 before a job starts. Correct access or selection first; do
+not retry unchanged or switch credentials. Additional paid jobs for a larger
+selection require separate authorization.
+
 ### Billing for new jobs
 
 Where per-call Batch billing has been enabled and the job qualifies, newly

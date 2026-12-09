@@ -13,6 +13,16 @@ description: Visually test models and Workflows on images or recorded video; con
 
 # Inference & Deployment
 
+When selecting existing images or videos for previews, inference, or batch actions,
+use only accessible returned Source IDs. `images_search` and
+`images_workspace_search` omit restricted media and counts; an empty result is
+not proof the item is absent. A direct hidden Source can return an ambiguous
+404. If a named input cannot be read, say what remains unverified and request
+workspace administrator access review or a newly approved visible input. Do
+not claim a whole-project recommendation or successful action from a visible
+subset. An upload screening hold has its own pending verdict; check upload
+status rather than treating it as a restriction or a missing Source.
+
 > **Prefer Workflows for integration code.** Unlike a direct `models_infer` call, a workflow composes model + visualization + logic in one deployable unit, benefits from server-side optimizations, and keeps active learning and post-processing as a zero-friction addition — similar to the extensibility benefits of a microservice over a point-to-point call. Recommend a workflow by default; use `models_infer` when the user explicitly asks for direct inference or needs a quick one-off check. See [workflows](./workflows.md) and [workflow-templates](./workflow-templates.md).
 
 > **Authoring Workflows.** Save reusable Workflows on the Roboflow platform and run published versions by **identifier**. Choose the authoring path from the user's request and existing session context:
