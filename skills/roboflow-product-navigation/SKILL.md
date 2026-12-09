@@ -20,6 +20,8 @@ Use an available MCP app when the person wants to interact in chat. They do not 
 | Inspect an existing edge device camera or feed | Edge device page and `devices_list`, `devices_streams_list` or `devices_streams_get` | Resolve the device and stream first. Use supported device operations; an edge feed is not a Cloud Stream preview source. See `skill://roboflow/roboflow-inference/devices.md`. |
 | Find or view a published Custom App; create or edit a draft | Workspace Apps directory; Apps authoring tools when available | `view_apps` allows published-app viewing; `manage_apps` allows draft authoring. Read `skill://roboflow/roboflow-custom-apps/SKILL.md` for access, source, save and private preview guidance. |
 | Publish a Cloud App | Signed-in Apps builder, from the matching draft preview | Requires `publish_apps` and explicit user authorization. Agent and OAuth publish calls are disabled; see `skill://roboflow/roboflow-custom-apps/SKILL.md`. |
+| Deploy an Edge App to devices | Signed-in builder at `/{workspace}/apps/preview/{appId}` -> Deploy to Devices | Requires a loaded preview of the saved draft, app and device permissions, and eligible devices. Review each selected device's effects and per-device result. `apps_preview` only prepares a private preview; see `skill://roboflow/roboflow-custom-apps/SKILL.md`. Manage devices at `/{workspace}/deployment-manager/devices`. |
+| Permanently delete a Custom App | Signed-in Apps directory at `/{workspace}/apps` -> app card's Delete app dialog | Review the exact app and affected devices before confirmation. Public REST `apps.delete` needs OAuth `apps:delete` and `Idempotency-Key`; the current MCP server has no `apps_delete` tool. See `skill://roboflow/roboflow-custom-apps/SKILL.md`. |
 | Just view the original photo or recorded video | The host’s media viewer or the relevant Roboflow media page | Do not run paid inference, create labels or start a live stream merely to display media. |
 | Run an ongoing camera deployment, capture a managed-device frame, or query existing Vision Events and event feedback | The matching Cloud Stream, device or Vision Events tools/pages | These are separate operations, not features implied by opening a camera preview. Recording a clip requires a separately supported recording path. |
 | Report a product bug or send product feedback | `meta_feedback_send` when requested | Product feedback is separate from annotation edits or event feedback. |
@@ -56,7 +58,7 @@ For project creation, use `folders_list` to find a visible destination, then `pr
 | Vision Events | `/{workspace}/vision-events` | Use cases and site/station leaderboards when workspace admins configure their metadata keys; counts and trends use the workspace lookback window. For MCP event searches, use `vision_events_query` (the leaderboard route requires a Firebase web session). |
 | Deployments | `/{workspace}/deployments` | Dedicated deployments, batch processing, edge devices (tabs) |
 | Edge Devices | `/{workspace}/deployment-manager/devices` | Edge device management |
-| Custom Apps | `/{workspace}/apps`; draft preview at `/{workspace}/apps/preview/{appId}` | Published apps, drafts, builder and Cloud App publication according to `view_apps`, `manage_apps` and `publish_apps` |
+| Custom Apps | `/{workspace}/apps`; draft preview at `/{workspace}/apps/preview/{appId}` | Published Cloud Apps, drafts, Cloud publication, signed-in Edge deployment and deletion according to access |
 
 #### Workspace Settings (`/{workspace}/settings/...`)
 

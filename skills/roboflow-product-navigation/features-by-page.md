@@ -97,6 +97,8 @@ Base URL: `https://app.roboflow.com`
 | Create or edit a Custom App draft | `/{ws}/apps` -> builder | `manage_apps` grants draft authoring. MCP: `apps_read_source`, `apps_read_contract`, `apps_create`, `apps_write_files` when available; see `skill://roboflow/roboflow-custom-apps/SKILL.md` |
 | Prepare a private draft preview | `/{ws}/apps/preview/{appId}` | `manage_apps` grants draft previews. MCP: `apps_preview` when available; see `skill://roboflow/roboflow-custom-apps/SKILL.md` |
 | Publish a Cloud App | `/{ws}/apps/preview/{appId}` -> Publish | Requires `publish_apps` and a matching ready preview; Agent and OAuth publish calls are disabled. See `skill://roboflow/roboflow-custom-apps/SKILL.md` |
+| Deploy an Edge App to devices | `/{ws}/apps/preview/{appId}` -> Deploy to Devices; manage at `/{ws}/deployment-manager/devices` | Signed-in action after the saved draft's matching preview loads. Check device eligibility, effects and results; MCP `apps_preview` does not deploy. See `skill://roboflow/roboflow-custom-apps/SKILL.md` |
+| Permanently delete a Custom App | `/{ws}/apps` -> app card's Delete app dialog | Review affected devices and confirm the exact app. Public REST `apps.delete` requires OAuth `apps:delete` and `Idempotency-Key`; the current MCP server has no `apps_delete` tool. See `skill://roboflow/roboflow-custom-apps/SKILL.md` |
 
 ## Universe (Pretrained Models & Datasets)
 
