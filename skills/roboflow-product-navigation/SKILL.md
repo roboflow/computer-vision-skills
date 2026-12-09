@@ -73,6 +73,18 @@ For project creation, use `folders_list` to find a visible destination, then `pr
 | Data sources | `/{workspace}/settings/datasources` | Bucket mirror / cloud import config |
 | Audit logs | `/{workspace}/settings/audit-logs` | Workspace activity audit trail (Enterprise) |
 
+### Organization
+
+Organization pages use the Organization ID, not a workspace slug. In the signed-in workspace switcher, choose the intended Organization and use the resulting route's ID; if several fit, ask which Organization the user means instead of guessing an ID. If none is available or the page refuses access, check the signed-in Organization admin role and Dashboard availability with a platform admin. Opening the dashboard requires the Organization Dashboard feature for ordinary admins. Platform admins and employee sessions may bypass that flag but still need Organization admin access.
+
+| Page | URL Pattern | What's There |
+|------|-------------|--------------|
+| Organization dashboard | `/organizations/{organizationId}` | Overview and Organization workspaces for an authorized admin |
+| Organization invitations and API keys | `/organizations/{organizationId}/invitations` | Invitations tab and Organization API key panel; both require the Invitations feature and authorized dashboard access. An invitation offers a person a new Organization-funded workspace with the chosen monthly credits; the workspace exists only after acceptance. |
+| Accept an Organization invitation | `/organizations/invitations/accept` | The invited person opens the email link, which supplies a secret token in its URL fragment. They must sign in with and verify the invited email before accepting and creating the workspace. Reopen the emailed link if the token is missing; ask the Organization admin for a new invitation if it expired. An accepted link may instead open the workspace or finish incomplete setup. Do not construct or share a tokenless acceptance link as an actionable invitation. |
+
+The Organization API key is a separate `rf_org_...` bearer key whose full secret appears only at creation; it is neither a workspace nor a personal key. Create or revoke it in the Invitations tab, not through workspace MCP `api_keys_*` tools. For `Authorization: Bearer`, `GET /organizations` to discover the key's Organization ID, invitation pagination, and the independent `created` and `emailSent` results, see `skill://roboflow/roboflow-api-reference/rest-api.md`.
+
 ### Project Level
 
 | Page | URL Pattern | What's There |
@@ -134,7 +146,7 @@ For project creation, use `folders_list` to find a visible destination, then `pr
 
 - Workspace API key: `/{workspace}/settings/api`
 - Personal API key: `/settings/account` -> API Keys tab
-- Both are needed for different SDK/API operations
+- Organization API key: `/organizations/{organizationId}/invitations` -> API Keys panel, when the Dashboard and Invitations access requirements above are met. Use its bearer header for the public Organization API; workspace and personal keys cannot authenticate that API.
 
 ## Project Types
 

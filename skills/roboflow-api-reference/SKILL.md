@@ -29,7 +29,7 @@ Use the `inference-sdk` Python package as the preferred client for all inference
 | Header | MCP server (`mcp.roboflow.com`) | `x-api-key: YOUR_KEY` (handled automatically by MCP) |
 | Bearer header | Organization API (`api.roboflow.com/organizations`) | `Authorization: Bearer <Organization API key>`; workspace keys do not work |
 
-Ordinary API keys are workspace-scoped. Get yours from **Workspace Settings > API Keys** in the Roboflow dashboard (`app.roboflow.com/{workspace}/settings/api`). Personal API keys are at `/settings/account` → API Keys tab. Organization admins create the separate Organization API key in the Organization dashboard when invitations are enabled.
+Ordinary API keys are workspace-scoped. Get yours from **Workspace Settings > API Keys** in the Roboflow dashboard (`app.roboflow.com/{workspace}/settings/api`). Personal API keys are at `/settings/account` → API Keys tab. Signed-in Organization admins create the separate Organization API key at `app.roboflow.com/organizations/{organizationId}/invitations` when the Invitations tab and dashboard access are available. Ordinary admins need the Organization Dashboard feature enabled. The Organization key cannot be managed by workspace MCP `api_keys_*` tools; see [rest-api.md](rest-api.md#organization-api).
 
 ## SDKs
 

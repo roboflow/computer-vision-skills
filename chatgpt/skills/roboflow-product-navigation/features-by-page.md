@@ -118,6 +118,9 @@ For a new project, use `folders_list` to choose a visible destination and `proje
 | Intent | Web URL | Alternatives |
 |--------|---------|-------------|
 | Invite team member | `/{ws}/settings/members` -> Invite | -- |
+| Open Organization dashboard | `/organizations/{organizationId}` | Sign in as an Organization admin and select the Organization in the workspace switcher; use the resulting route's ID. Ordinary admins need Organization Dashboard enabled. If several fit, ask which one; if none appears, check role and feature access with a platform admin. |
+| Invite a person to create a new Organization-funded workspace, or create or revoke Organization API keys | `/organizations/{organizationId}/invitations` -> Invitations | Sign in as an Organization admin with dashboard access. The tab and key panel require Invitations enabled; ordinary Organization admins also need Organization Dashboard enabled. Platform admins and employee sessions may bypass that Dashboard flag, but still need Organization admin access. Set the invitation's monthly credits; the new workspace exists only after the person accepts. |
+| Accept an Organization invitation | `/organizations/invitations/accept` via the email link | The invited person signs in with and verifies the invited email. The link carries a secret token in its URL fragment; reopen the email link if it is missing, or ask the Organization admin for a new invitation if it expired. An accepted link can open the workspace or finish setup. Do not invent or share the token. |
 | Change member role | `/{ws}/settings/members` -> click member | -- |
 | Create project folders | `/{ws}` -> Folders section | MCP: `folders_list` lists visible folders; it does not create one |
 | Set folder permissions | `/{ws}` -> Folder -> Settings | -- |
@@ -129,5 +132,7 @@ For a new project, use `folders_list` to choose a visible destination and `proje
 | Get personal API key | `/settings/account` -> API Keys | -- |
 | Configure SSO | `/{ws}/settings/plan` (Enterprise) | -- |
 | View audit logs | `/{ws}/settings/audit-logs` (Enterprise) | -- |
+
+If the Invitations tab is absent or the Organization page denies access, check the signed-in Organization admin role and the applicable feature flags with a platform admin. Organization API keys are separate `rf_org_...` bearer keys, distinct from workspace and personal keys. The Organization page shows a full key only at creation, and at most two can be active. If a key is lost, inspect the Organization key list, confirm the effect on callers, then revoke it and create a replacement. If creation had an uncertain outcome, check that list before retrying; a listed key's secret cannot be retrieved. Do not pass an Organization key to workspace MCP `api_keys_*` tools. For `Authorization: Bearer`, `GET /organizations` to discover the ID, invitation pagination, and the independent `created` and `emailSent` results, see `skill://roboflow/roboflow-api-reference/rest-api.md`.
 
 For plans, credits, and cost estimation, see `skill://roboflow/roboflow-plans-and-pricing/SKILL.md`.

@@ -1,6 +1,6 @@
 # Roboflow API Key Management
 
-> **Tip:** If you're connected to the [Roboflow MCP server](https://mcp.roboflow.com), prefer its `api_keys_*` tools over raw REST calls — they handle auth and typed responses for you. The REST patterns below stay relevant if you're not using MCP.
+> **Tip:** This page and MCP `api_keys_*` tools manage workspace keys. The separate Organization API key is created and revoked in the Organization Invitations tab and cannot be managed with these tools; see [rest-api.md](rest-api.md#organization-api). For workspace keys, MCP tools handle auth and typed responses. The REST patterns below stay relevant if you're not using MCP.
 
 Base URLs:
 - Production: `https://api.roboflow.com`
