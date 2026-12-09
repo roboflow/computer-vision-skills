@@ -26,7 +26,7 @@ Base URL: `https://app.roboflow.com`
 | Use Smart Polygon (SAM) | `/{ws}/{proj}/annotate` -> Smart Polygon tool | -- |
 | Assign labeling to team | `/{ws}/{proj}/annotate/batch/{batchId}/createJob` | MCP: `annotation_jobs_create` |
 | Review annotation batches | `/{ws}/{proj}/annotate` | The board requires `dataset.annotate`; it shows caller-visible jobs, and a missing card is inconclusive. MCP `annotation_batches_list` and `annotation_batches_get` are separate administration reads, not the website batch Source roster. |
-| Review a known annotation job | `/{ws}/{proj}/annotate/job/{jobId}` (when accessible) | Website source lists may admit project labelers who cannot open the editor. MCP `annotation_jobs_images_list` needs `annotation-job:read` and `view_all_jobs`; `annotation_jobs_review_image` has separate `annotation-job:review` and `review_image` access. Verify membership and non-complete state; see `skill://roboflow/roboflow-data-management/labeling.md`. |
+| Review a known annotation job | `/{ws}/{proj}/annotate/job/{jobId}` (when accessible) | Website source lists may admit project labelers who cannot open the editor. MCP `annotation_jobs_images_list` needs `annotation-job:read` and `view_all_jobs`; `annotation_jobs_review_image` has separate `annotation-job:review` and `review_image` access. Verify current membership and **Review** stage; see `skill://roboflow/roboflow-data-management/labeling.md`. |
 | Check annotator productivity | `/{ws}/settings/insights` | -- |
 
 ## Manage Dataset
