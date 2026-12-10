@@ -218,7 +218,7 @@ For validation trends, use `trainings_get(..., include_epochs=true)` with the `t
 
 Evaluation runs after training on paid plans; open results from Models.
 
-For cross-version scoring, pass the target `version_number` to `model_evals_check_compatibility` before `model_evals_create`; omission selects a versioned model's training or uploaded-to version. Inspect blocks, leakage, and `targetOnly`/`modelOnly` classes. A start is paid and needs `train_model` plus target-folder write access, or API-key `training-job:create` scope. Before confirmation, disclose any default-target update to headline metrics and recommended inference confidence. An Instant model or versionless upload with no version can create a hidden version and overwrite project preprocessing with auto-orient; get approval for that shared change too. Reuse active or done runs; check the bounded `model_evals_list` after a lost response before retrying. Read panels when `model_evals_get(eval_id)` says done. See [model diagnosis](./model-diagnosis.md#comparing-candidates) for the full decision and recovery flow.
+Check `model_evals_check_compatibility` before paid `model_evals_create`. Ineligible targets or mismatched/unknown baked preprocessing block creation; detected/unknown leakage may allow a run but rule out a trusted pick. `targetOnly` means zero recall; `modelOnly` predictions are outside target metrics. Pass `version_number` for cross-version work. Omission for Instant/versionless weights can create a hidden version and overwrite project preprocessing; a default Eval can change headline metrics and recommended confidence. Explain these effects and get approval. Start needs user `train_model` plus folder write, or API-key `training-job:create`, and plan access. Active/done runs reuse by default; `rerun=true` after done starts fresh work, failure permits a new run, and ten active Evals is the limit. After a lost response, inspect bounded `model_evals_list`; absence or a model/version match is inconclusive. See [diagnosis](./model-diagnosis.md#comparing-candidates).
 
 | Feature | What it shows |
 |---|---|
@@ -228,7 +228,7 @@ For cross-version scoring, pass the target `version_number` to `model_evals_chec
 | **Confusion Matrix** | Ground truth vs predictions grid; click cells to see specific images; adjustable confidence threshold |
 | **Vector Explorer** | Interactive embedding clusters showing where model succeeds/fails |
 
-Models page: `https://app.roboflow.com/{workspace}/{project}/models?version={versionId}`. Open **Compare** for version selection and **Add Model**. The link does not select an evaluation; a non-NAS result needs its model drilldown with `openModelEval` and `modelEvalId`. See [model diagnosis](./model-diagnosis.md#comparing-candidates) for NAS children.
+Use a verified `model_evals_compare.app_url` or `https://app.roboflow.com/{workspace}/{project}/models?version={versionId}` for Models. Open **Compare** for **Add Model**; the URL selects a version, not an Eval. Verify `modelId` and `evaluationId` with `model_evals_get`; only a supported `selected_evaluation` drilldown with `openModelEval` and `modelEvalId` pins it. See [diagnosis](./model-diagnosis.md#comparing-candidates) for fallback and NAS.
 
 **For diagnosis, start with `skill://roboflow/roboflow-training-and-evaluation/model-diagnosis.md`.** It maps panels to root causes and data needs. The improvement playbook covers training changes.
 
@@ -239,8 +239,8 @@ Evaluation panel reads require the `model-eval:read` scope and return `409 model
 | Find an evaluation | `model_evals_list` (default limit 50, max 200; `project_id` or `model_id` can combine with `version_number` locally, but combined filters inspect only the newest 200 upstream evaluations) |
 | Check a cross-version target before starting | `model_evals_check_compatibility` |
 | Start or rerun an evaluation | `model_evals_create` |
-| Available headline mAP / mIoU / F1 / precision / recall | `model_evals_get`; its summary can omit or null fields by task type and does not prove an F1-optimal threshold. Use its `app_url` only if it points to a verified current Models route. An `/evaluation/` URL is obsolete; use the Models page above or a supported model drilldown |
-| Compare evaluated models on one target version | `model_evals_compare(project_id, version_number, frontier_metric?)`; interpret `availableMetrics`, exclusions, leakage, frontier, and no-winner outcomes as in [model diagnosis](./model-diagnosis.md#comparing-candidates) |
+| Evaluation summary | `model_evals_get`; fields may be null. Only verified `app_url_kind=selected_evaluation` pins an Eval; `models_page` selects the version. `/evaluation/` is obsolete |
+| Compare on one target version | `model_evals_compare(project_id, version_number, frontier_metric?)`; use `availableMetrics` and [diagnosis](./model-diagnosis.md#comparing-candidates) for exclusions, latency units, oriented headings, and no-winner recovery |
 | Model Improvement Recommendations | `model_evals_get_recommendations` (`{"generated": false}` when never produced) |
 | Performance by Class | `model_evals_get_performance_by_class` (`split` = train/valid/test) |
 | Available per-split metrics by task type, including mAP and object-size scores for detection-like tasks | `model_evals_get_map_results` |
