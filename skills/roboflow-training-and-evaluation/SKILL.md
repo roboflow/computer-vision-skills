@@ -232,7 +232,7 @@ Models page: `https://app.roboflow.com/{workspace}/{project}/models?version={ver
 
 **For diagnosis, start with `skill://roboflow/roboflow-training-and-evaluation/model-diagnosis.md`.** It maps panels to root causes and data needs. The improvement playbook covers training changes.
 
-Evaluation panel reads require the `model-eval:read` scope and return `409 model_eval_not_done` while a run is still in progress.
+Reads need `model-eval:read`; active runs return 409 `model_eval_not_done`. Scores and recommendations may remain readable despite per-image 403 `hidden_media`. Image causes need accessible evidence; see [diagnosis](./model-diagnosis.md).
 
 | Panel | Tool |
 |---|---|

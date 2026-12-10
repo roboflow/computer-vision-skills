@@ -7,6 +7,8 @@ description: Diagnostic playbook for improving trained model accuracy — decisi
 
 This page is the compact version: a decision tree, the tables for reading an evaluation, and the training-side fixes. Its companion `skill://roboflow/roboflow-training-and-evaluation/model-diagnosis.md` is the long form, organised as Steps 0–5; each section below names the step to open when the short answer is not enough.
 
+Model Eval aggregate metrics and generated recommendations can remain readable when image evidence is restricted. `model_evals_get_image_predictions` returns 403 `hidden_media` if any evaluated media is hidden from the caller. Use aggregate findings to identify classes or clusters to investigate; the image-level branches below require accessible saved per-image predictions and source evidence before naming a visual cause, label error, or specific images to change. If that evidence is refused, empty for the requested input, or unusable, say what remains unverified and seek authorized workspace review. Do not turn a cluster score or recommendation into an unverified image-backed fix.
+
 | Need | Page |
 |---|---|
 | A fast answer for a known symptom | This page: decision tree, then the matching section |

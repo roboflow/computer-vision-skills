@@ -66,6 +66,8 @@ Base URL: `https://app.roboflow.com`
 | Cancel training | `/{ws}/{proj}/{version}` -> Cancel button | -- |
 | Use Roboflow Instant (auto-train) | Triggers on batch approval | -- |
 
+An evaluation link selects a page or result; it does not grant access to its images. Aggregate Model Eval metrics and recommendations may still be readable when `model_evals_get_image_predictions` returns 403 `hidden_media` after its media access check. Keep the selected `evalId` or comparison row's `evaluationId` for aggregate review, state the image-evidence limit, and seek an authorized viewer before making a named-image diagnosis. Do not treat the refusal as an empty evaluation or retry with another credential.
+
 ## Deploy & Inference
 
 | Intent | Web URL | Alternatives |
