@@ -213,7 +213,10 @@ Follow `search.md`. In short:
 
    **Checkpoint 2: scorecard and portfolio.** Show the criteria in words, the must-never
    rules, the candidates by family (one line each), the coverage caveats, and the cost of
-   round 1: candidates × examples. Ask for a yes.
+   round 1. Candidate count × Case count is only a base inference count: a first-image
+   warm-up or cold Case may need a second timing-only inference, especially with a
+   required latency Check or one selected Case. Explain extra possible credits and
+   whether outputs will be reused, then ask for approval.
 3. **Round 1.** One Run, every candidate, `caseSelection: all`. Retry failed Cases up to twice
    before reading. Gates first, then rank by the Goal Card order, then the analysis per family
    and per shared failure. Shared failures go to the user as a contact sheet: in testing, 3 of 5 were answer-key errors.
@@ -233,6 +236,13 @@ Follow `search.md`. In short:
    This gives ranges on rare values, clean latency, and the per-Case diff between champion
    and runner-up (`workflow_evals_results_compare`, or the two exports locally when it fails).
 3. Pick the winner by the Goal Card order with the noise band: differences inside it are ties.
+   The displayed speed is `medianLatencyMs` from completed warm timed Cases, not the
+   all-timed `averageLatencyMs`; warm-up and cold-start Cases are scored but untimed.
+   Compare only eligible finalists with measured timing from the same `latencySource`:
+   inference excludes network, while round trip is Benchmark Request Time. A null
+   median is no speed evidence. Required quality gates need usable Check results;
+   speed-only selection can use a measured median when no Check scored. If none
+   qualifies, report no eligible winner instead of naming the first ranked row.
 
 **Checkpoint 3: the winner.** Show the champion's score per criterion next to the runners-up
 and next to any pre-existing Workflow, on the whole suite and on the new examples; its
@@ -260,7 +270,10 @@ Workflow version in one Run, and that a production miss becomes a new example.
 
 ## Budget and cost
 
-- Before every Run, say what it is and what it costs: candidates × examples.
+- Before every Run, say what it is and what it costs. Candidates × examples is a
+  base count; optional single-Case or required-Check timing repeats, including
+  multiple cold Cases, can increase inference calls and credits. Ask before paid
+  fresh execution when previous outputs could be reused.
 - Never exceed the budget agreed at Checkpoint 2 without asking.
 - Survivors are free only when execution reuse applies: the Spec has no latency check and the
   Dataset snapshot is unchanged. Correcting a Case or adding a latency check re-executes

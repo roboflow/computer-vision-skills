@@ -113,8 +113,10 @@ examples in a slice (`no-scoreboard`) so the report can show them.
 - **Simplicity** is a tie-breaker you compute: fewer steps, then fewer model calls, then
   shorter prompt.
 - **Speed** is scored in the finalists Run (Phase 5), on a Spec revision that adds
-  `latency@1`; a latency check in the search Spec disables execution reuse and triples the
-  cost of the rounds. With a budget, the Check has a pass rule; without one it measures.
+  `latency@1`; a latency check in the search Spec disables execution reuse and can
+  add timing-only inference for untimed warm-up or cold Cases. The cost increase
+  depends on actual cold starts and cannot be assumed to be a fixed multiple.
+  With a budget, the Check has a pass rule; without one it measures.
   Latency measured inside a big joint Run reflects backend load, not the Workflow; only the
   finalists Run is quotable.
 

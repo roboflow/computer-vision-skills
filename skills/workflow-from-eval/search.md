@@ -11,9 +11,11 @@ When a ready Eval already has approved Cases and checks, compare a project's fin
 models, exact inference model IDs, or saved Workflow IDs with the model comparison
 tools. This path prepares compatible model Workflows and bindings in the background;
 it does not require hand-writing one Subject and BindingSet per candidate. Use
-`candidates={"kind":"project","project":"<slug or id>","includeNas":true}`
-for a project (set `includeNas` deliberately),
-`{"kind":"modelIds","modelIds":["<project>/3", ...]}` for exact model versions,
+`candidates={"kind":"project","project":"<slug or id>"}`
+for a project (all finished NAS variants are included by default, unlike the
+in-app Agent's Pareto frontier; set `includeNas:false` to exclude them),
+`{"kind":"modelIds","modelIds":["<project>/3", "<workspace>/<modelSlug>", ...]}`
+for exact version or registered inference model IDs,
 or `{"kind":"workflows","workflowIds":["<saved Workflow id>", ...]}` for saved
 Workflows. Explicit lists contain at most 400 distinct IDs. A saved Workflow
 whose outputs cannot be bound to the Eval's checks can be skipped as
@@ -22,17 +24,41 @@ whose outputs cannot be bound to the Eval's checks can be skipped as
 1. Call `workflow_evals_model_comparison_estimate(eval_id, candidates,
    case_selection?, execution_reuse?, inference_server?)`. Use all approved
    Cases unless the user approved a narrower scope. Review the resolved
-   candidates, skipped candidates, Case and inference counts, and `cost`.
+   candidates (including exact model or saved Workflow IDs), skipped candidates,
+   `caseCount`, `skippedCaseCount`, `inferenceCount`, and `cost`.
    `cost.totalCredits` can be null and `cost.inferenceEstimateComplete` false when
    prices are unknown, especially for saved Workflows. Reused outputs can
-   lower inference charges. Explain the estimate and uncertainty, then get
-   the user's explicit approval for the paid comparison.
+   lower inference charges. The estimate includes one timing repeat per candidate
+   when a latency Check or one selected Case calls for it. Multiple cold Cases
+   can each need another inference to get a warm time, so even a fully priced
+   estimate can undercount calls and credits. Explain the estimate, this possible
+   extra cost, the Eval, candidate IDs, Case scope, and effective
+   `inferenceServer` kind and dedicated URL (when present) and `executionReuse`
+   from the estimate before getting explicit approval. Omitted `case_selection` means all
+   eligible Cases; omitted `inference_server` uses the Eval's saved server (then
+   serverless if absent). A local server is refused for model comparisons: ask
+   whether to use serverless or a dedicated server, or run a separately approved
+   browser-owned local Run. Omitted `execution_reuse` prefers captured outputs
+   unless a latency Check forces fresh execution. If the user needs *fresh*
+   speed, choose `execution_reuse="never"` in both estimate and start and obtain
+   approval for its cost; otherwise label reused timing as historical. A start
+   can create a comparison, Run, Executions and saved results; it does not change
+   the Eval or saved Workflows.
 2. Call `workflow_evals_model_comparison_start` once with the same arguments
    and a UUIDv4 `idempotency_key`. Save that key and the returned
    comparison `id` for later calls as `comparison_id`. If the response is lost,
    retry only with the same key;
    a fresh key could start another paid comparison. The accepted response
    means preparation started, not that the candidates were scored.
+   An immediate 422 when no candidate can run names refusal reasons in
+   `error.details.skippedCandidates` when available. If preparation fails after
+   acceptance, `workflow_evals_model_comparison_get` instead returns terminal `state="failed"`,
+   `error` and top-level `skippedCandidates`; inspect `runIds` before saying
+   whether anything ran. For either outcome, explain the skipped reasons and
+   get approval for a revised selection or runtime before another paid start.
+   A 403 needs authorized access, not an unchanged retry. A 409 after Eval,
+   Spec, Dataset or runtime changes needs a fresh estimate and approval of the
+   new scope and cost before starting again.
 3. Poll `workflow_evals_model_comparison_get(eval_id, comparison_id)` while
    its state is `preparing`, `starting`, or `running`. It ends as
    `completed`, `partially_completed`, `failed`, or `cancelled`. Report
@@ -48,7 +74,60 @@ whose outputs cannot be bound to the Eval's checks can be skipped as
    `order_by="latency"` is available when speed is the criterion. The
    default check is the first scoring check, or latency if none scored.
    Name a winner only from final, available results; explain ties,
-   failed Cases and missing results before presenting a recommendation.
+   failed Cases and missing results before presenting a recommendation. A rank
+   number is only an ordering, not proof of a usable score or timing.
+
+For a quality-and-speed decision, map each ranking row's `candidateId` to the
+approved model ID or saved Workflow ID, and its `runId` and `executionId` to
+`workflow_evals_executions_get` and `workflow_evals_results_overview`. Inspect
+each finalist's `checks[].score` and `passRate` against every required quality
+Check or gate, and `progress.selectedCaseCount`, `materializedCaseCount`,
+`pendingCaseCount`, `stateCounts`, the row's `failedCaseCount`, overview
+`runtime.failedCaseCount` and Execution state.
+For a partial finalist, page `workflow_evals_results_cases_list` through
+`nextCursor` and compare the actual completed Case IDs and required judgments
+with `workflow_evals_runs_configuration(eval_id, run_id)`'s frozen
+`sharedConfiguration.caseSelection` and the approved Case selection. Confirm
+matching frozen Spec and Dataset and equal scored Case coverage; matching counts
+alone do not prove the same Cases.
+Exclude provisional leaders, unavailable rows, failed or missing required gates,
+and incomparable coverage. A missing Check score excludes a candidate when that
+quality Check is required; when no Check scores exist and speed alone is the
+approved criterion, a comparable measured median can decide. If no candidate
+meets the approved requirements, say no eligible winner is established.
+
+For `order_by="latency"`, `medianLatencyMs` is the displayed and ranked warm
+completed-Case median, not `averageLatencyMs` (the mean of all timed Cases on
+the selected source, including any failed timed Cases on that source) or one
+Case's `latencyMs`. The first image runs alone as an untimed, scored warm-up.
+A request that loaded a model or may have
+waited for a load is also scored but untimed as a cold start; its duration is
+kept separately as `warmUpLatencyMs` or `coldStartLatencyMs`, with `modelLoadMs`
+when reported. A required latency Check repeats each untimed Case only to get
+warm timing; a single-Case Run can repeat its untimed Case optionally. That is
+new inference on an already successful Case, distinct from retrying failed
+inference. If the timing repeat fails, a required Check fails the Case; an
+optional repeat can leave it untimed. An untimed single Case and a null median
+provide no speed evidence, neither fast nor slow.
+
+`runtime.latencySource="inference"` means server processing time without network;
+`"roundTrip"` means **Benchmark Request Time**, the whole request including
+network. `medianLatencyMs` and `averageLatencyMs` use only the selected source,
+preferring inference where present. `medianRoundTripMs` and
+`averageRoundTripMs` use timed whole requests regardless of source; the median
+uses completed Cases and the mean includes failed timed Cases. Quote the former
+for how long an app waits. The ranking treats round-trip medians as
+missing if any inference-source row exists. Never compare mixed sources or use
+a null, unmeasured, unavailable or provisional median as a speed winner. Check
+the frozen server endpoint and reuse conditions too. If no comparable eligible
+candidate has measured speed, report that speed cannot be ranked reliably. If
+some otherwise eligible candidates lack comparable timing, call any choice the
+fastest **measured** eligible candidate and state which candidates remain
+unresolved; do not claim it is fastest across the full selected set.
+Review and resave a Spec with latency budgets saved before 2026-12-04 before
+interpreting its gates as inference-time budgets: those limits were set on
+round trips. These rules follow API `packages/shared/workflowEvals/latency.ts`,
+`workflowEvalsResultsService.ts` and `workflowEvalsExecutionRanking.ts`.
 
 For a search that designs and tunes new Workflow architectures, continue with
 the portfolio and joint Run process below.
@@ -163,7 +242,9 @@ Say what the Run is before starting it: "round 1: 13 candidates × 77 examples".
   or upgrade only when `upgrade_plan` is offered. Ask before changing a model the user chose;
   do not retry the same request. A billing or credit refusal is a separate problem.
 - If the server rejects the joint Run, split in halves and retry once, then one Run per
-  candidate, and record the error (code, message, requestId) in the report.
+  candidate only after checking whether the original Run was accepted and the
+  changed scope and cost are approved; record the error (code, message, requestId)
+  in the report. Do not repeat a successful metered Run to repair a failed Case.
 
 ## Reading a round
 
@@ -171,6 +252,8 @@ Say what the Run is before starting it: "round 1: 13 candidates × 77 examples".
    `workflow_evals_runs_get(eval_id, run_id)` and
    `workflow_evals_executions_list(eval_id, run_id)` to identify affected Executions,
    then `workflow_evals_executions_get(eval_id, run_id, execution_id)` for each.
+   Page `workflow_evals_results_cases_list` for the affected Executions to
+   identify which Cases actually completed or failed before choosing a retry.
    In each `summary.caseOutcomes`, `failed` and `failureReasons` count runtime or scoring
    failures; a completed Case with a failed quality Check still counts as `completed` and
    needs result review, not an operational retry. `skipped` and `cancelled` are separate
@@ -232,12 +315,15 @@ timestamps. Caption scalar labels; overlay boxes or masks only when retained pre
 or ground truth contain that geometry. Mark missing predictions/geometry unavailable; never
 reconstruct them from pass/fail. This presentation sample does not replace whole-suite scoring.
 
-When a tradeoff needs explaining, plot the Goal Card's quality metric against measured
-latency with ordinary plotting tools suited to the environment. Name the metric, its better
-direction, and latency units/statistic (median or p90). Default to a scatter plot with latency
+When a tradeoff needs explaining, plot the Goal Card's quality metric against
+measured same-source median inference latency, or label the axis Benchmark Request
+Time when only round trips were measured. Use ordinary plotting tools suited to
+the environment. Name the metric, its better direction, units and statistic.
+Default to a scatter plot with measured time
 on X and the selected Goal Card quality metric on Y: one point per candidate Workflow,
-colored by family, with finalists labeled and the latency budget drawn as a vertical line
-when specified. Prefer PNG/SVG for display and sharing; use interactive HTML only when the
+colored by family, with finalists labeled and a latency budget drawn as a
+vertical line only when it was reviewed for the plotted timing source. Prefer
+PNG/SVG for display and sharing; use interactive HTML only when the
 interaction adds value and the host supports it.
 Compare only compatible checks, ground-truth snapshots, scoring populations, and
 measured runtime/reuse conditions. Separate and label incompatible historical runs; show
@@ -245,11 +331,23 @@ latency as unavailable when unmeasured, and do not invent an aggregate quality s
 metrics to saved Run/Execution ids and suite revisions, not screenshot captions.
 
 For historical Runs of one Eval, page through `workflow_evals_runs_list(eval_id, limit?,
-cursor?)` and compare the Run summaries before interpreting score deltas. Matching
-**non-null** `datasetSnapshotFingerprint` values establish the same Cases and ground truth;
+cursor?, include_inference_server=true)` and compare the Run summaries before
+interpreting score deltas. The companion MCP update supplies that include; if
+the connected server lacks it, read `workflow_evals_runs_configuration(eval_id,
+run_id)` for each Run's frozen `sharedConfiguration.inferenceServer` instead.
+The frozen server is `{kind:"serverless"}` or `{kind:"dedicated"|"local",url}`;
+compare both kind and the actual dedicated/local URL. Null means unknown, not
+serverless. Matching **non-null** `datasetSnapshotFingerprint` values establish
+the same frozen Dataset, but the selected Cases must still be checked;
 matching **non-null** `compiledSpecFingerprint` values establish the same checks. Both must
 match to compare scores across Runs, and the scored Case selection and runtime/reuse
-conditions must also be comparable. A null fingerprint on either Run does not establish
+conditions must also be comparable. Read each Run with
+`workflow_evals_runs_configuration` and compare `sharedConfiguration.caseSelection`:
+for explicit selections compare the actual `caseIds`, and for `all` verify the
+same frozen Dataset snapshot. Equal selected Case counts alone cannot establish
+identical Case populations. Check `sharedConfiguration.executionReuse` and whether
+timing came from fresh execution before attributing a speed difference to a
+candidate. A null fingerprint on either Run does not establish
 that dimension, even if both are null; do not infer comparability from equal Case or Check
 counts alone. Present results separately when comparability cannot be established.
 
