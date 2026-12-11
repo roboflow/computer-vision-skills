@@ -2,149 +2,56 @@
 
 Agent-ready Roboflow plugin that contains skills and MCP configuration for computer vision workflows: data management, training, evaluation, inference, model selection, Workflows, Universe, plans, and Roboflow platform APIs.
 
-This repository is a plugin-shaped source of truth for AI agents (Claude Code, Codex, Cursor, OpenCode, and others). The canonical skill content lives in [`skills/`](skills/). The Claude Code and Codex manifests point at those files directly. The Cowork and ChatGPT packages are built from them: Cowork copies the skills it lists, and ChatGPT replaces a few files with ChatGPT versions from [`chatgpt/`](chatgpt/).
+Install the official Roboflow plugin for your client to connect your Workspace and use Roboflow's computer vision skills.
 
 ## Install as a plugin
 
-The repo ships four plugin packages:
+Choose your client below. Sign in to Roboflow, choose your Workspace, review the requested access, and select **Allow** when prompted. The official integrations use OAuth; you do not need an API key or a separate manual MCP connection.
 
-- Claude Code: [`.claude-plugin/plugin.json`](.claude-plugin/plugin.json) — plugin name `roboflow`
-- Codex: [`.codex-plugin/plugin.json`](.codex-plugin/plugin.json) — plugin name `roboflow`
-- Microsoft Copilot Cowork: [`cowork/`](cowork/), built into a ZIP
-- ChatGPT: [`chatgpt/`](chatgpt/), built into a ZIP and submitted to the ChatGPT plugin directory
+### Claude
 
-The Claude Code and Codex manifests load skills from [`skills/`](skills/) and bundle the Roboflow MCP server config from [`.mcp.json`](.mcp.json).
+Open [Roboflow in the Claude directory](https://claude.ai/directory/roboflow) and add it to Claude. You can also find Roboflow under **Customize → Plugins**.
 
-The bundled connection uses OAuth: sign in to Roboflow when your client prompts
-you. No API key is needed. Clients that cannot complete OAuth can configure the
-[API-key fallback](#api-key-fallback).
+<a id="chatgpt"></a>
+<a id="codex"></a>
 
-### Microsoft Copilot Cowork
+### ChatGPT and Codex
 
-The [`cowork/`](cowork/) directory contains a Microsoft 365 app manifest, validation, and a Python-only package build that downloads a verified public tool catalog. It uses Roboflow's OAuth Dynamic Client Registration flow and produces a v1.28 package ready for tenant sideloading.
+Open the [official Roboflow plugin listing](https://chatgpt.com/plugins/plugin_asdk_app_6ac2713d52dc8191913b283379e39840) and select **Install plugin**. ChatGPT and Codex share this installation and its connected Roboflow account. You do not need to register this GitHub repository as a separate Codex marketplace.
 
-```bash
-./cowork/build.sh
-```
+### Cursor
 
-See [`cowork/README.md`](cowork/README.md) for build and installation instructions.
+Add Roboflow from the [Cursor marketplace](https://cursor.com/marketplace/roboflow), or run `/add-plugin roboflow` in Cursor. The plugin includes the MCP server and Roboflow skills.
 
-### ChatGPT
+<a id="microsoft-copilot-cowork"></a>
 
-The [`chatgpt/`](chatgpt/) directory builds the Roboflow plugin for ChatGPT: the skills in `skills/`, with a few files replaced by ChatGPT versions and some skills left out, plus the plugin listing. Users install it from the ChatGPT plugin directory.
+### Microsoft Copilot
 
-```bash
-python3 chatgpt/build.py
-```
-
-See [`chatgpt/RELEASE.md`](chatgpt/RELEASE.md) for how a new version is prepared and submitted.
+Open [Copilot Plugins](https://copilot.cloud.microsoft/plugins), select **Cowork**, and search for **Roboflow MCP**. Open the published plugin and select **Connect**. Use an eligible Microsoft 365 work account with a Copilot license and access allowed by your organization.
 
 ### Claude Code
 
-Install from GitHub — no clone required:
+Install the official Roboflow plugin:
 
 ```bash
 claude plugin marketplace add roboflow/computer-vision-skills
 claude plugin install roboflow
 ```
 
-The first command registers this repo as a marketplace source (run once per machine). The second installs the plugin.
-
-Connect your Roboflow workspace and verify the connection:
+Connect your Workspace and verify the connection:
 
 ```bash
 claude mcp login plugin:roboflow:roboflow
 claude mcp list
 ```
 
-Sign in to Roboflow, choose your workspace, review the requested access, and select **Allow**. The server should show **Connected**. Add `--no-browser` to the login command if you need to open the authorization link manually.
+The Roboflow server should show **Connected**. Add `--no-browser` to the login command if you need to open the authorization link yourself.
 
 [![Watch the Claude Code connection walkthrough](https://roboflow.com/connector-setup/2026-12-03/claude-code.webp)](https://roboflow.com/connector-setup/2026-12-03/claude-code.mp4)
 
-<details>
-<summary>Per-project installation</summary>
+### Other MCP clients
 
-To install the plugin only for the current project:
-
-```bash
-claude plugin install roboflow --scope local
-```
-
-Local scope controls where the plugin is installed. The bundled MCP connection
-still uses OAuth; it does not automatically read a project API key.
-
-</details>
-
-<details>
-<summary>Install from a local clone</summary>
-
-```bash
-git clone https://github.com/roboflow/computer-vision-skills
-claude plugin marketplace add ./computer-vision-skills
-claude plugin install roboflow
-```
-
-For a throwaway test without touching the installed-plugins list:
-
-```bash
-cd computer-vision-skills
-claude --plugin-dir .
-```
-
-</details>
-
-### Codex
-
-The Codex CLI currently exposes `codex plugin marketplace add`, `upgrade`, and `remove`. It does not expose a direct `codex plugin install` command or a `codex --plugin-dir` flow, so add this repo as a marketplace source and install the plugin from the plugin browser.
-
-Install from GitHub:
-
-```bash
-codex plugin marketplace add roboflow/computer-vision-skills
-```
-
-Restart Codex, then open the plugin browser:
-
-```text
-codex /plugins
-```
-
-Choose the **Roboflow** marketplace source, select the **Roboflow** plugin, install it, and press <kbd>Space</kbd> if it is installed but still disabled.
-
-<details>
-<summary>Local clone workflow</summary>
-
-When editing a local clone, register it as a local marketplace source:
-
-```bash
-git clone https://github.com/roboflow/computer-vision-skills
-cd computer-vision-skills
-codex plugin marketplace add .
-```
-
-Restart Codex after edits. If the plugin browser still shows stale metadata, remove and re-add the local marketplace:
-
-```bash
-codex plugin marketplace remove roboflow
-codex plugin marketplace add .
-```
-
-</details>
-
-If you registered the GitHub marketplace source instead, refresh it with `codex plugin marketplace upgrade roboflow`.
-
-<details>
-<summary>What the Codex marketplace file does</summary>
-
-Codex reads [`.agents/plugins/marketplace.json`](.agents/plugins/marketplace.json), which points `source.path` at the repo root via `./`. Codex resolves `source.path` relative to the marketplace root, so the plugin manifest in [`.codex-plugin/plugin.json`](.codex-plugin/plugin.json), the skills in [`skills/`](skills/), and the Roboflow MCP server config in [`.mcp.json`](.mcp.json) are all loaded from this repository.
-
-Codex caches installed plugins under `~/.codex/plugins/cache/`, so a running Codex session may not see edits until Codex is restarted or the plugin is reinstalled from the Plugin Directory.
-
-</details>
-
-The bundled Codex connection also uses OAuth. Setting `ROBOFLOW_API_KEY` alone
-does not configure MCP authentication; API-key connections need an explicit
-header configuration as described below.
+Ask your agent to fetch [Roboflow Agent Setup](https://docs.roboflow.com/agents/setup.md) and follow the instructions for its client. Use a manual MCP connection only when your client has no official Roboflow integration or you specifically need one. Keep a single Roboflow connection.
 
 ## Install standalone skills
 
@@ -234,10 +141,14 @@ API-key header configuration and reconnect.
 
 Skills are markdown. Open a PR with edits or a new folder under [`skills/`](skills/). Each new skill must have a `SKILL.md` at its root with `name` and `description` frontmatter. Read [`AUTHORING.md`](AUTHORING.md) before editing: some files also have a ChatGPT version that may need the same change.
 
-Merging skill or bundled plugin changes automatically bumps the Claude/Codex
-patch version and builds a draft GitHub release with the ZIP and provenance.
-See [`release/README.md`](release/README.md) for the automatic release flow and
-the separate ChatGPT package workflow.
+### Plugin development
+
+The files in this repository are also used to build and release the published plugins. Package manifests, local plugin testing, and ZIP builds are maintainer workflows, separate from the installation steps above.
+
+- [Skill authoring and the shared ChatGPT/Codex package](AUTHORING.md)
+- [Local plugin manifests and release automation](release/README.md)
+- [ChatGPT/Codex package releases](chatgpt/RELEASE.md)
+- [Microsoft Copilot package development](cowork/README.md)
 
 ## License
 

@@ -1,10 +1,10 @@
 # Editing skills
 
-The skills in [`skills/`](skills/) are the default text. Claude, Codex, Cowork, standalone installs and the Roboflow MCP server all read them as they are. Edit them there.
+The skills in [`skills/`](skills/) are the default text for Claude Code, the Microsoft Copilot package, standalone installs, local plugin manifests, and the Roboflow MCP server. The published ChatGPT/Codex plugin uses the layer described below. Edit the default skills in `skills/`.
 
 ## The ChatGPT layer
 
-The ChatGPT plugin is built from the same skills, with two differences kept in [`chatgpt/`](chatgpt/):
+ChatGPT and Codex share the published Roboflow plugin. Its package is built from the same skills, with two differences kept in [`chatgpt/`](chatgpt/):
 
 - [`chatgpt/skills/`](chatgpt/skills/) holds ChatGPT versions of a few files, at the same path as the default file. When the package is built, each one replaces its default file. Every other file comes from `skills/` unchanged.
 - [`chatgpt/exclude.txt`](chatgpt/exclude.txt) lists skills left out of the ChatGPT package entirely.
