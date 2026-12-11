@@ -9,11 +9,16 @@ call the same heavy native model.
 
 When a ready Eval already has approved Cases and checks, compare a project's finished
 models, exact inference model IDs, or saved Workflow IDs with the model comparison
-tools. This path prepares compatible model Workflows and bindings in the background;
+tools. This path prepares compatible inline model subjects and saved Workflow bindings;
 it does not require hand-writing one Subject and BindingSet per candidate. Use
 `candidates={"kind":"project","project":"<slug or id>","includeNas":true}`
-for a project (set `includeNas` deliberately),
-`{"kind":"modelIds","modelIds":["<project>/3", ...]}` for exact model versions,
+for a project. In direct MCP estimate/start, omitting `includeNas` also selects all
+finished NAS variants; `false` excludes NAS. Only the in-app agent's own
+`compareModels` path defaults to each NAS run's displayed frontier, excluding
+baselines and variants outside it. For that
+scope through MCP, select exact IDs with
+`{"kind":"modelIds","modelIds":["<project>/3", ...]}` (exact version IDs
+or registered `<workspace>/<modelSlug>` inference IDs),
 or `{"kind":"workflows","workflowIds":["<saved Workflow id>", ...]}` for saved
 Workflows. Explicit lists contain at most 400 distinct IDs. A saved Workflow
 whose outputs cannot be bound to the Eval's checks can be skipped as
@@ -21,8 +26,16 @@ whose outputs cannot be bound to the Eval's checks can be skipped as
 
 1. Call `workflow_evals_model_comparison_estimate(eval_id, candidates,
    case_selection?, execution_reuse?, inference_server?)`. Use all approved
-   Cases unless the user approved a narrower scope. Review the resolved
-   candidates, skipped candidates, Case and inference counts, and `cost`.
+   Cases unless the user approved a narrower scope. Omitted `case_selection`
+   selects all eligible Cases; omitted `inference_server` uses the Eval's saved
+   server; omitted `execution_reuse` prefers reuse unless a latency Check
+   forces `never`. A local server cannot run this comparison. Review the
+   resolved candidate IDs and NAS scope, named `skippedCandidates` and reasons,
+   `caseCount`, `skippedCaseCount`, `inferenceCount`, server, reuse, and `cost`.
+   Exclude skipped candidates from recommendations. An accepted start creates
+   a comparison and can create a Run, Executions and saved results. Model
+   candidates use inline Workflow subjects; saved candidate Workflows and the
+   Eval are not changed. Identify these resources and settings before approval.
    `cost.totalCredits` can be null and `cost.inferenceEstimateComplete` false when
    prices are unknown, especially for saved Workflows. Reused outputs can
    lower inference charges. Explain the estimate and uncertainty, then get
@@ -30,25 +43,74 @@ whose outputs cannot be bound to the Eval's checks can be skipped as
 2. Call `workflow_evals_model_comparison_start` once with the same arguments
    and a UUIDv4 `idempotency_key`. Save that key and the returned
    comparison `id` for later calls as `comparison_id`. If the response is lost,
-   retry only with the same key;
+   retry only identical inputs with the same key;
    a fresh key could start another paid comparison. The accepted response
    means preparation started, not that the candidates were scored.
+   If estimate or start refuses with 422 because no candidate can run, report
+   `error.details.skippedCandidates` and their reasons (possibly a sample);
+   if absent, say the reason is not specified.
+   The in-app agent can also refuse when its default frontier has no variant;
+   ask before broadening to all variants or choosing exact IDs. If start was
+   accepted but preparation later finds none runnable, `get` instead returns
+   `state=failed`, `error`, and top-level `skippedCandidates`. Inspect `runIds`
+   before saying what ran; this saved failure is not a second 422. Correct the
+   selection or bindings and seek approval for a new paid start.
 3. Poll `workflow_evals_model_comparison_get(eval_id, comparison_id)` while
    its state is `preparing`, `starting`, or `running`. It ends as
    `completed`, `partially_completed`, `failed`, or `cancelled`. Report
    `skippedCandidateCount` and the named `skippedCandidates` with reasons
    separately from failed Executions. `leaders` holds at most five
    candidates and is provisional while `isFinal` is false or
-   `progress.unavailableResultCount` is positive.
+   `progress.unavailableResultCount` is positive. A failed or cancelled
+   comparison has no final winner. Inspect any `runIds` and Executions before
+   explaining completed work.
 4. Page through `workflow_evals_model_comparison_rank(eval_id,
    comparison_id, check_id?, order_by?, offset?, limit?)` for the full
-   ranking (up to 50 per page). Its rows cover finished candidates with
-   available results; `total` and `unavailableResultCount` describe what
-   is missing. Choose the scored `check_id` that matches the Goal Card;
-   `order_by="latency"` is available when speed is the criterion. The
-   default check is the first scoring check, or latency if none scored.
-   Name a winner only from final, available results; explain ties,
-   failed Cases and missing results before presenting a recommendation.
+   ranking (up to 50 per page); advance `offset` through `total`. Rows cover
+   only completed or partially completed Executions with available digests;
+   failed, cancelled, running and unavailable candidates cannot win. Report
+   `unavailableResultCount` and `skippedCandidates` separately. Choose the
+   Goal Card's primary `check_id` and order, or `order_by="latency"` for speed.
+   The omitted `check_id` picks the first scoring Check, or latency if none
+   scored. Describe the latter as a speed comparison, not a quality verdict.
+5. A rank is not Goal Card eligibility. Map each row's `candidateId` to the
+   selected model or saved Workflow ID; use its `runId` and `executionId`
+   with `workflow_evals_executions_get` to verify state and
+   `summary.caseOutcomes`. The rank row has no state. Compare completed,
+   failed, skipped and cancelled Case counts against the approved coverage
+   rule; `failedCaseCount` alone cannot establish coverage. Do not claim a
+   full-suite winner from a partial Execution with failed Cases. If approved,
+   compare on common completed Cases and label that limited scope. Inspect
+   each row's primary `score`, `passRate`, `medianLatencyMs`, `latencySource`
+   and every required Check in `checks` (use `workflow_evals_results_overview`
+   if needed). Apply every approved Check score and pass-rate threshold before
+   ranking eligible rows. Null required measurements are unverified, not passes.
+   A speed comparison needs measured median latency from the same source;
+   inference and round-trip timing are not interchangeable.
+6. Evaluate each approved must-never rule from saved per-Case evidence, not
+   aggregate scores: page `workflow_evals_results_cases_list(eval_id, run_id,
+   execution_id, limit?, cursor?)` through `nextCursor`, reconcile Case IDs
+   and Check outcomes with the approved inventory, then read needed predictions
+   and ground truth with `workflow_evals_results_case_get(eval_id, run_id,
+   execution_id, case_id)` using each result row's `id` as `case_id`.
+   A hidden, missing, or unusable required Case cannot establish a pass.
+   Exclude failed gates from recommendations but retain their reasons for the
+   user. If results are provisional, unavailable, or no candidate passes every
+   gate, report no reliable winner with the specific missing evidence or failed
+   rule and a repair. The results page's selected Workflow or Improve target
+   is for inspection; it does not apply the Goal Card gates. After checking a
+   Run's `retry.allowed`, `workflow_evals_runs_retry_failed` can recover failed
+   work. A new comparison start or replay can repeat successful inference and
+   charges; get new approval.
+
+Use an API-supplied app URL when present. Comparison get/rank supply IDs, not
+an app URL. Get the Eval URL slug with `workflow_evals_get(eval_id)` and use an
+actual `runId` from get for the registered
+`/{workspace}/workflows/evals/{evalSlug}/runs/{runId}` results route. The in-app
+agent's comparison card opens an internal artifact view; do not turn its
+`/comparisons/{comparisonId}` artifact path or a signed result URL into a direct
+MCP app link. If a Run or slug is unavailable, give the known ID and say the
+link is unavailable.
 
 For a search that designs and tunes new Workflow architectures, continue with
 the portfolio and joint Run process below.
