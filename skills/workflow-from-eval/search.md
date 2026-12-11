@@ -12,7 +12,7 @@ models, exact inference model IDs, or saved Workflow IDs with the model comparis
 tools. This path prepares compatible model Workflows and bindings in the background;
 it does not require hand-writing one Subject and BindingSet per candidate. Use
 `candidates={"kind":"project","project":"<slug or id>","includeNas":true}`
-for a project (set `includeNas` deliberately),
+for a project (set `includeNas` deliberately; omission includes NAS models),
 `{"kind":"modelIds","modelIds":["<project>/3", ...]}` for exact model versions,
 or `{"kind":"workflows","workflowIds":["<saved Workflow id>", ...]}` for saved
 Workflows. Explicit lists contain at most 400 distinct IDs. A saved Workflow
@@ -20,13 +20,19 @@ whose outputs cannot be bound to the Eval's checks can be skipped as
 `needs_bindings`; inspect all skipped reasons.
 
 1. Call `workflow_evals_model_comparison_estimate(eval_id, candidates,
-   case_selection?, execution_reuse?, inference_server?)`. Use all approved
-   Cases unless the user approved a narrower scope. Review the resolved
+   case_selection?, execution_reuse?, inference_server?)`. Omitted Case selection
+   means all; omitted reuse prefers retained outputs unless the Spec requires
+   latency timing, which forces `never`. Omitted server uses the Eval's current
+   server setting, or serverless when unset; this comparison cannot use a local
+   browser server. Use all approved Cases unless the user approved a narrower
+   scope. Review the resolved
    candidates, skipped candidates, Case and inference counts, and `cost`.
    `cost.totalCredits` can be null and `cost.inferenceEstimateComplete` false when
    prices are unknown, especially for saved Workflows. Reused outputs can
-   lower inference charges. Explain the estimate and uncertainty, then get
-   the user's explicit approval for the paid comparison.
+   lower inference charges. Explain the estimate and uncertainty, including
+   that start creates a comparison record and Eval Run with Executions, prepares
+   candidate model Workflows and bindings, and can spend inference credits.
+   Then get the user's explicit approval for the paid comparison.
 2. Call `workflow_evals_model_comparison_start` once with the same arguments
    and a UUIDv4 `idempotency_key`. Save that key and the returned
    comparison `id` for later calls as `comparison_id`. If the response is lost,
@@ -47,8 +53,15 @@ whose outputs cannot be bound to the Eval's checks can be skipped as
    is missing. Choose the scored `check_id` that matches the Goal Card;
    `order_by="latency"` is available when speed is the criterion. The
    default check is the first scoring check, or latency if none scored.
-   Name a winner only from final, available results; explain ties,
-   failed Cases and missing results before presenting a recommendation.
+   A ranking row can be `partially_completed`, and a rank does not prove that
+   every required Check passed. Before naming a winner, require final, available
+   evidence for the agreed Check scores and pass-rate thresholds, compute each
+   must-never rule from accessible per-Case results, and verify the approved Case
+   coverage. Exclude failed, unavailable, and ineligible rows; explain ties and
+   missing evidence. If no row qualifies, report no eligible winner. The app may
+   still select the first Workflow for **inspection** when none passes; that is
+   not a recommendation. A latency-only goal with no required scored Check can
+   use eligible measured latency after coverage and runtime checks.
 
 For a search that designs and tunes new Workflow architectures, continue with
 the portfolio and joint Run process below.
@@ -244,14 +257,57 @@ measured runtime/reuse conditions. Separate and label incompatible historical ru
 latency as unavailable when unmeasured, and do not invent an aggregate quality score. Trace
 metrics to saved Run/Execution ids and suite revisions, not screenshot captions.
 
-For historical Runs of one Eval, page through `workflow_evals_runs_list(eval_id, limit?,
-cursor?)` and compare the Run summaries before interpreting score deltas. Matching
-**non-null** `datasetSnapshotFingerprint` values establish the same Cases and ground truth;
-matching **non-null** `compiledSpecFingerprint` values establish the same checks. Both must
-match to compare scores across Runs, and the scored Case selection and runtime/reuse
-conditions must also be comparable. A null fingerprint on either Run does not establish
-that dimension, even if both are null; do not infer comparability from equal Case or Check
-counts alone. Present results separately when comparability cannot be established.
+For historical Runs of one Eval, page through
+`workflow_evals_runs_list(eval_id, include_inference_server=true, limit?, cursor?)`;
+add `include_check_count=true` when the frozen Check count helps. Both flags can be
+used together. Follow `nextCursor`; if the API returns `cursorExpired`/`restart`,
+restart at page one. An empty list offers no Run to compare. Ordinary latest-Run
+navigation can use `workflow_evals_runs_list(eval_id, limit=1)` without the
+expensive include. Use each returned `id` as `run_id` in
+`workflow_evals_runs_get(eval_id, run_id)` and
+`workflow_evals_runs_configuration(eval_id, run_id)` for full frozen details.
+The latter returns `sharedConfiguration` and `datasetSnapshot`. If the connected
+MCP tool does not yet expose `include_inference_server`, read each Run's frozen
+configuration; an omitted list field is not a recorded null value.
+
+The optional `inferenceServer` belongs to the frozen Run, not the Eval's current
+setting (`workflowEvalsResultsService.ts::frozenRunFacts`). `serverless` means
+Cloud API, `dedicated` a dedicated deployment, and `local` a local server. For
+`dedicated` and `local`, compare both `kind` and full `url`, not only the host
+(`live-run-model.ts::runServerDetails`). `executionMode="browser"` identifies a
+browser-run local execution; it does not identify the host without a recorded
+local server URL. A null `inferenceServer` means unrecorded or unavailable
+history, not proof that two Runs used the same server. If frozen metadata is
+unavailable, retry a fresh history read or inspect that Run's configuration
+before calling its provenance unknown. A denied read needs authorized access or
+connection scope; do not retry the same request unchanged. If the configuration
+still cannot be read, report it as unavailable without assuming why.
+
+Before attributing a score or latency difference to a Workflow change, require
+matching non-null `datasetSnapshotFingerprint` (same Case and ground-truth
+snapshot) and `compiledSpecFingerprint` (same checks). Equal nulls and equal
+Case or Check counts prove neither match. Compare the frozen
+`sharedConfiguration.caseSelection`: explicit selections need the same `caseIds`,
+while `all` selections need the matching Dataset snapshot. Inspect
+`sharedConfiguration.executionReuse` and actual reuse/timing conditions; `prefer`
+can reuse earlier outputs, so treat unverified actual reuse as uncertain. Check
+each Run's terminal state, then obtain Execution IDs from
+`workflow_evals_executions_list(eval_id, run_id)`; read
+`workflow_evals_executions_get` and `workflow_evals_results_overview` for each
+Execution. Apply the agreed Check, pass-rate, must-never and Case coverage gates
+to final, accessible results. For partial Executions, page through
+`workflow_evals_results_cases_list(eval_id, run_id, execution_id,
+state="completed")` to verify the exact scored Case IDs; failed or skipped
+Cases cannot silently shrink the comparison population.
+
+Compare `runtime.medianLatencyMs` only with the same `runtime.latencySource`,
+Case population, server provenance and comparable reuse/timing conditions.
+Unknown or different servers or fingerprints, missing timing, or unequal scored
+coverage cannot support a like-for-like speed winner. Present such Runs
+separately, state what is uncertain, and do not attribute their delta to the
+candidate. Exclude failed, unavailable and ineligible results. If none qualifies,
+report no eligible winner and the evidence needed next; do not start a paid
+replacement Run just to fill missing history.
 
 If temporal context helps explain a transition, optionally render a short saved clip or frame
 sequence with `draw-vision`. Align predictions to actual source timestamps and mark unscored

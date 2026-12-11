@@ -1,3 +1,4 @@
 # Skills left out of the ChatGPT package, one folder name per line.
-# workflow-from-eval depends on Evals and inline-run tools that /openai/mcp hides.
+# workflow-from-eval is a long-form search playbook; the inference skill gives
+# ChatGPT users the applicable Eval comparison and no-winner rules.
 workflow-from-eval

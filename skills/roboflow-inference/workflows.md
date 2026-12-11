@@ -22,14 +22,20 @@ For an existing ready Eval and a large set of candidates, use
 argument selects one project (`{"kind":"project","project":"<slug or id>"}`), exact
 inference model IDs (`{"kind":"modelIds","modelIds":["<project>/3"]}`), or saved
 Workflow IDs (`{"kind":"workflows","workflowIds":["<workflow id>"]}`). Project
-selection can set `includeNas`; the two explicit lists accept at most 400 distinct IDs.
+selection can set `includeNas` (omission includes NAS models); the two explicit
+lists accept at most 400 distinct IDs.
 The comparison prepares the model Workflows or saved Workflow bindings and scores the
 eligible candidates in one background Eval Run. Use saved Workflow IDs, not URL slugs.
 
 Review the estimate's candidate and skipped counts, evaluated Case count,
 `inferenceCount`, and `cost` with the user. `cost.totalCredits: null` or
 `cost.inferenceEstimateComplete: false` means inference cost is not fully priced; reuse
-may lower it. Get explicit cost approval before
+may lower it. Explain that starting creates a comparison record and Eval Run
+with Executions, prepares candidate model Workflows and bindings, and can spend
+inference credits. Omitted Case selection means all; omitted reuse prefers
+retained outputs unless latency checks force `never`. Omitted server uses the
+Eval's current setting or serverless when unset; local browser servers cannot
+run a bulk model comparison. Get explicit cost approval before
 `workflow_evals_model_comparison_start`. Pass the same `eval_id`, `candidates`, and
 optional `case_selection`, `execution_reuse`, and `inference_server` values used for
 the estimate, plus one UUIDv4 `idempotency_key`. Keep that key when retrying an
@@ -41,8 +47,18 @@ reasons; a skipped model or Workflow was not scored. `leaders` are provisional
 while `isFinal` is false or results are unavailable. After completion, page through
 `workflow_evals_model_comparison_rank(eval_id, comparison_id, check_id?, order_by?,
 offset?, limit?)` for the full ranking (at most 50 per page), choosing the scored
-check that matches the user's goal or ordering by latency. Report a final winner
-only from final, available results. See
+check that matches the user's goal or ordering by latency. Name a winner only
+after checking completed, available evidence against every agreed Check,
+pass-rate, must-never and approved Case coverage gate. A ranking row can be
+`partially_completed`; its rank alone does not pass a gate. Read the returned
+Run and Execution IDs, then use `workflow_evals_results_overview`, paged
+`workflow_evals_results_cases_list`, and `workflow_evals_results_case_get` for
+the saved per-Case evidence required by must-never gates. Exclude failed,
+unavailable and ineligible rows. If none qualifies, report no eligible winner.
+The app's fallback Workflow
+selection is for inspection, not a recommendation. A latency-only goal needs
+comparable measured timing and Case coverage, but no scored Check unless the
+user required one. See
 [`workflow-from-eval/search.md`](skill://roboflow/workflow-from-eval/search.md)
 for the Eval decision flow.
 
@@ -231,13 +247,49 @@ Publishing can stage Workflow pins on production devices for another approval;
 check each device's `devices_get_config.configProposal` before saying it changed
 live configuration. See [devices](./devices.md).
 
-When reporting whether a Workflow improved across Workflow Eval Runs, use
-`workflow_evals_runs_list(eval_id, limit?, cursor?)` to read the saved Run summaries.
-Matching non-null `datasetSnapshotFingerprint` values establish the same Cases and ground
-truth; matching non-null `compiledSpecFingerprint` values establish the same checks.
-Require both matches before comparing scores, and check that the scored Case selection
-and runtime conditions are comparable. Null fingerprints do not establish comparability,
-including when both Runs have null values. Present incomparable results separately.
+When comparing historical Workflow Eval Runs, page through
+`workflow_evals_runs_list(eval_id, include_inference_server=true, limit?, cursor?)`;
+add `include_check_count=true` when useful, including alongside the server flag.
+Follow `nextCursor`, restarting from page one after a `cursorExpired`/`restart`
+response. An empty list has no Run to compare. An ordinary latest-Run lookup
+can use `workflow_evals_runs_list(eval_id, limit=1)` without the expensive
+include. Use each returned Run `id` in `workflow_evals_runs_get(eval_id, run_id)`
+and `workflow_evals_runs_configuration(eval_id, run_id)` for full frozen
+details. If the connected MCP version lacks `include_inference_server`, read
+the frozen configuration for each Run; an omitted list field is not null.
+
+`inferenceServer` belongs to the frozen Run, not current Eval settings. Compare
+`kind` and, for `dedicated` or `local`, the full `url`. `serverless` means Cloud
+API, `dedicated` a deployment, and `local` a local server. A browser
+`executionMode` identifies browser-run local execution, but only a recorded
+local URL identifies its host. Null server history is unrecorded or unavailable,
+not proof of matching servers. Retry a fresh history read or inspect the Run
+configuration before concluding provenance is unknown; a denied read needs
+authorized access or scope rather than an unchanged retry. If the configuration
+still cannot be read, report it as unavailable without assuming why.
+
+Require equal, non-null `datasetSnapshotFingerprint` and
+`compiledSpecFingerprint` before interpreting score differences. Compare
+`sharedConfiguration.caseSelection` in both frozen configurations: explicit
+selections need identical `caseIds`; `all` needs the same Dataset snapshot.
+Equal counts or null fingerprints do not prove comparability. Inspect frozen
+`executionReuse` and actual reuse/timing conditions; `prefer` can reuse old
+outputs, so treat unverified actual reuse as uncertain. Use Execution IDs from
+`workflow_evals_executions_list(eval_id, run_id)` with
+`workflow_evals_executions_get` and `workflow_evals_results_overview`; check
+final result availability, all agreed quality gates and the exact scored Case
+coverage before naming a winner. Page `workflow_evals_results_cases_list`
+for a partial result to verify the actual Case IDs; failed or unavailable
+results cannot win. Compare `runtime.medianLatencyMs`
+only with the same `runtime.latencySource`, selected/scored Cases and server
+provenance. Present different or unknown servers, fingerprints or coverage
+separately, state the uncertainty, and do not name a cross-server speed winner
+or attribute the delta to a Workflow change. If no eligible result remains,
+report no winner and the missing evidence; do not start a paid replacement Run
+just to fill historical metadata. Prefer a returned app URL; otherwise use
+`workflow_evals_get(eval_id)` for the Eval `url`, the returned Run `id`, and
+`/{workspace}/workflows/evals/{evalUrl}/runs/{runId}`. Never use an Eval ID
+as its URL slug or present a signed artifact URL as an app link.
 
 ### Diagnosing an incomplete Eval Run
 
