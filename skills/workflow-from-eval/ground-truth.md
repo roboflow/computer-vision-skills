@@ -149,7 +149,8 @@ The suite grows in four moments, all with the same draft-review-confirm-complete
   densely around those moments (1 fps in the windows that contain them added 25 frames and
   took celebration from 3 to 8), then ask for media that contains it.
 - **Validation (Phase 5).** Examples from a source the search never saw, tagged with their own
-  slice. The champion must win on the whole grown suite.
+  slice. A final winner must pass the approved gates on the whole grown suite; if none does,
+  report no winner.
 - **Corrections.** Shared failures and the user's later observations, in place.
 - **After the session.** A production miss becomes a new example. Tell the user this at the
   end: the suite is the regression test for every future version of the Workflow.

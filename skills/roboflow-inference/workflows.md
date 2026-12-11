@@ -20,20 +20,51 @@ Composable, multi-step computer vision pipelines built in a visual editor. Chain
 For an existing ready Eval and a large set of candidates, use
 `workflow_evals_model_comparison_estimate` before running inference. Its `candidates`
 argument selects one project (`{"kind":"project","project":"<slug or id>"}`), exact
-inference model IDs (`{"kind":"modelIds","modelIds":["<project>/3"]}`), or saved
+inference model IDs (`{"kind":"modelIds","modelIds":["<project>/3"]}` for a version,
+or an exact registered model ID such as `<workspace>/<modelSlug>`), or saved
 Workflow IDs (`{"kind":"workflows","workflowIds":["<workflow id>"]}`). Project
-selection can set `includeNas`; the two explicit lists accept at most 400 distinct IDs.
-The comparison prepares the model Workflows or saved Workflow bindings and scores the
-eligible candidates in one background Eval Run. Use saved Workflow IDs, not URL slugs.
+selection includes NAS by default; set `includeNas: true` to include finished NAS
+variants or `false` to exclude them. The two explicit lists accept at most 400
+distinct IDs. The comparison prepares inline model Workflow subjects or bindings
+for existing saved Workflows and scores eligible candidates in one background Run
+of the Eval. Use saved Workflow IDs, not URL slugs.
 
-Review the estimate's candidate and skipped counts, evaluated Case count,
+Review the estimate's candidate and skipped counts, `caseCount`, `skippedCaseCount`,
 `inferenceCount`, and `cost` with the user. `cost.totalCredits: null` or
 `cost.inferenceEstimateComplete: false` means inference cost is not fully priced; reuse
-may lower it. Get explicit cost approval before
+may lower it. Omitted `case_selection` covers all eligible Cases; omitted
+`inference_server` uses the Eval's saved server, and omitted `execution_reuse` prefers
+reuse unless a latency Check forces a fresh execution. A local server cannot run a
+model comparison. Confirm any narrower selection or server override. Identify the
+Eval, candidate IDs, and effective settings before approval: an accepted start creates a
+comparison and can create a Run, Executions, and saved results; it does not change the Eval
+or saved Workflows. Get explicit cost approval before
 `workflow_evals_model_comparison_start`. Pass the same `eval_id`, `candidates`, and
 optional `case_selection`, `execution_reuse`, and `inference_server` values used for
 the estimate, plus one UUIDv4 `idempotency_key`. Keep that key when retrying an
-uncertain start; do not submit a second comparison with a new key.
+uncertain start; do not submit a second comparison with a new key. If the key was
+omitted, MCP generates one: recover the returned `idempotencyKey` or the key in
+the error before any retry. If no key can be recovered, page
+`workflow_evals_runs_list` and inspect recent `workflow_evals_runs_configuration`
+for `modelComparisonId`. An accepted comparison may have no Run yet; if its state
+is still unknown, report that uncertainty and seek approval before another paid start.
+If estimate or start returns 422 because none of the selected models or saved Workflows
+can run, report the refusal and the named `error.details.skippedCandidates` reasons
+provided (the list can be a sample). If none are supplied, say the individual skip
+reasons are not specified.
+Classify other 422 responses by `error.code`, `error.message`, and `error.details`:
+`candidateCount` above `maxCandidateCount` calls for a smaller approved selection;
+an empty finished NAS frontier calls for a different approved project or exact model IDs.
+An invalid Spec or unready Dataset calls for repairing the named Eval problem before
+re-estimating. Do not label these refusals as skipped candidate results.
+Preparation can also end this way after an accepted start. Poll
+`workflow_evals_model_comparison_get` to a terminal state and inspect its `state`,
+`error.code`, `error.message`, top-level `skippedCandidates`, and `runIds`.
+If it failed with no Run, say that no candidate ran; if it has a Run, inspect that Run
+and its Executions before saying what ran. Its failed GET response is not another
+HTTP 422 and does not put skipped reasons under `error.details`.
+Seek a revised candidate set and approval before another paid start; never retry the
+unchanged request with a fresh idempotency key.
 
 Poll `workflow_evals_model_comparison_get(eval_id, comparison_id)` through its
 terminal state. Show `skippedCandidateCount` and `skippedCandidates` with their
@@ -42,7 +73,29 @@ while `isFinal` is false or results are unavailable. After completion, page thro
 `workflow_evals_model_comparison_rank(eval_id, comparison_id, check_id?, order_by?,
 offset?, limit?)` for the full ranking (at most 50 per page), choosing the scored
 check that matches the user's goal or ordering by latency. Report a final winner
-only from final, available results. See
+only when `isFinal` is true and the relevant results are available. A ranking position
+alone is not a verdict: map each row's `candidateId` to the selected model ID or
+saved Workflow ID, then use its `runId` and `executionId` with
+`workflow_evals_executions_get` to verify state. Use only completed or partially
+completed Executions. Require a usable primary Check score when quality is the
+ranking criterion; when speed is the only ranking criterion, require measured
+`medianLatencyMs` instead. Ranking sorts missing Check
+scores and missing or incompatible measured latency last; their rank is not evidence
+that they passed. Inspect all row `checks`
+and, if needed, `workflow_evals_results_overview` for every approved required
+Check score and pass-rate gate. Reconcile the approved Case inventory with each
+Execution's saved results using `workflow_evals_results_cases_list(eval_id, run_id,
+execution_id, limit?, cursor?)` through `nextCursor`; read needed Case judgments with
+`workflow_evals_results_case_get(eval_id, run_id, execution_id, case_id)` using each
+result row's `id` as `case_id`. A hidden, missing, or unusable required Case or
+Check cannot establish a pass, even when an aggregate rank exists. Exclude failed
+gates with their rule; treat missing gate or required Case evidence as unavailable,
+never as a pass. If no eligible candidate remains, or all evidence for the chosen
+criterion is missing, report no winner. A speed winner needs a
+measured `medianLatencyMs` from the same `latencySource` for each candidate being
+compared. If an otherwise eligible candidate lacks comparable timing, report no
+definitive speed winner for the selected set and seek approval for a fresh timed Run or a
+narrower comparison. Do not equate round-trip and inference time. See
 [`workflow-from-eval/search.md`](skill://roboflow/workflow-from-eval/search.md)
 for the Eval decision flow.
 
@@ -227,17 +280,44 @@ is refused because deploy gates are configured, use the Workflow document ID:
 
 The tools enforce the caller's scopes and platform permissions. For exact gate
 configuration and permission requirements, read `workflow_deploy_gates_openapi_get`.
+If the Evals tab is absent, ask the workspace admin about View Evals permission.
+For a 403 Evals read or gate operation, distinguish `User requires view_workflow_evals`
+(or Manage/Run Evals) from `Credential requires workflow-evals:read` (or `:write`/`:run`)
+and `folder_scoped_credential_not_supported`. Request the named permission from the
+admin, reconnect with an appropriately scoped credential, or use an authorized
+workspace-level credential, respectively. These are access denials, not failed Checks
+or `model_unavailable`; do not alter a gate or retry unchanged.
 Publishing can stage Workflow pins on production devices for another approval;
 check each device's `devices_get_config.configProposal` before saying it changed
 live configuration. See [devices](./devices.md).
 
-When reporting whether a Workflow improved across Workflow Eval Runs, use
+When reporting whether a Workflow improved across Runs in Evals, use
 `workflow_evals_runs_list(eval_id, limit?, cursor?)` to read the saved Run summaries.
-Matching non-null `datasetSnapshotFingerprint` values establish the same Cases and ground
-truth; matching non-null `compiledSpecFingerprint` values establish the same checks.
-Require both matches before comparing scores, and check that the scored Case selection
-and runtime conditions are comparable. Null fingerprints do not establish comparability,
-including when both Runs have null values. Present incomparable results separately.
+Matching non-null `datasetSnapshotFingerprint` values establish the same frozen Dataset;
+matching non-null `compiledSpecFingerprint` values establish the same checks. Require
+equal fingerprints when present, equal `selectedCaseCount`, and a verifiably identical
+selected Case population before ranking across Runs. Read
+`workflow_evals_runs_configuration(eval_id, run_id)` for each Run. For each fingerprint
+that is null on both Runs, independently compare that frozen dimension:
+`sharedConfiguration.compiledSpec` for the Spec, and the Dataset manifest's stable
+fields (Dataset ID, generation, revisions, contracts, selection and skipped Case IDs)
+for the Dataset.
+Manifest shard IDs are storage references, not Case-content fingerprints. Page saved
+Case results and compare each selected Case ID, frozen inputs, ground truth, slices
+and relevant media identity, not expiring signed URLs, with
+`workflow_evals_results_case_get`. Hidden, missing
+or unverifiable frozen Case evidence prevents comparison.
+Equal nulls or equal Case counts alone prove nothing.
+If a fingerprint is present on only one Run, the cross-Run ranking API returns 409, so present
+the Runs separately. Verify the same frozen Dataset and Case population when both
+select all Cases, or compare exact selected `caseIds` when both selections are explicit.
+If the frozen inputs or selection cannot be verified, or the API returns 409 for a
+mismatch or unverifiable selection, present the Runs separately. MCP
+`workflow_evals_model_comparison_rank` ranks one model comparison,
+not arbitrary historical Runs; use the saved Execution results for those Runs, and
+`workflow_evals_results_compare(eval_id, execution_ids)` only for completed compatible
+Executions. Check runtime and reuse conditions too. Present incomparable Runs
+separately and name no cross-Run winner when no eligible comparable result remains.
 
 ### Diagnosing an incomplete Eval Run
 

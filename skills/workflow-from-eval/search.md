@@ -9,11 +9,13 @@ call the same heavy native model.
 
 When a ready Eval already has approved Cases and checks, compare a project's finished
 models, exact inference model IDs, or saved Workflow IDs with the model comparison
-tools. This path prepares compatible model Workflows and bindings in the background;
+tools. This path prepares inline model Workflow subjects or saved Workflow bindings in
+the background;
 it does not require hand-writing one Subject and BindingSet per candidate. Use
 `candidates={"kind":"project","project":"<slug or id>","includeNas":true}`
-for a project (set `includeNas` deliberately),
-`{"kind":"modelIds","modelIds":["<project>/3", ...]}` for exact model versions,
+for a project (`includeNas` defaults to true; set it deliberately),
+`{"kind":"modelIds","modelIds":["<project>/3", ...]}` for exact inference model
+IDs, including version IDs and registered `<workspace>/<modelSlug>` IDs,
 or `{"kind":"workflows","workflowIds":["<saved Workflow id>", ...]}` for saved
 Workflows. Explicit lists contain at most 400 distinct IDs. A saved Workflow
 whose outputs cannot be bound to the Eval's checks can be skipped as
@@ -21,8 +23,15 @@ whose outputs cannot be bound to the Eval's checks can be skipped as
 
 1. Call `workflow_evals_model_comparison_estimate(eval_id, candidates,
    case_selection?, execution_reuse?, inference_server?)`. Use all approved
-   Cases unless the user approved a narrower scope. Review the resolved
-   candidates, skipped candidates, Case and inference counts, and `cost`.
+   Cases unless the user approved a narrower scope. Review the resolved candidate
+   IDs, named skipped reasons, selected Case and inference counts, server, reuse
+   policy, and `cost`. Omitted Case selection means all eligible Cases; omitted
+   server uses the Eval's saved server, and omitted reuse prefers retained outputs
+   unless a latency Check forces re-execution. A local server cannot run a model
+   comparison. An accepted start creates a comparison and can create a Run, Executions, and saved
+   results. Model candidates use inline Workflow subjects; saved candidate Workflows
+   and the Eval are not changed. Identify these resources and effective settings
+   before requesting approval.
    `cost.totalCredits` can be null and `cost.inferenceEstimateComplete` false when
    prices are unknown, especially for saved Workflows. Reused outputs can
    lower inference charges. Explain the estimate and uncertainty, then get
@@ -31,8 +40,30 @@ whose outputs cannot be bound to the Eval's checks can be skipped as
    and a UUIDv4 `idempotency_key`. Save that key and the returned
    comparison `id` for later calls as `comparison_id`. If the response is lost,
    retry only with the same key;
-   a fresh key could start another paid comparison. The accepted response
-   means preparation started, not that the candidates were scored.
+   a fresh key could start another paid comparison. The response includes
+   `idempotencyKey`; if a caller omitted the key, MCP
+   generates one and returns it or includes it in the error. Recover that key
+   before retrying. If none can be recovered, page `workflow_evals_runs_list`
+   and inspect recent `workflow_evals_runs_configuration` for `modelComparisonId`.
+   An accepted comparison may have no Run yet; if its state remains unknown,
+   report the uncertainty and seek approval before another paid start. The accepted response
+   means preparation started, not that the candidates were scored. If estimate or
+   start refuses with 422 because none of the selected candidates can run, report
+   the refusal and named `error.details.skippedCandidates` reasons supplied (the
+   list can be a sample). If none are supplied, say the individual skip reasons
+   are not specified.
+   Classify other 422 responses from `error.code`, `error.message` and `error.details`:
+   `candidateCount` above `maxCandidateCount` needs a smaller approved selection;
+   an empty finished NAS frontier needs a different approved project or exact model IDs;
+   an invalid Spec or unready Dataset needs its named Eval problem repaired before
+   re-estimating. Do not report those as skipped candidate results. Preparation
+   can also fail after acceptance with the same no-candidate message: poll
+   `workflow_evals_model_comparison_get` to a terminal state, then inspect its
+   `state`, `error.code`, `error.message`, top-level `skippedCandidates`, and
+   `runIds`. A failed comparison with no Run scored nothing; if it has a Run,
+   inspect its Executions before reporting what ran. The failed GET is not a
+   second HTTP 422 and does not put reasons under `error.details`. Seek a revised,
+   approved candidate set; do not retry the unchanged paid start with a fresh key.
 3. Poll `workflow_evals_model_comparison_get(eval_id, comparison_id)` while
    its state is `preparing`, `starting`, or `running`. It ends as
    `completed`, `partially_completed`, `failed`, or `cancelled`. Report
@@ -47,8 +78,30 @@ whose outputs cannot be bound to the Eval's checks can be skipped as
    is missing. Choose the scored `check_id` that matches the Goal Card;
    `order_by="latency"` is available when speed is the criterion. The
    default check is the first scoring check, or latency if none scored.
-   Name a winner only from final, available results; explain ties,
-   failed Cases and missing results before presenting a recommendation.
+   Name a winner only when `isFinal` is true, the relevant results are available,
+   and a completed or partially completed Execution has usable evidence for the
+   chosen criterion: a primary-Check score for quality, or measured median latency
+   for speed-only ranking. Map each row's `candidateId` to the selected model or saved Workflow
+   ID and its `runId` and `executionId` to `workflow_evals_executions_get` for state.
+   Missing Check scores and missing or incompatible measured latency sort last;
+   a rank position is not an approved gate verdict. Check each row's `checks`, and
+   `workflow_evals_results_overview` when needed, against every approved required
+   Check score and pass-rate gate; disqualify and explain each failed rule. Page
+   `workflow_evals_results_cases_list(eval_id, run_id, execution_id, limit?, cursor?)`
+   through `nextCursor` for each finalist and pass returned row `id` values as `case_id` to
+   `workflow_evals_results_case_get(eval_id, run_id, execution_id, case_id)` for
+   needed judgments. Reconcile the saved Case IDs and Check outcomes
+   with the approved Case inventory and must-never rules. Hidden, missing, or unusable
+   required Case evidence cannot establish a pass; aggregates alone are insufficient.
+   Missing gate evidence is unavailable, not a pass. Exclude failed and cancelled Executions,
+   and treat a missing required Check score as unavailable evidence. For a speed decision,
+   require measured `medianLatencyMs` values from the same `latencySource`; mixed inference
+   and round-trip measurements cannot identify a speed winner. If an otherwise
+   eligible candidate lacks comparable timing, report no definitive speed winner
+   for the selected set and seek approval for a fresh timed Run or narrower comparison.
+   Explain ties,
+   failed Cases and missing results. If no eligible result remains, say there is
+   no winner and ask for a corrected Eval or candidate set.
 
 For a search that designs and tunes new Workflow architectures, continue with
 the portfolio and joint Run process below.
@@ -162,8 +215,10 @@ Say what the Run is before starting it: "round 1: 13 candidates × 77 examples".
   the offered remedy: use or add a provider key, choose a model available through Roboflow,
   or upgrade only when `upgrade_plan` is offered. Ask before changing a model the user chose;
   do not retry the same request. A billing or credit refusal is a separate problem.
-- If the server rejects the joint Run, split in halves and retry once, then one Run per
-  candidate, and record the error (code, message, requestId) in the report.
+- If the server rejects the joint Run for a transient size or capacity reason, inspect the
+  returned code and retry eligibility before proposing smaller Runs within the approved cost
+  and retry limits. Do not split and retry an unchanged access, setup, billing or
+  `model_unavailable` refusal. Record the error (code, message, requestId) in the report.
 
 ## Reading a round
 
@@ -193,9 +248,20 @@ Say what the Run is before starting it: "round 1: 13 candidates × 77 examples".
    latency, the failing Case names. Exports carry judgments and measurements, not the
    predicted value; `workflow_evals_results_case_get` gives it (8 KB per call), so fetch it
    only for the Cases you must see.
-3. Gates. Compute each must-never rule from the rows per Execution. Gate-breakers are marked
-   `disqualified` but stay in the table for the analysis.
-4. Rank the rest by the Goal Card's order, criterion by criterion.
+3. Gates. Reconcile each candidate's saved result Cases with the approved Case inventory;
+   page `workflow_evals_results_cases_list` and inspect needed Case judgments before
+   asserting must-never rules. A hidden, missing, or unusable required Case is
+   unverified, not a pass. Compute each must-never rule and every approved required
+   Check score and pass-rate threshold from the rows per Execution. Gate-breakers are marked `disqualified`, with
+   the failed rule explained, but stay in the table for analysis. Only completed or
+   partially completed Executions with evidence for the chosen ranking criterion can
+   enter a final ranking: a primary-Check score for quality or measured comparable
+   median latency for speed-only ranking. Failed and cancelled Executions cannot
+   establish a winner, nor can missing evidence for an approved required gate.
+4. Rank the eligible results by the Goal Card's order, criterion by criterion. If none
+   remains, report no winner. Use comparable measured median latency only; missing
+   latency or different `latencySource` values among otherwise eligible candidates
+   mean there is no definitive speed leader for that round.
 5. Noise. From round 2 on, compare every unchanged candidate with its previous round. The
    largest move per criterion is the noise band (in testing: 0-2 on a 77-frame scene
    label, up to 6 on possession). Differences inside the band are ties, broken on the next
@@ -206,17 +272,20 @@ Say what the Run is before starting it: "round 1: 13 candidates × 77 examples".
    family-specific. To diagnose a shared miss, read the predicted values for a few of them.
 7. Tell the user: a table of candidates with errors per criterion and latency, one or two
    sentences of insight, a link to that completed Run ("Explore results"), and what
-   the next round adds and prunes. Use visual evidence below when it clarifies the result.
+   the next round adds and prunes. Call the best eligible candidate a provisional
+   leader until final validation; if none is eligible, say there is no leader.
+   Use visual evidence below when it clarifies the result.
 
 ## Linking app results
 
 After each completed round, link its exact Run so the user can browse all candidates and
-Cases in the app. In the final delivery, include both the Eval link ("Open evaluation") for
+Cases in the app. In the final delivery, include both the Eval link ("Open Eval") for
 its history and the completed finalists Run link ("Explore final results") for the scores
 being reported. Keep these links alongside the summary and in `report.md`.
 
-Prefer an app URL returned by the API; otherwise use the documented UI routes in
-`gotchas.md` with the actual workspace slug, Eval URL slug, and Run id. A signed artifact
+Use the Eval's returned `url` slug and the actual workspace slug to build the
+registered app routes in `gotchas.md`; use the returned Run `id` for its detail route.
+If a future response supplies an app URL, prefer that authoritative URL. A signed artifact
 `readUrl` is not an app results link. If the required URL or identifiers are unavailable,
 give the known resource id and say the link is unavailable; never invent a URL or present
 pending results as complete.
@@ -245,13 +314,30 @@ latency as unavailable when unmeasured, and do not invent an aggregate quality s
 metrics to saved Run/Execution ids and suite revisions, not screenshot captions.
 
 For historical Runs of one Eval, page through `workflow_evals_runs_list(eval_id, limit?,
-cursor?)` and compare the Run summaries before interpreting score deltas. Matching
-**non-null** `datasetSnapshotFingerprint` values establish the same Cases and ground truth;
-matching **non-null** `compiledSpecFingerprint` values establish the same checks. Both must
-match to compare scores across Runs, and the scored Case selection and runtime/reuse
-conditions must also be comparable. A null fingerprint on either Run does not establish
-that dimension, even if both are null; do not infer comparability from equal Case or Check
-counts alone. Present results separately when comparability cannot be established.
+cursor?)` and compare the Run summaries before interpreting score deltas. Require
+equal `datasetSnapshotFingerprint` and `compiledSpecFingerprint` when present, equal
+`selectedCaseCount`, and a verifiably identical selected Case population. Read
+`workflow_evals_runs_configuration(eval_id, run_id)` for each Run. For each fingerprint
+that is null on both Runs, independently compare that frozen dimension:
+`sharedConfiguration.compiledSpec` for the Spec, and the Dataset manifest's stable
+fields (Dataset ID, generation, revisions, contracts, selection and skipped Case IDs)
+for the Dataset.
+Shard IDs are storage references, not Case-content fingerprints. Page saved Case results
+and compare each selected Case ID, frozen inputs, ground truth, slices and relevant
+media identity, not expiring signed URLs, with `workflow_evals_results_case_get`.
+Hidden, missing or
+unverifiable frozen Case evidence prevents comparison.
+Equal nulls or Case counts alone prove nothing. If a fingerprint is present on only
+one Run, the cross-Run ranking API returns 409. Verify the same
+frozen Dataset and Case population when both select all Cases, or compare exact
+selected `caseIds` when both selections are explicit. If frozen inputs or selection
+cannot be verified, or the API returns 409 for a mismatch or unverifiable selection,
+treat the Runs as incomparable,
+present the Runs separately, and name no cross-Run winner if no eligible comparable
+result remains. MCP `workflow_evals_model_comparison_rank` ranks one model comparison,
+not arbitrary Runs; read their saved Execution results and use
+`workflow_evals_results_compare(eval_id, execution_ids)` only for completed compatible
+Executions. Check runtime and reuse conditions as well.
 
 If temporal context helps explain a transition, optionally render a short saved clip or frame
 sequence with `draw-vision`. Align predictions to actual source timestamps and mark unscored
@@ -274,9 +360,11 @@ Each round:
 - **Prune** the bottom third and every disqualified candidate that has no obvious fix.
   Pruned candidates stay in `created.json` (`pruned: round N`) for cleanup.
 - **Run** once on the whole suite, read, re-rank, re-analyze. One line to the user: round,
-  completed Run link, champion, errors per criterion, what changed, what the next round does.
+  completed Run link, provisional leader if any, errors per criterion, what changed,
+  what the next round does.
 
-Stop when the champion is perfect on the suite for two rounds, when two rounds in a row
+Stop when an eligible provisional leader is perfect on the suite for two rounds, when two
+rounds in a row
 change nothing in the top three beyond the noise band, or when the budget from Checkpoint 2
 is spent. Default: 3 tune rounds after round 1.
 
@@ -285,15 +373,23 @@ is spent. Default: 3 tune rounds after round 1.
 Rerun the top three plus every pre-existing Workflow alone, `execution_reuse: "never"`, on
 the whole suite including any new examples. When speed is in the Goal Card, first add the
 `latency@1` check to the Spec (`workflow_evals_specs_update` with the revision) so this Run
-measures it without load from other candidates. Report, per candidate, the range across the
-last tune round and this Run, the rare-value slices, and the per-Case diff between champion
-and runner-up (`workflow_evals_results_compare` with two execution ids; it returned
+measures it without load from other candidates. Explain that this changes the Eval's
+shared Spec and forces fresh inference; obtain approval for that revision and the
+finalists Run cost before saving or starting it. Report, per candidate, the range across the
+last tune round and this Run, the rare-value slices, and the per-Case diff between
+eligible finalists (`workflow_evals_results_compare` with two execution ids; it returned
 `INTERNAL_ERROR` twice in testing, so compute the diff from the two exports when
 it fails). Without a new source, say so; never carve a holdout out of the suite.
 
-Pick the winner by the Goal Card order with ties inside the noise band broken on the next
-criterion. Tell the user when the strict order and the noise-aware order disagree, and which
-one you applied.
+Pick a winner only from final available evidence after every approved required Check score,
+pass-rate and must-never gate is met. Rank eligible completed or partially completed
+Executions by the Goal Card order with ties inside the noise band broken on the next
+criterion. Missing primary scores or comparable measured median latency cannot decide
+those criteria. If otherwise eligible finalists lack comparable timing when speed decides,
+report no definitive speed winner. Tell the user when the strict order and the
+noise-aware order disagree, and which one you applied. If no candidate remains eligible,
+report no winner and each
+failed or unavailable rule; ask what to revise before another paid Run.
 
 ## Provider down
 
@@ -308,12 +404,14 @@ persists does not identify its cause; use working providers meanwhile.
 
 ## Cleanup
 
-Read `created.json`. Propose deleting every Workflow with `pre-existing: false` except the
-champion, in one list, with names. `workflows_delete` takes the **url slug**, not the id, and
+Read `created.json`. If no finalist passes all approved required gates, retain every
+created candidate Workflow; do not prepare champion-dependent deletion. With a supported
+winner, propose deleting the other Workflows with `pre-existing: false` in one named
+list. `workflows_delete` takes the **url slug**, not the id, and
 is a soft delete to the workspace Trash, restorable for 30 days with
 `trash_restore_workflow`. Runs keep a frozen snapshot of each Subject, so deleting candidate
 Workflows does not erase the results. Delegate the deletes to a subagent from
-`cleanup-list.json`, then verify the champion still exists with `workflows_get`. Offer
+`cleanup-list.json`, then verify any retained winner still exists with `workflows_get`. Offer
 separately to delete the Runs (two-step deletion with impact and `deletion_key`). Never
 propose deleting a pre-existing Workflow, the Eval, the Spec, or the Dataset.
 
@@ -343,16 +441,19 @@ Link each completed Run using the app-link guidance above.
 Analysis: per family, shared failures, answer-key corrections that followed.
 
 ## Tune rounds
-| round | Run | added | pruned | champion | errors per criterion | what changed |
+| round | Run | added | pruned | provisional leader (if any) | errors per criterion | what changed |
 Noise band measured on unchanged candidates.
 
 ## Validation on new examples / finalists Run
 | candidate | criterion 1 (round / rerun) | criterion 2 (round / rerun) | latency | rare slices |
-Per-Case diff champion vs runner-up. Or: no new source; validated on search examples only.
+Per-Case diff of eligible finalists when available. Or: no new source; validated on search examples only.
 
-## Winner
-What it is, in words. Key settings. Scores. Why it beat the runner-up. Where it still fails
-(with the frames). Saved as <name> (<id>). Compared with pre-existing <name> (if any).
+## Decision
+If no candidate meets all required gates or evidence is unavailable, state no winner and
+name the failed or missing rules and the candidate Workflows retained for review.
+Otherwise describe the winner in words: key settings, scores, why it beat the
+runner-up, and where it still fails (with the frames). Give its saved name and id,
+and compare it with any pre-existing Workflow.
 Validation limitations, including whether any new source was available. Visual artifact paths
 and the Run/Execution and suite revision supporting each comparison or chart.
 Eval link and completed finalists Run link for exploring the final results in the app.

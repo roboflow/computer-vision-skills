@@ -6,6 +6,10 @@
 
 Base URL: `https://app.roboflow.com`
 
+For Evals links, `{ws}` is the connected workspace's URL slug. Use a known slug
+from the current workspace context; if it is unavailable, give the Eval or Run ID
+without inventing an app link.
+
 ## Upload Data
 
 | Intent | Web URL | Alternatives |
@@ -90,6 +94,11 @@ Base URL: `https://app.roboflow.com`
 | Test workflow | `/{ws}/workflows/{id}` -> Preview/Test | MCP: `workflows_run` (published version) |
 | Deploy workflow | `/{ws}/workflows/{id}` -> Deploy | Inference SDK, REST API |
 | List available blocks | `/{ws}/workflows/{id}` -> block palette | MCP resource: `roboflow://workflows/blocks` |
+| Browse Evals for Workflow subjects | `/{ws}/workflows/evals` | Workflows > Evals scores Workflow subjects against an Eval's Cases and Checks. This differs from project model evaluation under `/{ws}/{proj}/models`. MCP: page `workflow_evals_list` through `nextCursor`; if the full traversal has no items, no Evals are visible. |
+| Open an Eval and its Cases | `/{ws}/workflows/evals/{encodedEvalUrl}` | Prefer an authoritative app URL if returned; otherwise URL-encode the exact Eval `url` slug, not its ID. MCP: `workflow_evals_get(eval_url=evalUrl)` (or `eval_id` from a list row), then pass its `evalDatasetId` to `workflow_evals_cases_list(eval_dataset_id=...)` and follow `nextCursor` until absent. If there is no Dataset, Cases cannot yet be listed; a 403 is an access denial, not an empty Dataset. `readUrl` is a signed artifact, not an app link. |
+| Open a Run and its results | `/{ws}/workflows/evals/{encodedEvalUrl}/runs/{encodedRunId}` | Use `workflow_evals_get` for the Eval `id` and `url`; page `workflow_evals_runs_list(eval_id)` through `nextCursor` for the Run `id` if it is not already known. If no Run exists, say so and do not invent a link. Prefer an authoritative app URL if returned. MCP: `workflow_evals_runs_get(eval_id, run_id)` for state, then `workflow_evals_executions_list(eval_id, run_id)` and pass each returned Execution `id` as `execution_id` to `workflow_evals_results_overview(eval_id, run_id, execution_id)`. If no Execution exists, there is no overview to read. A Run summary has counts, not Execution IDs; unavailable results are not a zero score or a passed Check. |
+
+If the Evals tab is absent, check View Evals permission with the workspace admin. For an API 403, report the actual denial: a user permission needs the named View, Manage, or Run Evals grant; `Credential requires workflow-evals:read` (or `:write`/`:run`) needs a connection with that scope; `folder_scoped_credential_not_supported` needs an authorized workspace-level credential. Do not retry an unchanged denied call or confuse these with `model_unavailable`, which concerns access to a model used by an Eval.
 
 ## Custom Apps
 
