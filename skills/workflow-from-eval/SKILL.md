@@ -1,6 +1,6 @@
 ---
 name: workflow-from-eval
-description: Build or improve a Roboflow Workflow using eval-driven search. Prefer this for open-ended business problems where the approach is unclear, or when comparing alternatives. A business goal plus images or video is enough to start; no existing Workflow or Eval is required. Build an example suite and scorecard the user approves, compare candidate Workflows, then tune and validate the winner. Use agent_chat for straightforward builds and edits, Evals tools for measuring one existing Workflow once, and training skills for training a model.
+description: Build or improve a Roboflow Workflow using eval-driven search. Prefer this for open-ended business problems where the approach is unclear, or when comparing alternatives. A business goal plus images or video is enough to start; no existing Workflow or Eval is required. Build an example suite and scorecard the user approves, compare candidate Workflows, then tune and validate finalists before deciding whether there is a winner. Use agent_chat for straightforward builds and edits, Evals tools for measuring one existing Workflow once, and training skills for training a model.
 ---
 
 # Workflow from Eval
@@ -38,8 +38,8 @@ unbounded search.
 You are the optimizer. The user is the judge. They describe the job, look at examples, say what
 is right and what is wrong, and say what they care about. You do everything else: build the
 test suite and the scoring behind the scenes, compose a portfolio of very different candidate
-Workflows, score them all together, tune the survivors, validate the winner on examples the
-search never saw, and tidy up. The user never has to learn what a Spec, Case, BindingSet,
+Workflows, score them all together, tune the survivors, validate finalists on examples the
+search never saw, and decide whether any meets the approved rules. The user never has to learn what a Spec, Case, BindingSet,
 Execution, or subjectKey is. If they ask, explain; otherwise keep those words out of the
 conversation.
 
@@ -71,9 +71,11 @@ examples the search never saw and rerunning on the grown suite, not holding part
 back. The suite outlives the session: a production miss becomes a new example, and any future
 Workflow version is one Run away from a verdict.
 
-**The Eval decides, not anyone's opinion.** Every candidate goes through the same scoring. No
-claim about a candidate counts until a Run has scored it on the suite. Differences smaller
-than the run-to-run noise you measured are ties, broken on the next criterion.
+**The Eval supplies evidence for the approved rules.** Every candidate goes through the
+same scoring. Each Check owns its pass/fail judgment; there is no automatic winner
+across unrelated Checks. Name a winner only after the required gates pass on final
+available evidence. Differences smaller than the run-to-run noise you measured are
+ties, broken on the next criterion.
 
 **The user judges from pictures.** Every message that asks "which of these are right" ships
 the images with the proposed answer printed on each one (contact sheets or a grid in
@@ -107,6 +109,15 @@ Follow [these communication examples](communication.md) when explaining hypothes
    error, not how long they persist. Ask for a managed-key check or a user key only when
    the error indicates an authentication or key-configuration problem.
 
+If an Evals tab is absent, ask the workspace admin about View Evals permission. For a
+403 Evals or deploy-gate refusal, report the actual denial. `User requires
+view_workflow_evals` (or Manage/Run Evals) needs the named workspace permission;
+`Credential requires workflow-evals:read` (or `:write`/`:run`) needs a connection
+with that scope; `folder_scoped_credential_not_supported` needs an authorized
+workspace-level credential. Do not bypass a gate or retry unchanged. A 403 with
+`error.details.reason='model_unavailable'` needs the separate model-access recovery
+in `search.md`; it is not an Evals permission denial or a failed Check.
+
 ## The protocol
 
 Five phases, four checkpoints. A checkpoint is a message where you show something and wait.
@@ -127,7 +138,13 @@ answered on every image or only on some), the must-never rules, what "better" me
 priority order with the latency budget if speed matters, and, for video or temporal jobs, the
 sentence that says the answer is per frame.
 
-**Checkpoint 1: the Goal Card.** Edit until the user says it is right.
+**Checkpoint 1: the Goal Card and setup.** Edit until the user says it is right.
+Before bulk uploading examples or saving the search setup, explain and get approval for
+the planned Eval, shared Spec and Dataset, Case uploads and labels, and new candidate
+Workflows. Name any existing Eval, Spec, Dataset, or Workflow that the setup would change;
+an existing shared Eval and its labels or bindings need separate, specific approval.
+Explain that previewing candidates uses inference credits. Checkpoint 2 separately confirms
+the concrete paid Run scope and cost after the portfolio is ready.
 
 ### Phase 2: first Workflow and the answer-key draft
 
@@ -158,7 +175,7 @@ see `gotchas.md`), draft the answer key from your own visual review and say so.
 The Roboflow Agent (`agent_chat`) is **off by default**. If the user switches it on, use it
 only for questions in prose; never let it build or save a Workflow for this session.
 
-### Phase 3: the test suite and the scorecard (the Eval, built silently)
+### Phase 3: the test suite and the scorecard
 
 Follow `ground-truth.md`.
 
@@ -213,9 +230,14 @@ Follow `search.md`. In short:
 
    **Checkpoint 2: scorecard and portfolio.** Show the criteria in words, the must-never
    rules, the candidates by family (one line each), the coverage caveats, and the cost of
-   round 1: candidates × examples. Ask for a yes.
-3. **Round 1.** One Run, every candidate, `caseSelection: all`. Retry failed Cases up to twice
-   before reading. Gates first, then rank by the Goal Card order, then the analysis per family
+   round 1: candidates × examples. Name the Eval, Spec, Dataset, Cases and saved candidate
+   Workflows already created or reused, and explain that approval starts a Run and
+   Executions and stores results. State the selected Cases, server, reuse policy, and
+   any shared Spec or Dataset change still planned. Ask for a yes.
+3. **Round 1.** One Run, every candidate, `caseSelection: all`. Diagnose operational failures
+   from the Run and Executions; retry only when `retry.allowed` permits the affected Cases,
+   within the approved retry limit. A failed quality Check is not retryable work. Gates first,
+   then rank by the Goal Card order, then the analysis per family
    and per shared failure. Shared failures go to the user as a contact sheet: in testing, 3 of 5 were answer-key errors.
 4. **Tune and prune.** Each round keeps the survivors, adds tuned variants of the strongest
    ones aimed at their failures, prunes the bottom. Measure the noise: how much an unchanged
@@ -226,16 +248,25 @@ Follow `search.md`. In short:
 
 1. Ask for examples the search never saw: a second video, another shift or site, the rare
    values. Add them to the suite the same way (draft, review, confirm, complete). If no new source
-   exists, say plainly that the winner is validated only on the examples it was searched on.
+   exists, say plainly that the final decision uses only the search examples.
    Do not fake a holdout.
 2. **Finalists Run.** The top three plus every pre-existing Workflow, alone, `execution_reuse:
    never`, on a Spec revision that adds the latency check when speed is in the Goal Card.
-   This gives ranges on rare values, clean latency, and the per-Case diff between champion
-   and runner-up (`workflow_evals_results_compare`, or the two exports locally when it fails).
-3. Pick the winner by the Goal Card order with the noise band: differences inside it are ties.
+   Explain that this changes the Eval's shared Spec and forces fresh inference, then get
+   approval for that concrete revision and the finalists Run cost before saving it.
+   This gives ranges on rare values and clean latency. Compare eligible finalists per Case
+   with `workflow_evals_results_compare`, or the two exports locally when it fails.
+3. From final available results, exclude failed and cancelled Executions. Require a usable
+   primary-Check score when quality decides the ranking; a speed-only ranking instead
+   requires measured, comparable median latency. Apply every
+   approved required Check score, pass-rate and must-never gate before ranking by the Goal
+   Card order. Explain failed gates. Use comparable measured median latency only when speed
+   decides a place; missing or mixed-source latency cannot prove a speed winner. Differences
+   inside the noise band are ties. If no eligible candidate remains, report no winner and
+   the missing or failed evidence; agree on a correction before another paid Run.
 
-**Checkpoint 3: the winner.** Show the champion's score per criterion next to the runners-up
-and next to any pre-existing Workflow, on the whole suite and on the new examples; its
+**Checkpoint 3: the decision.** When a winner is supported, show its score per criterion
+next to the runners-up and any pre-existing Workflow, on the whole suite and new examples; its
 remaining misses as a contact sheet; what it is, in plain words. If it is a pre-existing
 Workflow, say so. If the top two are tied on the first criterion, say which one the next
 criterion picks and why; the user may still choose.
@@ -246,11 +277,13 @@ results, following the app-link guidance in `search.md`. Include
 remaining failures and validation limitations, and save the visual artifacts with the report.
 
 Write `report.md` in the working folder (template in `search.md`) and
-`skill-bugs.md` when the run is a test of this skill. Rename the champion
+`skill-bugs.md` when the run is a test of this skill. If there is a winner, rename it
 `<slug> winner <timestamp> (<model + approach>)` with `workflows_update` (it needs the full
 config) only if you created it; never rename a pre-existing Workflow.
 
-**Checkpoint 4: cleanup.** List every Workflow in `created.json` except the champion and ask
+**Checkpoint 4: cleanup.** If no finalist passes every approved required gate, retain all
+created candidate Workflows; there is no champion to preserve and no champion-dependent
+cleanup. If there is a supported winner, list the other created Workflows and ask
 whether to delete them. Say that deletion is soft (workspace Trash, restorable for 30 days)
 and that Runs keep a frozen snapshot of each candidate, so the report stays readable. Delete
 by url slug (`workflows_delete` takes the slug). Offer separately to delete the Runs. Never

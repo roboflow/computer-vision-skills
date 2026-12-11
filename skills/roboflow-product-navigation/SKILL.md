@@ -32,6 +32,8 @@ For a newly trained model that is not the project’s serving model, use the mod
 
 Production base URL: `https://app.roboflow.com`. Preserve the app origin in the resolved project URL for other environments, such as staging.
 
+For an ambiguous request to open an "evaluation," use the known subject: a Workflow's Eval belongs under Workflows > Evals, while a trained project's model evaluation belongs under that project's Models page. If the subject is still unclear, ask which one the user means before choosing a route.
+
 ## URL Hierarchy
 
 ```
@@ -53,6 +55,7 @@ For project creation, use `folders_list` to find a visible destination, then `pr
 | Browse images | `/{workspace}/browse` | Browse all workspace images |
 | Models | `/{workspace}/models` | All models in workspace |
 | Workflows list | `/{workspace}/workflows` | All workflows in workspace, create/manage |
+| Evals | `/{workspace}/workflows/evals` | Workflows > Evals lists Evals of Workflow subjects against Cases and Checks. Open an Eval at `/{workspace}/workflows/evals/{evalUrl}` and one of its Runs at `/{workspace}/workflows/evals/{evalUrl}/runs/{runId}`. Requires View Evals; see [features by page](./features-by-page.md) for MCP exploration and access recovery. |
 | Vision Events | `/{workspace}/vision-events` | Use cases and site/station leaderboards when workspace admins configure their metadata keys; counts and trends use the workspace lookback window. For MCP event searches, use `vision_events_query` (the leaderboard route requires a Firebase web session). |
 | Deployments | `/{workspace}/deployments` | Dedicated deployments, batch processing, edge devices (tabs) |
 | Edge Devices | `/{workspace}/deployment-manager/devices` | Edge device management |
@@ -92,6 +95,7 @@ For project creation, use `folders_list` to find a visible destination, then `pr
 | Active Learning | `/{workspace}/{project}/active-learning` | Active learning configuration |
 | Train | `/{workspace}/{project}/train` | Start training, model architecture selection |
 | Models and comparison | `/{workspace}/{project}/models?version={versionId}` | Open Compare for the selected evaluated version and Add Model for a cross-version candidate; the Models page initially opens Fine-tuned. A specific non-NAS evaluation needs its model drilldown with the exact public model ID in `openModelEval` and its selected `modelEvalId` (paid plans); see [features by page](./features-by-page.md) for legacy model paths |
+| Project model evaluation | `/{workspace}/{project}/models` | Evaluates trained project model versions. This is separate from workspace Workflows > Evals, which scores Workflow subjects against an Eval's Cases and Checks. |
 | Deploy | `/{workspace}/{project}/deploy` | API snippet, SDK code, deployment options |
 | Overview | `/{workspace}/{project}/overview` | Project overview (public projects) |
 
