@@ -32,8 +32,42 @@ saved ground truth, completeness or slices, or by semantic text and Source
 metadata. Source and semantic filters only match Source-backed Cases and also
 need `image:read`; ground-truth filters include artifact-only Cases. Keep query
 and limit fixed while following `nextCursor`, even after an empty page. Restart
-without a cursor on 409. `total: null` means unknown. This read does not execute
-Workflows or generate embeddings.
+without a cursor on 409; if that fresh search fails again, report the failure instead of
+looping. `total: null` means unknown. This read does not execute Workflows or generate
+embeddings.
+
+### List and count Cases
+
+Use `workflow_evals_cases_list(eval_dataset_id, limit?, cursor?, slices?, slice_match?,
+ground_truth_completeness?)` for Dataset Case summaries. The Dataset ID comes from the Eval's
+`evalDatasetId`, not its Eval ID or URL slug. If it is absent, report that the Eval has no
+Dataset to list yet. With omitted options, the API uses a 50-Case page with no slice or
+ground-truth state filter; an explicit `limit` can be 1 to 200. With `slices`, `slice_match`
+can be `any` (the default) or `all`; `ground_truth_completeness` can be `complete` or
+`incomplete`.
+Keep `slices`, `slice_match`, `ground_truth_completeness` and `limit` unchanged, including
+omissions, on every page. Follow `nextCursor` until it is absent, including after an empty page;
+count distinct Case `id` values from that completed traversal, not pages or the size of the
+first page. List results are summaries, not the Case inputs or proof that media hidden from
+this viewer does not exist.
+If the full traversal returns no items, say no Cases are visible to this viewer.
+If access is denied, report the denial and ask for authorized access. If a response cannot
+supply usable `items` and pagination, report that the Case count is unverified; an error is
+not an empty Dataset.
+
+If `workflow_evals_cases_list` exposes `error.details.restart: true` in its API error
+(HTTP **400**, possibly shown as JSON text by MCP),
+discard the rejected Case cursor and request the **first page** again with no `cursor`, the
+same `eval_dataset_id`, filters and `limit`. `caseCursorRejection` (for example,
+`generation_changed` or `filters_changed`) and `cursorExpired: true` explain the failure;
+they are diagnostic details, not filters to add or a reason to retry the invalid cursor.
+Traverse the fresh pages and reconcile their Case IDs with IDs already seen so a repeated Case
+is counted once. Treat Cases seen only before the restart as unverified until found in the fresh
+traversal; report a complete visible count only after its `nextCursor` is absent. If the fresh
+first page or another fresh cursor fails again, stop and report that the count is unverified.
+Surface a 400 without restart details as its own error. This recovery repeats **reads only**:
+never repeat successful Case creation, import or other writes to repair pagination. The
+`workflow_evals_datasets_search` **409** rule above is a separate search-cursor contract.
 
 ### The contract comes first
 
@@ -59,8 +93,9 @@ Do this with a helper and subagents, not by hand:
 2. Delegate batches of about 10 images to subagents, each working one image start-to-finish
    (signed URLs expire in 15 minutes) and writing `cases/batch-N.json` (file name to caseId,
    artifactId, name). Five parallel batches did 52 frames in 6 minutes with no failures.
-3. Merge the batch files into `cases/all.json` and verify the count with
-   `workflow_evals_cases_list`.
+3. Merge the batch files into `cases/all.json` and page `workflow_evals_cases_list` as above.
+   Reconcile returned Case IDs with the batch records; report any missing or inaccessible IDs
+   as unverified instead of claiming the visible count proves the full Dataset inventory.
 
 Case order in the UI is creation order, so parallel batches interleave frames; upload
 sequentially when the order matters to the user, or say the UI order is not the video order.
