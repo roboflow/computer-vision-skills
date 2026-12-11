@@ -437,7 +437,7 @@ idempotency key only for retries of the same request.
 | **Self-hosted** | `inference server start`, use `api_url="http://localhost:9001"` |
 | **Interactive image/video preview** | `workflows_preview` or `project_deployment_preview`; see "Preview images and videos" above. |
 | **Managed Cloud Streams** | `cloud_streams_sources_list` and `cloud_streams_job_create` for an ongoing workspace camera deployment; see "Managed Cloud Streams" above. |
-| **Interactive live camera preview** | `streams_connect`, then `streams_preview` on the same session; read `skill://roboflow-apps/stream-preview/SKILL.md`. |
+| **Interactive live camera preview** | `streams_connect` opens raw viewing; use `streams_preview` on that session only for a requested Workflow test. See [live camera setup and recovery](./live-cameras.md) and `skill://roboflow-apps/stream-preview/SKILL.md`. |
 | **Streaming integration code or explicit file replay** | WebRTC via `inference_sdk.webrtc` on serverless GPU or a local server; `InferencePipeline` is the in-process alternative. |
 
 ### SDK Code

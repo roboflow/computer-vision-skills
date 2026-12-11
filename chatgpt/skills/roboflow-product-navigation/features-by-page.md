@@ -76,6 +76,8 @@ Base URL: `https://app.roboflow.com`
 | Run inference on image | `/{ws}/{proj}/deploy` -> Try tab | MCP: `models_infer` |
 | Set up dedicated deployment | `/{ws}/deployments?tab=dedicated` | API |
 | View edge devices and their camera feeds | `/{ws}/deployment-manager/devices` | MCP: `devices_list`, then `devices_streams_list` for the selected device; Cloud Stream preview and recording require a separate cloud source. |
+| Connect or watch a cloud camera | `streams_connect` card → **Add Video Source** | Private RTSP/RTSPS: Connector on camera network, then **Refresh Connectors**. Internet-reachable source: **Camera URL** only when offered. A known source uses `source_id`; an open card uses `stream_session_id`. Read `skill://roboflow/roboflow-inference/live-cameras.md`. |
+| Inspect a saved cloud camera or failed playback | `/{ws}/cloud-streaming/streams/{sourceId}` | Use an authoritative app origin, workspace slug and registered source ID, with Cloud Streaming and view access. Page diagnosis may work without playable video; **Start preview** additionally needs `manageSourceVideo` and usable playback. `/{ws}/deployments?tab=cloud-streaming` is setup. Keep the camera and run. |
 | Batch processing | `/{ws}/deployments?tab=batch` | -- |
 | Monitor Vision Events by use case, site or station | `/{ws}/vision-events` | Site/station boards appear when admins configure their metadata keys. Counts cover the workspace lookback; trends compare its recent and earlier halves. MCP event search: `vision_events_query` with a use case ID. The leaderboard route requires a Firebase web session. |
 | Upload custom model weights | `/{ws}/{proj}/deploy` -> Upload | Python SDK: `version.deploy(model_type, path)` |
