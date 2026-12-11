@@ -97,6 +97,7 @@ Base URL: `https://app.roboflow.com`
 | Create or edit a Custom App draft | `/{ws}/apps` -> builder | `manage_apps` grants draft authoring. MCP: `apps_read_source`, `apps_read_contract`, `apps_create`, `apps_write_files` when available; see `skill://roboflow/roboflow-custom-apps/SKILL.md` |
 | Prepare a private draft preview | `/{ws}/apps/preview/{appId}` | `manage_apps` grants draft previews. MCP: `apps_preview` when available; see `skill://roboflow/roboflow-custom-apps/SKILL.md` |
 | Publish a Cloud App | `/{ws}/apps/preview/{appId}` -> Publish | Requires `publish_apps` and a matching ready preview; Agent and OAuth publish calls are disabled. See `skill://roboflow/roboflow-custom-apps/SKILL.md` |
+| Permanently delete a Custom App | `/{ws}/apps` -> app card's **Delete app** dialog | Requires `manage_apps` and an explicit request for this app. Review the completed preflight: affected devices visible to the user are named; hidden-folder devices appear only as a count. Type the exact app name to confirm. MCP `apps_delete(app_id, idempotency_key)` is available only if the connected catalog offers it, with OAuth `apps:delete`; its response does not list devices. Inspect state after an uncertain result and recover only the identical same-key request. See `skill://roboflow/roboflow-custom-apps/SKILL.md` |
 
 ## Universe (Pretrained Models & Datasets)
 
