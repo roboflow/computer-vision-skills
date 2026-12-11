@@ -82,6 +82,7 @@ For project creation, use `folders_list` to find a visible destination, then `pr
 | Annotate | `/{workspace}/{project}/annotate` | Annotation board with batches and jobs |
 | Image editor | `/{workspace}/{project}/images/{imageId}` | Open a resolved image directly for annotation and correction |
 | Annotate batch | `/{workspace}/{project}/annotate/batch/{batchId}` | Annotate specific batch, create jobs, auto-label |
+| Auto Label batch setup | `/{workspace}/{project}/annotate/batch/{batchId}/autoLabel` | Website preview and Label by Example setup; MCP preview and start do not open this editing session |
 | Annotate job | `/{workspace}/{project}/annotate/job/{jobId}` | Work on specific annotation job |
 | Images | `/{workspace}/{project}/images` | Grid view of all images, search, filter by tag/class/split |
 | Browse | `/{workspace}/{project}/browse` | Dataset image browser |
