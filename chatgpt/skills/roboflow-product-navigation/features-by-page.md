@@ -23,7 +23,8 @@ Base URL: `https://app.roboflow.com`
 | Draw bounding boxes | `/{ws}/{proj}/annotate` | -- |
 | Draw polygons/masks | `/{ws}/{proj}/annotate` (select polygon/mask tool) | -- |
 | Annotate keypoints | `/{ws}/{proj}/annotate` (keypoint project) | -- |
-| Use AI auto-label | `/{ws}/{proj}/annotate/batch/{batchId}/autoLabel` | MCP: `annotations_save` with model predictions |
+| Use AI auto-label or compare models | `/{ws}/{proj}/annotate/batch/{batchId}/autoLabel` -> **Compare models** after the batch preview image loads | MCP: `autolabel_models_list` gives workspace choices, `autolabel_preview` tries an eligible image model without creating a job, and authorized `autolabel_start` starts a paid hosted batch job. Browser comparison has no matching MCP tool. |
+| Auto-label Action Recognition video segments | `/{ws}/{proj}/annotate/batch/{batchId}/autoLabelVideo` | MCP: `autolabel_start` with `model="video-segment"` and `model_type="foundational"`; its image catalog and preview do not apply. Website video preview has a separate charge. |
 | Use Label Assist (model-assisted) | `/{ws}/{proj}/annotate` -> toggle Label Assist | -- |
 | Use Smart Polygon (SAM) | `/{ws}/{proj}/annotate` -> Smart Polygon tool | -- |
 | Assign labeling to team | `/{ws}/{proj}/annotate/batch/{batchId}/createJob` | MCP: `annotation_jobs_create` |
