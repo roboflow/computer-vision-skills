@@ -260,6 +260,12 @@ Before starting a paid job, read [Start the job](starting-jobs.md) for execution
 ## 4. Monitor
 
 Read [Monitor and recover](monitoring-and-recovery.md) for status, pagination, current-attempt diagnosis, and safe recovery. Monitoring an existing job does not start another run.
+The optional `inputItemCount` in job list and detail reads is the number of
+ingested files in the selected batch part at registration, not a completed,
+successful, or output item count. It stays stored after staging expires; `0`
+is an explicit empty input snapshot, while an absent field means the count is
+unknown (as with older jobs, compilation jobs, or retry-only registration).
+Use job and stage progress, failures, and output batches to assess results.
 
 ## 5. Download results
 

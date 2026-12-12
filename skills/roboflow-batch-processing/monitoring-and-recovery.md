@@ -24,9 +24,34 @@ MCP equivalents, which return JSON rather than a rendered table:
   — start a paid recovery run after reviewing the state and getting consent.
 - `batch_processing_jobs_list(search=...)` — the workspace's recent Workflow
   jobs, for finding a job id you did not keep. Internal TensorRT compilation
-  jobs are excluded. Both this tool and `batch_processing_job_get` label each
-  job with `inputSource`: `asset-library` (platform-staged selection) or
+  jobs are excluded. Follow `nextPageToken` with `next_page_token` until the
+  list is exhausted before concluding a job is absent; a page may contain no
+  visible jobs after compilation jobs are filtered out. If a search result is
+  `truncated` without a continuation token, use the unfiltered paginated list
+  to check further. Both this tool and
+  `batch_processing_job_get` label each job with `inputSource`:
+  `asset-library` (platform-staged selection) or
   `staged-batch` (a batch you staged yourself).
+
+### Interpret the input count
+
+When present, `inputItemCount` on a `batch_processing_jobs_list` entry or on
+the `job` returned by `batch_processing_job_get` is the number of ingested
+files in that job's selected input batch part when it was registered. It is a
+stored input snapshot, including for image or video jobs, and remains the same
+after the staging batch expires. Do not recalculate it from the current batch.
+An explicit `inputItemCount: 0` means no ingested files were counted at
+registration. If the field is absent, the original count is unknown; older
+jobs, compilation jobs, and retry-only registrations may lack it. Never treat
+absence as zero. If a response contains a value other than a nonnegative
+integer, treat that count as unusable and rely on the job and stage details.
+
+This count is not a completed, successful, or output item count. Before
+reporting processed results, check `job.isTerminal` and `job.error`, inspect
+per-stage progress and failures, and use the stages' `outputBatches` and the
+result files to establish what was produced. A completed job can still have
+failed inputs. If progress or result details are unavailable, report the
+processed result count as unverified.
 
 ### Diagnose a failed attempt
 
