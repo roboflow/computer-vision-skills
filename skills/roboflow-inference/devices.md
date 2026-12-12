@@ -61,6 +61,55 @@ requested edge operation is unavailable, explain the limit and offer the
 device's Camera page when appropriate. Set up a separate cloud source only if
 the user chooses cloud processing.
 
+## Manifest offline bundles
+
+For an offline copy of a **saved manifest version**, use the signed-in Roboflow
+app's Deployment Board, open the selected manifest at
+`/{workspace}/deployment-manager/manifests/{manifestId}`, and select **Offline
+Bundle** on that version. Resolve `manifestId` from the selected manifest in the
+app, not from a device ID; if the manifest or version is unclear, ask which one
+the user wants. The action requires both `manage_devices` and
+`manage_device_software`, and is unavailable while the manifest is deleting.
+If the action or page is missing, check whether Device Manifests are available
+in the workspace, then explain the feature, access or manifest-state blocker.
+If there is no saved version, have an authorized user save one in the app first.
+The current MCP device tools cannot request a manifest offline bundle.
+
+An eligible edge or AI1 manifest version must record an amd64 or arm64 CPU
+architecture (including x86_64 or aarch64 reports), RFDM **0.13.6 or newer**
+(`0.14.0` is not the minimum), an exact digest for every service image present,
+and only Roboflow-hosted service images. The minimum comes from
+`MIN_RFDM_VERSION_OFFLINE_BUNDLE` in `deviceVersion.ts`;
+`bundleUnsupportedReason` in `deviceManifest.ts` evaluates the *saved version*,
+not the device's current software. Secure Gateway manifests cannot produce
+these bundles at any version. The app disables the action and gives the reason
+for an unsupported version. For missing architecture or image digests, or an
+old RFDM version, correct the source device and save a new manifest version
+(download its service images first when digests are missing). For an image from
+another registry, use a Roboflow-hosted image and save a corrected version.
+Retrying the old version's download cannot repair its frozen metadata; an
+unsupported architecture or Secure Gateway type needs a suitable device type
+instead.
+
+An eligible version can still fail to build if the signed-in person cannot see
+that version, read every included Workflow or private model, or run a script
+included in its configuration. A missing referenced model can also block the
+build. Report the app's error and have an authorized person fix access or the
+missing reference; do not retry a permission or missing-resource refusal.
+
+Opening the bundle dialog starts preparation and shows progress; a large bundle
+can take several minutes. Wait for **Download** and use its refreshed link.
+If processing fails, report the displayed error and retry only a transient
+build or download failure after the version is eligible. Do not report a
+bundle as ready from a started job or a progress bar. Starting a bundle may
+create a provisioning credential scoped to this manifest version and a bundle
+artifact; tell the user before starting one on their behalf. The file contains
+that workspace device-request credential, so treat the file and download link
+as sensitive. `devices_os_image_create` with Jetson `release.format="bundle"`
+(or its omitted format default) builds an OS recovery image, not this manifest
+bundle. The Add Device flow's platform bundle uses folder defaults for a new
+device, not a selected manifest version.
+
 ## Secure gateways
 
 `devices_create` accepts `runtime` and `secure_gateway_id`. Creating a device of
