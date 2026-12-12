@@ -52,7 +52,7 @@ For project creation, use `folders_list` to find a visible destination, then `pr
 | Asset Library | `/{workspace}?tab=asset-library` | Cross-project image library (tab on projects page) |
 | Browse images | `/{workspace}/browse` | Browse all workspace images |
 | Models | `/{workspace}/models` | All models in workspace |
-| Workflows list | `/{workspace}/workflows` | All workflows in workspace, create/manage |
+| Workflows list | `/{workspace}/workflows` | All workflows in workspace; an authorized user can choose **Rename Workflow** from a Workflow's menu |
 | Vision Events | `/{workspace}/vision-events` | Use cases and site/station leaderboards when workspace admins configure their metadata keys; counts and trends use the workspace lookback window. For MCP event searches, use `vision_events_query` (the leaderboard route requires a Firebase web session). |
 | Deployments | `/{workspace}/deployments` | Dedicated deployments, batch processing, edge devices (tabs) |
 | Edge Devices | `/{workspace}/deployment-manager/devices` | Edge device management |
@@ -109,10 +109,13 @@ For project creation, use `folders_list` to find a visible destination, then `pr
 
 ### Workflows
 
+Use the Workflow's `url` slug for links. **Copy Workflow ID** in the list or search menu copies that slug, despite its label; it does not copy the saved Workflow document `id`. Resolve a document ID with `workflows_list` or `workflows_get` before passing it to an ID-based MCP edit tool. For a name-only change, use `agent_chat` with that existing document ID or have an authorized user choose **Rename Workflow** on the list. Keep the URL slug and configuration; do not use `workflows_update` just to rename, since its config-bearing update can create and deploy a version. See `skill://roboflow/roboflow-inference/workflows.md` for rename refusals and recovery.
+
 | Page | URL Pattern | What's There |
 |------|-------------|--------------|
-| Workflows list | `/{workspace}/workflows` | All workflows, create new |
-| Workflow editor | `/{workspace}/workflows/{workflow-id}` | Visual block editor, JSON editor, preview, test |
+| Workflows list | `/{workspace}/workflows` | All workflows, create new, Rename Workflow in the row or search menu when authorized |
+| Workflow editor and chat | `/{workspace}/workflows/{workflowUrl}` | Redirects to `/{workspace}/solutions/chat?workflowUrl={workflowUrl}`; visual and JSON editing, preview and test |
+| Legacy Workflow editor | `/{workspace}/workflows/editor/{workflowUrl}` | Registered fallback visual editor for a Workflow URL slug |
 
 ### Universe (separate domain)
 

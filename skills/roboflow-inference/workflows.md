@@ -165,6 +165,10 @@ Step names: derive from block type, strip `roboflow_core/` and `@vX`, lowercase 
 
 Choose the authoring path from the user's request and existing session context. Save reusable Workflows on the platform, retaining the document ID for updates and the URL slug for execution. Inline specifications also let you test a draft without publishing it.
 
+**Resolve Workflow IDs before editing.** A saved Workflow has a document `id` and a separate `url` slug. The app's **Copy Workflow ID** action in the Workflow list and search menus copies `url`, despite its label. If given that value, call `workflows_get(workflow_id=<copied slug>)` and use the returned `workflow.id` for `workflows_update` and other saved Workflow ID consumers. Or find the matching `id` and `url` with `workflows_list`, paging when necessary. Confirm the intended Workflow when matches are ambiguous; never pass the copied slug as a document ID. If either field is missing or blank, do not guess an ID or link; check the Workflow in the app or report that it could not be resolved. Use `workflow.url` for `workflows_run` and product links, and use a returned `app_url` when available.
+
+**Rename only:** Resolve the existing document ID, then ask `agent_chat` in agent mode to change only its display name, explicitly keeping its URL slug and configuration. An authorized user can instead choose **Rename Workflow** from its menu on `/{workspace}/workflows`. This saves the name without publishing a new version. Do not use `workflows_update` merely to rename: it requires a config and its public update path can create and deploy a version. A blank name or one unchanged after trimming cannot be saved in the app; if another live, non-base Workflow in the workspace already has the name, ask for a different name rather than retrying it. For an agent response, poll a returned `run_id` with `agent_chat_result`; if the call times out before returning a run ID, check `agent_conversations_list` and `agent_conversation_get` before resending. Verify the saved name with `workflows_get` before reporting success, especially if the response has no Workflow record. If lookup fails or access is refused, report that no rename was verified and ask the user to check the target or access.
+
 #### Mode A: Agent-driven (MCP, in-session)
 
 **Use when:** the user asks the agent to build or edit a Workflow and MCP tools can complete the task.
@@ -271,7 +275,7 @@ are separate from model access.
 
 Whichever mode authored it, these calls run the latest **published** version. They do not execute unpublished `agent_chat` edits:
 
-- **MCP:** `workflows_run` with `workflow_id` (and optional `parameters`). The workspace comes from the OAuth or API-key connection; there is no separate workspace argument.
+- **MCP:** `workflows_run` with the URL slug as `workflow_id` and required `images` keyed by Workflow input name; `parameters` is optional. The workspace comes from the OAuth or API-key connection; there is no separate workspace argument.
 - **SDK:** `client.run_workflow(workspace_name=..., workflow_id=..., images=..., parameters=...)`.
 
 **`workflow_id` is the workflow URL slug, not the document ID.** `workflows_create` / `workflows_get` return both — only the slug is recognised at run time. Find it in the `url` field of those responses, or in the browser address bar at `https://app.roboflow.com/<workspace-slug>/workflows/<workflow-slug>`.

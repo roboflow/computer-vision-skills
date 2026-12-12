@@ -80,14 +80,17 @@ Base URL: `https://app.roboflow.com`
 
 ## Workflows
 
+Use the saved Workflow's `url` slug in product links and `workflows_run`. **Copy Workflow ID** in the list or search menu copies this slug, despite its label. It is not the document `id` required by `workflows_update` or other saved Workflow ID consumers; resolve that ID with `workflows_list` or `workflows_get`. For a name-only change, use `agent_chat` with the document ID or the authorized **Rename Workflow** action on the list. Do not send an unchanged config to `workflows_update` just to rename: that route can create and deploy a version.
+
 | Intent | Web URL | Alternatives |
 |--------|---------|-------------|
 | Create workflow | `/{ws}/workflows` -> Create | -- |
-| Edit workflow (visual) | `/{ws}/workflows/{id}` | -- |
-| Edit workflow JSON | `/{ws}/workflows/{id}` -> JSON tab | MCP: `workflow_specs_validate` |
-| Test workflow | `/{ws}/workflows/{id}` -> Preview/Test | MCP: `workflows_run`, `workflow_specs_run` |
-| Deploy workflow | `/{ws}/workflows/{id}` -> Deploy | Inference SDK, REST API |
-| List available blocks | `/{ws}/workflows/{id}` -> block palette | MCP: `workflow_blocks_list` |
+| Rename workflow | `/{ws}/workflows` -> Workflow menu -> Rename Workflow | MCP: `agent_chat` with the existing document ID |
+| Edit workflow (visual or JSON) | `/{ws}/workflows/{workflowUrl}` -> `/{ws}/solutions/chat?workflowUrl={workflowUrl}` | Use the Workflow's URL slug |
+| Test workflow | `/{ws}/workflows/{workflowUrl}` -> run panel | MCP: `workflows_run` (published version), `workflow_specs_run` (inline draft) |
+| Deploy workflow | `/{ws}/workflows/{workflowUrl}` -> Deploy | Inference SDK, REST API |
+| List available blocks | `/{ws}/workflows/{workflowUrl}` -> block palette | MCP: `workflow_blocks_list` |
+| Open legacy editor | `/{ws}/workflows/editor/{workflowUrl}` | Registered fallback visual editor |
 
 ## Custom Apps
 
