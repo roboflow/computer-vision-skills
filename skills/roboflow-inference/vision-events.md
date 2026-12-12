@@ -86,6 +86,38 @@ Vision Events gallery for images still unavailable through those paths.
   not additional filters. When updating a saved filter, leaving `group`
   out preserves it; `group=null` removes it explicitly.
 
+## Saved filter date windows
+
+For a fixed `startDate` or `endDate` chip that should represent the same instant
+in MCP queries and the Search tab, use an ISO datetime with `Z` or an explicit
+offset, chosen for the user's intended timezone (for example,
+`2026-06-15T09:00:00-07:00`). Ask which timezone and clock time the user means
+if a calendar date alone does not identify the intended instant. Use a supported
+relative token such as `now-7d` when the window should roll as time passes;
+the units are minutes (`m`), hours (`h`), days (`d`) and weeks (`w`).
+Date chips belong in the flat `filters` list, even when a saved filter also has
+a `group`; give each chip a `label` that accurately describes its value.
+
+A date-only ISO value such as `2026-06-15` is API-valid. When the Search tab
+opens that chip, it displays the date as local midnight; editing and resaving
+it can shift the instant in a non-UTC browser. Prefer an explicit-offset
+datetime for fixed instants that people will open or edit in Search.
+
+Before asking the user to confirm a create or update, identify the use case,
+filter name and complete search definition, including its other chips, any
+group, date window and timezone: the filter is shared with everyone in the
+workspace. Read an existing filter with `vision_events_saved_filter_get` and
+show what will change before replacing its `filters` list. Use the returned
+`savedFilter.id` with that use
+case's `vision_events_query(saved_filter_id=...)`, or open the Search tab at
+`https://app.roboflow.com/<workspace>/vision-events?useCase=<use-case-id>&tab=search&savedFilter=<saved-filter-id>`
+with URL-encoded IDs. Report validation, permission or duplicate-name refusals
+and resolve their cause before another save. If a save response is lost or lacks
+a usable `savedFilter.id`, list or get the filter before retrying. If a stored
+filter is unreadable, do not claim its query or link works; ask an authorized
+user to repair it in Search. An empty event page is not proof that saving
+failed, and the workspace lookback window can limit the query.
+
 ## Newly ingested events
 
 In US staging and production, bulk events accepted through `/vision-events`,
