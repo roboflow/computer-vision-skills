@@ -19,7 +19,8 @@ Use an available MCP app when the person wants to interact in chat. They do not 
 | Connect/watch a cloud phone, webcam or network camera; try a Workflow live on a Cloud Stream source | `streams_connect`, then `streams_preview` on that session | Reuse an open cloud camera card for Workflow changes or playback problems. Read `skill://roboflow-apps/stream-preview/SKILL.md`. |
 | Inspect an existing edge device camera or feed | Edge device page and `devices_list`, `devices_streams_list` or `devices_streams_get` | Resolve the device and stream first. Use supported device operations; an edge feed is not a Cloud Stream preview source. See `skill://roboflow/roboflow-inference/devices.md`. |
 | Find or view a published Custom App; create or edit a draft | Workspace Apps directory; Apps authoring tools when available | `view_apps` allows published-app viewing; `manage_apps` allows draft authoring. Read `skill://roboflow/roboflow-custom-apps/SKILL.md` for access, source, save and private preview guidance. |
-| Publish a Cloud App | Signed-in Apps builder, from the matching draft preview | Requires `publish_apps` and explicit user authorization. Agent and OAuth publish calls are disabled; see `skill://roboflow/roboflow-custom-apps/SKILL.md`. |
+| Pick a draft Custom App element for Agent to edit | `/{workspace}/apps` -> **Edit in Agent** -> draft preview | Use **Select Elements** in the builder's draft preview and then prompt Agent. The standalone preview route does not pass a selection to Agent; see `skill://roboflow/roboflow-custom-apps/SKILL.md`. |
+| Publish a Cloud App | `/{workspace}/apps` -> **Edit in Agent** -> matching draft preview | Requires `publish_apps` and explicit user authorization. The standalone preview page has no Publish control; Agent and OAuth publish calls are disabled. See `skill://roboflow/roboflow-custom-apps/SKILL.md`. |
 | Just view the original photo or recorded video | The host’s media viewer or the relevant Roboflow media page | Do not run paid inference, create labels or start a live stream merely to display media. |
 | Run an ongoing camera deployment, capture a managed-device frame, or query existing Vision Events and event feedback | The matching Cloud Stream, device or Vision Events tools/pages | These are separate operations, not features implied by opening a camera preview. Recording a clip requires a separately supported recording path. |
 | Report a product bug or send product feedback | `meta_feedback_send` when requested | Product feedback is separate from annotation edits or event feedback. |
@@ -56,7 +57,7 @@ For project creation, use `folders_list` to find a visible destination, then `pr
 | Vision Events | `/{workspace}/vision-events` | Use cases and site/station leaderboards when workspace admins configure their metadata keys; counts and trends use the workspace lookback window. For MCP event searches, use `vision_events_query` (the leaderboard route requires a Firebase web session). |
 | Deployments | `/{workspace}/deployments` | Dedicated deployments, batch processing, edge devices (tabs) |
 | Edge Devices | `/{workspace}/deployment-manager/devices` | Edge device management |
-| Custom Apps | `/{workspace}/apps`; draft preview at `/{workspace}/apps/preview/{appId}` | Published apps, drafts, builder and Cloud App publication according to `view_apps`, `manage_apps` and `publish_apps` |
+| Custom Apps | `/{workspace}/apps`; standalone draft preview at `/{workspace}/apps/preview/{appId}` | Use **Edit in Agent** from the Apps directory to pick draft elements or publish a Cloud App from the Agent builder. Published apps, drafts and publication depend on `view_apps`, `manage_apps` and `publish_apps`. |
 
 #### Workspace Settings (`/{workspace}/settings/...`)
 

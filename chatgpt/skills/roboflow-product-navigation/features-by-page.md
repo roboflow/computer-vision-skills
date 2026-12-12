@@ -97,8 +97,9 @@ Base URL: `https://app.roboflow.com`
 |--------|---------|-------------|
 | Find or view a published Custom App | `/{ws}/apps`; published app at `/{ws}/apps/run/{appId}` | `view_apps` grants published-app viewing. MCP: `apps_list`, `apps_read` when available; see `skill://roboflow/roboflow-custom-apps/SKILL.md` |
 | Create or edit a Custom App draft | `/{ws}/apps` -> builder | `manage_apps` grants draft authoring. MCP: `apps_read_source`, `apps_read_contract`, `apps_create`, `apps_write_files` when available; see `skill://roboflow/roboflow-custom-apps/SKILL.md` |
-| Prepare a private draft preview | `/{ws}/apps/preview/{appId}` | `manage_apps` grants draft previews. MCP: `apps_preview` when available; see `skill://roboflow/roboflow-custom-apps/SKILL.md` |
-| Publish a Cloud App | `/{ws}/apps/preview/{appId}` -> Publish | Requires `publish_apps` and a matching ready preview; Agent and OAuth publish calls are disabled. See `skill://roboflow/roboflow-custom-apps/SKILL.md` |
+| Pick a draft element for Agent editing | `/{ws}/apps` -> **Edit in Agent** -> draft preview | Use **Select Elements** there, then send the Agent prompt. The standalone preview does not pass an element target to Agent; see `skill://roboflow/roboflow-custom-apps/SKILL.md` |
+| View a private draft preview | `/{ws}/apps/preview/{appId}` (standalone) | `manage_apps` grants draft previews. MCP: `apps_preview` prepares a preview when available; see `skill://roboflow/roboflow-custom-apps/SKILL.md` |
+| Publish a Cloud App | `/{ws}/apps` -> **Edit in Agent** -> matching draft preview -> Publish | Requires `publish_apps` and a matching ready preview. The standalone preview page has no Publish control; Agent and OAuth publish calls are disabled. See `skill://roboflow/roboflow-custom-apps/SKILL.md` |
 
 ## Universe (Pretrained Models & Datasets)
 
