@@ -46,7 +46,7 @@ description: Visually test models and Workflows on images or recorded video; con
 - **Dedicated** -- need consistent latency, large models (Florence 2), or high throughput. Development and production tiers available. Subdomain: `<name>.roboflow.cloud`.
 - **Self-hosted** -- deploy Roboflow Inference via Docker on your own hardware (Jetson, cloud VMs, RPi). Same API surface as serverless -- just change `api_url`.
 - **Batch Processing** -- runs a Workflow on uploaded images/videos asynchronously. No real-time requirement. Results delivered as JSON.
-- **Interactive cloud camera** -- use `streams_connect` and `streams_preview` for viewing and temporary Workflow testing on a Cloud Stream source in chat.
+- **Interactive cloud camera** -- use `streams_connect` and `streams_preview` for viewing and temporary Workflow testing on a Cloud Stream source in chat. For an H.265 (HEVC) camera, the preview plays only if the browser can decode it; otherwise the app says so instead of loading. That is a browser limit, not a broken camera or stream.
 - **Managed Cloud Streams** -- use the Cloud Stream tools for an ongoing cloud-source deployment. Own-camera starts support OAuth or API keys; shared-source starts require an API key. See [managed Cloud Streams](./workflows.md#managed-cloud-streams).
 - **Streaming integration code (webcam/RTSP, or explicit file replay)** -- use the already established runtime or resolve that choice before writing code. This is separate from opening the camera app:
   - **(A) Serverless GPU + WebRTC** — zero setup, just an API key; per-minute credits, plan-tiered (`webrtc-gpu-small/medium/large`).
