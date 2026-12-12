@@ -67,6 +67,12 @@ metadata's billing summary does not expose its frozen multiplier, so avoid a
 definitive existing-job quote if the stored policy cannot be verified.
 Replayed hosted calls on unfinished shards can incur additional usage.
 
+## Adding an existing workspace to an Organization
+
+The signed-in Organization **Workspaces** page at `https://app.roboflow.com/organizations/{organizationId}/workspaces` has **Add Workspace** for Organization admins when the dashboard is available; the Invitations feature is not required. The eligible list includes only unattached workspaces the admin owns with **Manage Billing**. Hidden or inaccessible workspaces are excluded. An empty list grants no permission to attach another workspace; a denied or unavailable Organization, including an export-control 403 for a hidden constituent workspace, needs an access check rather than a different workspace ID.
+
+Attaching changes shared Organization membership, records Organization history, and can change who pays for the workspace, so confirm the exact Organization and workspace with the user first. The user does not choose a payer in this action. An existing active, past_due, or trialing workspace subscription keeps the workspace as payer; otherwise the Organization pays. Check the successful attach response's `payer` and current subscription evidence before promising a specific billing outcome. The Organization report lists members but does not expose payer. For a missing, malformed, or failed attach response, refresh the Organization report and eligible list to check membership before retrying; loss from the list alone is inconclusive. A 409 can mean already attached, missing billing setup, or a subscription conflict, so read the error and verify state before retrying. If the report omits workspaces or access fails, ask an authorized admin to verify. Use authorized current billing evidence when the successful response is unavailable. See `skill://roboflow/roboflow-product-navigation/features-by-page.md` for navigation and recovery.
+
 ## Where to Check
 
 | What | URL |

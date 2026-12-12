@@ -118,6 +118,7 @@ For a new project, use `folders_list` to choose a visible destination and `proje
 | Intent | Web URL | Alternatives |
 |--------|---------|-------------|
 | Invite team member | Account menu -> **Invite Members**, or `/{ws}/settings/members` -> Invite | -- |
+| Add an owned workspace to an Organization | `https://app.roboflow.com/organizations/{organizationId}/workspaces` -> **Add Workspace** | Signed-in Organization admin dashboard action; use the Organization ID and select an eligible workspace ID. No MCP attach tool or Organization bearer API attach route. Confirm the membership, Organization history entry, and potential payer change with the user before acting. |
 | Open workspace settings or usage | Account menu -> **Settings** or **Usage & Plan** (the workspace name only switches workspaces) | -- |
 | Manage access tags for restricted media | `/{ws}/settings/members` -> **Access Groups** (needs `manage_access_tags`) | -- |
 | Change member role | `/{ws}/settings/members` -> click member | -- |
@@ -132,4 +133,10 @@ For a new project, use `folders_list` to choose a visible destination and `proje
 | Configure SSO | `/{ws}/settings/plan` (Enterprise) | -- |
 | View audit logs | `/{ws}/settings/audit-logs` (Enterprise) | -- |
 
-For plans, credits, and cost estimation, see `skill://roboflow/roboflow-plans-and-pricing/SKILL.md`.
+### Adding a workspace to an Organization
+
+The Add Workspace list shows only unattached workspaces the Organization admin owns with **Manage Billing**; hidden or inaccessible workspaces are excluded. An empty eligible list does not authorize adding a different workspace. The Organization dashboard must be available, but the **Invitations** feature is not required for this action. An unavailable or denied Organization is not an empty list; a hidden constituent workspace can cause an export-control 403. Ask an Organization or workspace administrator to check access rather than trying another workspace ID.
+
+The user does not choose a payer in this action. An existing active, past_due, or trialing workspace subscription keeps the workspace as payer; otherwise the Organization pays. Check the successful attach response's `payer` and current subscription evidence before promising a specific billing outcome. The Organization report can confirm that the exact workspace ID joined, but it has no payer field. An already attached workspace returns 409, but missing billing setup or a subscription conflict can also return 409; read the error and verify membership. If an attach response is missing, malformed, or fails, the transaction may still have committed: refresh the Organization report and Add Workspace list before retrying. Disappearance from the eligible list alone does not prove attachment, and a failed or unusable list response is not an empty list. If the report omits workspaces or access fails, ask an authorized admin to verify membership; retry only after confirming the workspace is still eligible and unattached and resolving the reported error.
+
+If the successful response is unavailable, use authorized current billing evidence before making a specific payer claim. For plans, credits, and cost estimation, see `skill://roboflow/roboflow-plans-and-pricing/SKILL.md`.

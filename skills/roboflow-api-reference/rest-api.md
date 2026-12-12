@@ -157,6 +157,8 @@ The public Organization API at `https://api.roboflow.com/organizations` uses an 
 
 The Organization must have both the **Organization Dashboard** and **Invitations** features enabled by a platform admin. Otherwise every Organization API route returns `403`. A missing, invalid, or revoked bearer key returns `401`. A key is bound to one Organization: a different `organizationId` in the path returns `404`. The API limits each key to 60 requests per minute; a `429` response includes `Retry-After`.
 
+The signed-in dashboard has a separate **Add Workspace** action at `https://app.roboflow.com/organizations/{organizationId}/workspaces`. It uses a web session, requires Organization admin access and dashboard availability, and does not require the Invitations feature. Its attachable-workspace list and attach action are under the app's `/query/organizations/{organizationId}` routes, not this bearer-key Organization API. The bearer `GET /organizations/{organizationId}/workspaces` below lists current members; it cannot attach one. There is no MCP attach tool. See `skill://roboflow/roboflow-product-navigation/features-by-page.md` for eligibility, billing and uncertain-result guidance.
+
 | Method | Endpoint | Request | Response |
 |--------|----------|---------|----------|
 | GET | `/organizations` | Bearer key only | `{ "id": "...", "name": "..." }` for the key's Organization; use `id` in the paths below |

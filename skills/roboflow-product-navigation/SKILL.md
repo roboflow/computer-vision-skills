@@ -19,6 +19,7 @@ Use an available MCP app when the person wants to interact in chat. They do not 
 | Connect/watch a cloud phone, webcam or network camera; try a Workflow live on a Cloud Stream source | `streams_connect`, then `streams_preview` on that session | Reuse an open cloud camera card for Workflow changes or playback problems. Read `skill://roboflow-apps/stream-preview/SKILL.md`. |
 | Inspect an existing edge device camera or feed | Edge device page and `devices_list`, `devices_streams_list` or `devices_streams_get` | Resolve the device and stream first. Use supported device operations; an edge feed is not a Cloud Stream preview source. See `skill://roboflow/roboflow-inference/devices.md`. |
 | Find or view a published Custom App; create or edit a draft | Workspace Apps directory; Apps authoring tools when available | `view_apps` allows published-app viewing; `manage_apps` allows draft authoring. Read `skill://roboflow/roboflow-custom-apps/SKILL.md` for access, source, save and private preview guidance. |
+| Add a workspace the user owns to an Organization | Signed-in Organization **Workspaces** page -> **Add Workspace** | Use the Organization ID and an eligible workspace ID, then confirm the membership and possible payer change before acting. This dashboard action has no MCP attach tool; see [features by page](./features-by-page.md). |
 | Publish a Cloud App | Signed-in Apps builder, from the matching draft preview | Requires `publish_apps` and explicit user authorization. Agent and OAuth publish calls are disabled; see `skill://roboflow/roboflow-custom-apps/SKILL.md`. |
 | Just view the original photo or recorded video | The host’s media viewer or the relevant Roboflow media page | Do not run paid inference, create labels or start a live stream merely to display media. |
 | Run an ongoing camera deployment, capture a managed-device frame, or query existing Vision Events and event feedback | The matching Cloud Stream, device or Vision Events tools/pages | These are separate operations, not features implied by opening a camera preview. Recording a clip requires a separately supported recording path. |
@@ -72,6 +73,18 @@ For project creation, use `folders_list` to find a visible destination, then `pr
 | Third-party keys | `/{workspace}/settings/thirdpartykeys` | External service API keys |
 | Data sources | `/{workspace}/settings/datasources` | Bucket mirror / cloud import config |
 | Audit logs | `/{workspace}/settings/audit-logs` | Workspace activity audit trail (Enterprise) |
+
+### Organization Level
+
+| Page | URL Pattern | What's There |
+|------|-------------|--------------|
+| Organization workspaces | `https://app.roboflow.com/organizations/{organizationId}/workspaces` | Signed-in Organization admin dashboard: current workspace report and **Add Workspace**. Use the Organization ID, not a workspace slug. Dashboard availability is required; Invitations access is not required for this action. |
+
+The Add Workspace list contains only unattached workspaces the signed-in Organization admin owns with **Manage Billing**. Hidden or inaccessible workspaces are excluded. An empty eligible list gives no authority to add another workspace. A missing or inaccessible Organization is an access problem, not an empty list; a hidden constituent workspace can also cause an export-control 403. Ask an Organization or workspace administrator to check access when the page or a workspace is denied.
+
+Before adding, identify the Organization and exact workspace and get the user's confirmation: attaching changes shared Organization membership, records Organization history, and can change the workspace's billing payer. The user does not choose the payer in this action. An existing active, past_due, or trialing workspace subscription keeps the workspace as payer; otherwise the Organization pays. The successful attach response returns `payer`, but the Organization report does not. For a specific billing claim, check the returned payer and current subscription evidence; if the response is unavailable, use authorized current billing evidence. Do not infer a payer change from a report entry alone.
+
+An already attached workspace produces a 409, including when it belongs to another Organization; missing billing setup or a subscription conflict can also produce 409, so read the error instead of assuming attachment. If the attach response is missing, malformed, or fails, the change may still have committed. Refresh the Organization workspaces report and the Add Workspace list before retrying. A report entry for the exact workspace ID confirms membership in that Organization; disappearance from the eligible list alone does not, because access can also change. A failed or unusable list response is not an empty list. If the report omits workspaces or access fails, ask an authorized admin to verify membership. Retry only after confirming the workspace is still eligible and unattached and resolving the reported error.
 
 ### Project Level
 
