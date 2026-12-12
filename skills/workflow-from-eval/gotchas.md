@@ -71,6 +71,9 @@ Runs). Remove an entry once it stops being true.
   `https://app.roboflow.com/<workspace>/workflows/evals/<evalUrl>`, Run `.../runs/<runId>`,
   Workflow editor `https://app.roboflow.com/<workspace>/workflows/editor/<workflowUrl>`.
 
+- **Latency is measured warm.** Each Workflow's first Case runs alone and is scored but not timed, and a Case whose request loaded a model is not timed either, so cold starts never count. The headline is the median of the timed Cases (`medianLatencyMs`, with p95 beside it); `averageLatencyMs` is still the mean.
+- **Each Run records its server.** The Runs list and Run page show the server a Run used (serverless or a Dedicated Deployment) instead of a generic "Ran in cloud". Compare latency only between Runs on the same server.
+
 ## Blocks and models
 
 - **The Roboflow-managed VLM proxy** (`heavy-api.roboflow.com/apiproxy/{openai/v2, gemini,

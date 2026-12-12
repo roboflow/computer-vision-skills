@@ -35,3 +35,11 @@ Native preview-update routes require a builder session grant and are not a subst
 Publication is an explicit action in the signed-in Roboflow Apps builder at `/{workspace}/apps/preview/{appId}`, from a ready, matching draft preview, for a member with `publish_apps`. Ask for the user's authorization before making the app live. The UI queues a build for the exact saved and previewed commit; a queued or completed build is not proof that it is currently live. Check the publication status and app summary for matching `publishedBuildId` and `publishedCommit`. A stale draft, preview, or live build pointer requires reviewing current state before another attempt. Edge Apps use a separate device deployment flow and cannot publish to the Cloud runtime.
 
 Agent and OAuth publish calls are disabled, even for a user with `publish_apps` and the corresponding OAuth scope: they return `publishing_disabled` after authorization. Do not attempt to publish through MCP or an OAuth route, and do not treat `manage_apps` as permission to publish. Direct the authorized user to the signed-in builder for the final publish action.
+
+## Deploy an Edge App
+
+Edge apps go to devices from the signed-in builder's **Deploy** dialog; there is no MCP deploy tool. Deploy builds the saved draft (reusing the published build when it is current) and then updates the devices the user picks. A device marked **Update Available** runs an older build. Edge apps need Deployment Manager access.
+
+## Delete an app
+
+Deleting a Custom App is permanent: it unpublishes the app, stops its URL and removes its stored builds and device revisions. It needs `manage_apps`, and an OAuth client needs the separate `apps:delete` scope. There is no MCP tool for it. Confirm with the user that they mean to delete it; they delete it in the web app, typing a confirmation in the delete dialog.

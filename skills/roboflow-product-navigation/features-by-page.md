@@ -115,7 +115,9 @@ For a new project, use `folders_list` to choose a visible destination and `proje
 
 | Intent | Web URL | Alternatives |
 |--------|---------|-------------|
-| Invite team member | `/{ws}/settings/members` -> Invite | -- |
+| Invite team member | Account menu -> **Invite Members**, or `/{ws}/settings/members` -> Invite | -- |
+| Open workspace settings or usage | Account menu -> **Settings** or **Usage & Plan** (the workspace name only switches workspaces) | -- |
+| Manage access tags for restricted media | `/{ws}/settings/members` -> **Access Groups** (needs `manage_access_tags`) | -- |
 | Change member role | `/{ws}/settings/members` -> click member | -- |
 | Create project folders | `/{ws}` -> Folders section | MCP: `folders_list` lists visible folders; it does not create one |
 | Set folder permissions | `/{ws}` -> Folder -> Settings | -- |
