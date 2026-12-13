@@ -75,3 +75,5 @@ Replayed hosted calls on unfinished shards can incur additional usage.
 | Credit rate details | `roboflow.com/credits` |
 | Your plan & billing | `app.roboflow.com/{ws}/settings/plan` |
 | Your credit usage | `app.roboflow.com/{ws}/settings/usage` |
+
+Workspace `inference.frames` and other [operational metrics](../roboflow-api-reference/rest-api.md#workspace-metrics) are aggregate activity counts. They are not invoice or credit totals; use the billing and usage pages above for those questions.

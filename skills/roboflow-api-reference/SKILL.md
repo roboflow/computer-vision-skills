@@ -76,6 +76,7 @@ result = model.predict("image.jpg", confidence=40).json()
 | Run Workflows | `serverless.roboflow.com` |
 | Upload images | `api.roboflow.com` |
 | Manage projects/versions | `api.roboflow.com` |
+| Read workspace operational counts | `api.roboflow.com` — see [Workspace metrics](rest-api.md#workspace-metrics) for the scoped catalog and query |
 | Start training | `api.roboflow.com` |
 | High-throughput / SLA inference | Dedicated deployment URL |
 | Air-gapped / on-prem inference | Self-hosted `localhost:9001` |
@@ -89,5 +90,5 @@ result = model.predict("image.jpg", confidence=40).json()
 ## Related Pages
 
 - `skill://roboflow/roboflow-api-reference/inference.md` — inference URL patterns, request/response formats
-- `skill://roboflow/roboflow-api-reference/rest-api.md` — platform REST API endpoints (CRUD, upload, training) and the separate Organization API (bearer authentication, workspace invitations, pagination)
+- `skill://roboflow/roboflow-api-reference/rest-api.md` — platform REST API endpoints (CRUD, upload, training), workspace metrics (aggregate counts and access rules), and the separate Organization API (bearer authentication, workspace invitations, pagination)
 - `skill://roboflow/roboflow-api-reference/api-key-management.md` — creating and managing API keys via REST, MCP tools, and Python CLI. **When creating a key, scope it to least privilege** if the workspace has Advanced API Keys; if not, tell the user scoped keys are an Enterprise feature.
