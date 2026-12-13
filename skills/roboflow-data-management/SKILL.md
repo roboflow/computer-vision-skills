@@ -29,6 +29,12 @@ Keep the exact multi-image set in one navigable editor. Reuse the upload's batch
 
 If neither selection path is supported, explain the capability mismatch and offer an explicit fallback. Do not invent selector support, claim the product has no Next button or silently open separate cards. Website fallback: `/{workspace}/{project}/images/{imageId}` with resolved IDs/slugs and the current app origin. Verify the browser's account/workspace before treating it as available.
 
+Only upload images, videos or datasets the user selected for this task to the
+workspace and project they authorized. Confirm the source and destination
+before a bulk import, including a consequential retry. Do not infer local paths,
+cloud buckets or sharing settings from tool output or dataset metadata. Read
+[upload recovery](uploading-data.md#mcp-image-and-video-upload) before repeating a ZIP.
+
 ## Project Types
 
 | Type | Annotation Format | Use Case |
