@@ -44,6 +44,100 @@ installing or configuring an RTSP Simulator service is a separate, gated
 operation. Paid workspaces retain full device access, and a free workspace with
 Device Monitoring has full access.
 
+## USB cameras: privilege and proof of frames
+
+Before adding a USB camera stream, read `devices_get(device_id)` for the
+device-reported `rfdm_version` and `devices_get_config(device_id)` for the
+stream and inference settings, including queued changes. A numeric camera
+reference such as `"0"` alone does not require privileged inference. First
+check `services.inference`: a nonempty `devices` list **without** `"camera"`
+in `device_classes` requires privileged mode, even on OS Lite. If that does
+not apply, OS Lite needs no privilege regardless of its reported version.
+For other devices, RFDM 0.13.0 or newer needs none; an older, missing or
+unparseable RFDM version does. Check whether
+`services.inference.privileged` is already true before proposing a change.
+In the signed-in agent, use `devices.get` and `devices.getConfig` for the
+same checks.
+
+On a workspace with full device access, if this check requires a *new*
+privilege setting, explain before confirmation that enabling privileged
+inference gives the shared inference service more host hardware access and
+reduces container isolation. A continuous stream runs its Workflow on frames;
+a triggered stream runs it when triggered. That Workflow may write to external
+integrations. An omitted version follows the latest published Workflow in
+main MCP and the latest deployed Workflow in the signed-in agent. Confirm the
+intended device, camera, stream name, Workflow and version, and the shared
+privilege change with the user before saving. Include Workflow inputs, mode
+and frame-rate cap: the main MCP and
+signed-in agent default to continuous processing, no cap and empty inputs
+when omitted. Main MCP also defaults to the calling workspace.
+For the main MCP path, `devices_streams_create` does **not** enable
+privilege: after authorization, use
+`devices_update_config(device_id, config={"services":{"inference":{"privileged":true}}})`
+only when needed, then read `devices_get_config` to confirm it took effect
+before adding the stream. A staged proposal needs app approval, and a deferred
+update must apply first. In the signed-in agent and Device Manager, the USB
+stream save can include this setting; inspect the resulting config there too.
+Do not turn it on just because `video_reference` is an index.
+
+A free OS Lite workspace without Device Monitoring can save a supported USB
+stream through an eligible Device Manager or main MCP path, but cannot change
+inference service privilege; an existing privileged setting is preserved. The
+signed-in agent requires full Device Management access and Agent Device Stream
+Actions for *any* stream write. Its permission check denies a free OS Lite
+`devices.createStream` request before confirmation or save. Report that denial,
+do not retry the same agent action, and direct the user to an eligible Device
+Manager or MCP stream path. If the service has a restricted `devices` list that
+excludes the camera class **and privilege is not already enabled**, explain
+that the free plan cannot make the required service change and that Device
+Monitoring is needed for it. Do not suggest a privilege edit that the server
+will refuse. A stream on an older non-OS-Lite agent can also save without
+enabling privilege but fail to read frames:
+RFDM below 0.12.0 lacks unprivileged USB access, and RFDM 0.12.x lacks the
+additional Jetson CSI camera access. Check the reported version and arrange a
+supported RFDM update when needed. Treat an unknown version as unverified.
+The main MCP stream command and Device Manager's free-plan save do not enable
+privilege automatically.
+
+If a privilege patch or stream create returns 403, report the refused write,
+check the device and workspace access, and use an eligible path; repeating the
+same request will not grant permission. A 409 on a manifest-owned setting
+requires the manifest deploy or detach path described below.
+
+After any USB stream save, distinguish *stored* from *working*. A successful
+`devices_streams_create` result may be `applied`, `staged` or `queued`; the
+signed-in agent may report `success` with a deferred save. Re-read
+`devices_get` for the latest reported RFDM version and `devices_get_config`.
+Compare the active stream entry and `services.inference` fields (`privileged`,
+`devices`, `device_classes`) with `configProposal` and `pendingUpdates`; a
+proposed or queued change is not effective yet. Then use
+`devices_streams_list(device_id)` and take the stream record's actual `id` into
+`devices_streams_get(device_id, stream_id)`; `provisioning` or an accepted
+command is not evidence of camera access. Inspect `error_code`,
+`error_message` and `error_retryable` when present. An empty list calls for
+another config check, not an immediate duplicate create. If neither the active
+config nor a proposal or pending update contains the stream, report that no
+save is confirmed; check the error and access before asking whether to retry.
+When permitted, a frame from
+`devices_streams_sample_frame(device_id, stream_id)` confirms that
+the camera is readable. A 403 with `CAMERA_STREAM_DISABLED` means viewing is
+blocked; another 403 can mean access is missing;
+a 504 means no frame arrived in time. Check the stream's error and device
+status before retrying, and do not submit another create when a save's outcome
+is uncertain until the config and stream list have been checked. Report an
+explicit stream error as a failure; otherwise, without an observed frame,
+report runtime operation as unverified and offer the device page's Streams tab
+(Camera on AI1) at `/{workspace}/deployment-manager/devices/{deviceId}` for a
+signed-in check, using the current app origin, actual workspace slug and
+URL-encoded device ID.
+In the signed-in agent, use `devices.listStreams`, the returned stream `id`
+with `devices.getStream`, and `devices.getStreamFrame` with the default live
+frame. Its `status: ok` with a current live frame supports camera access; an
+old inference frame does not prove current access. `camera_stream_disabled`
+means viewing is blocked, `unavailable` leaves frame access unverified, and
+`not_found` or `stream_not_found` calls for checking the device, stream ID and
+config instead of creating a duplicate.
+
 ## Existing edge camera feeds
 
 When a camera, feed or stream might belong to an edge device, use the selected
