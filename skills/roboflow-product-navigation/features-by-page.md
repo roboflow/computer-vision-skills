@@ -83,11 +83,12 @@ Base URL: `https://app.roboflow.com`
 | Intent | Web URL | Alternatives |
 |--------|---------|-------------|
 | Create workflow | `/{ws}/workflows` -> Create | -- |
-| Edit workflow (visual) | `/{ws}/workflows/{id}` | -- |
-| Edit workflow JSON | `/{ws}/workflows/{id}` -> JSON tab | MCP: `workflow_specs_validate` |
-| Test workflow | `/{ws}/workflows/{id}` -> Preview/Test | MCP: `workflows_run`, `workflow_specs_run` |
-| Deploy workflow | `/{ws}/workflows/{id}` -> Deploy | Inference SDK, REST API |
-| List available blocks | `/{ws}/workflows/{id}` -> block palette | MCP: `workflow_blocks_list` |
+| Edit workflow (visual or JSON) | `/{ws}/workflows/{workflowUrl}` -> `/{ws}/solutions/chat?workflowUrl={workflowUrl}` | Use the saved Workflow's URL slug. |
+| Test workflow | `/{ws}/workflows/{workflowUrl}` -> run panel | MCP: `workflows_run`, `workflow_specs_run` |
+| Deploy workflow | `/{ws}/workflows/{workflowUrl}` -> Deploy | Inference SDK, REST API |
+| List available blocks | `/{ws}/workflows/{workflowUrl}` -> block palette | MCP: `workflow_blocks_list` |
+| Open legacy Workflow editor | `/{ws}/workflows/editor/{workflowUrl}` | Registered fallback visual editor. |
+| View an Eval Run or compare two Workflows on one Case | `/{ws}/workflows/evals/{evalUrl}/runs/{runId}` | Use a returned app URL when supplied; otherwise use the signed-in workspace URL slug, the Eval's `url` slug, and an actual Run `id` (for a model comparison, from `runIds`), not the Eval or comparison ID. Requires the workspace's Evals feature and `view_workflow_evals` access to the Run. A multi-Workflow Run opens on **Overview** (internal `tab=cases`); the live **Run both on this case** control is below its saved Cases heatmap and appears only with at least two candidates and Case results. It runs fresh paid inference and does not replace saved results. |
 
 ## Custom Apps
 

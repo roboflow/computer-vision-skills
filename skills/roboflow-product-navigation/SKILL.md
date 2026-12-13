@@ -112,7 +112,9 @@ For project creation, use `folders_list` to find a visible destination, then `pr
 | Page | URL Pattern | What's There |
 |------|-------------|--------------|
 | Workflows list | `/{workspace}/workflows` | All workflows, create new |
-| Workflow editor | `/{workspace}/workflows/{workflow-id}` | Visual block editor, JSON editor, preview, test |
+| Workflow editing and chat | `/{workspace}/workflows/{workflowUrl}` | Redirects to `/{workspace}/solutions/chat?workflowUrl={workflowUrl}`; use the saved Workflow's URL slug |
+| Legacy Workflow editor | `/{workspace}/workflows/editor/{workflowUrl}` | Registered fallback visual editor for a Workflow URL slug |
+| Eval Run results | `/{workspace}/workflows/evals/{evalUrl}/runs/{runId}` | In a signed-in workspace with Evals enabled and `view_workflow_evals` access to the Run, a multi-Workflow Run opens on **Overview** (internal `tab=cases`): quality/cost chart, saved Cases heatmap, then **Run both on this case** for fresh comparison. The live control appears only with at least two candidates and Case results; see `skill://roboflow/roboflow-product-navigation/features-by-page.md`. |
 
 ### Universe (separate domain)
 

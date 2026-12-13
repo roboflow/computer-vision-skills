@@ -24,9 +24,15 @@ For an existing ready Eval and a large set of candidates, use
 argument selects one project (`{"kind":"project","project":"<slug or id>"}`), exact
 inference model IDs (`{"kind":"modelIds","modelIds":["<project>/3"]}`), or saved
 Workflow IDs (`{"kind":"workflows","workflowIds":["<workflow id>"]}`). Project
-selection can set `includeNas`; the two explicit lists accept at most 400 distinct IDs.
+selection can set `includeNas` (true when omitted; false excludes NAS); the two
+explicit lists accept at most 400 distinct IDs.
 The comparison prepares the model Workflows or saved Workflow bindings and scores the
 eligible candidates in one background Eval Run. Use saved Workflow IDs, not URL slugs.
+Omitted `case_selection` means all Cases; an approved narrower selection uses
+`{"kind":"explicit","caseIds":[...]}`. Omitted `inference_server` uses the Eval's
+saved server; serverless and Dedicated are supported, but local is invalid.
+Omitted `execution_reuse` prefers retained outputs unless a latency Check
+forces fresh inference; `never` forces new calls.
 
 Review the estimate's candidate and skipped counts, evaluated Case count,
 `inferenceCount`, and `cost` with the user. `cost.totalCredits: null` or
@@ -35,16 +41,75 @@ may lower it. Get explicit cost approval before
 `workflow_evals_model_comparison_start`. Pass the same `eval_id`, `candidates`, and
 optional `case_selection`, `execution_reuse`, and `inference_server` values used for
 the estimate, plus one UUIDv4 `idempotency_key`. Keep that key when retrying an
-uncertain start; do not submit a second comparison with a new key.
+uncertain start; do not submit a second comparison with a new key. Start can
+create a comparison and Run and use inference and Eval credits; it does not
+publish a Workflow or change the Eval's shared checks. If estimate or start
+returns `422 INVALID_REQUEST` because no selected model or saved Workflow can
+run, read `details.skippedCandidates` (up to five samples with `candidateId`,
+`reason`, and any `detail`), explain the reported exclusions, and fix the
+selection or bindings before a new estimate. The
+immediate refusal started no comparison or Run; repeating it unchanged will
+not help.
 
 Poll `workflow_evals_model_comparison_get(eval_id, comparison_id)` through its
 terminal state. Show `skippedCandidateCount` and `skippedCandidates` with their
 reasons; a skipped model or Workflow was not scored. `leaders` are provisional
-while `isFinal` is false or results are unavailable. After completion, page through
+while `isFinal` is false or results are unavailable. Preparation can also fail
+after acceptance with no Run; inspect the comparison's error and skipped
+reasons. After completion, page through
 `workflow_evals_model_comparison_rank(eval_id, comparison_id, check_id?, order_by?,
-offset?, limit?)` for the full ranking (at most 50 per page), choosing the scored
-check that matches the user's goal or ordering by latency. Report a final winner
-only from final, available results.
+offset?, limit?)` for the full ranking (offset 0 and limit 25 by default; at most
+50 per page), choosing the scored check that matches the user's goal or
+ordering by latency. With both optional
+arguments omitted, the first Check with a numeric score sets score order;
+without one, saved ranking defaults to latency. Only completed or partially
+completed Executions with a digest rank. Failed, cancelled, and unavailable
+results are separate, and missing goal metrics sort last. Check `isFinal`,
+`total`, `unavailableResultCount`, `checkId`/`orderBy`, and each row's actual goal
+value. A round trip is not inference time. A zero score is measured; missing
+score or missing/nonpositive latency is unusable for that goal. If the ranking
+is empty or no rankable row has a usable goal metric, report no supported
+winner, not an arbitrary first row or zero cost. Explain ties and failed Cases;
+name a final winner only when `isFinal` is true, no results are unavailable,
+and the goal metric supports a unique lead. If results are missing, inspect
+skipped reasons and availability before seeking approval for another paid Run.
+Ranking rows give `candidateId`, `runId`, and `executionId`; use the actual
+`runId` from a row or the comparison's `runIds`, plus the Eval's `url` slug
+from `workflow_evals_get(eval_id=...)`, for the Run page. Prefer
+an authoritative response app URL when present.
+
+The Run page's quality/cost chart omits Workflows without quality or positive
+measured cost on the chosen latency, round-trip, or credits axis. An optional
+round-trip axis requires a shared setup beside an inference-time headline;
+never compare round trip as inference time. A chart leader covers charted
+points only: a tie, provisional lead, or empty chart gives no final winner.
+A model-comparison Run opens on its first scored Check; without one, saved
+ranking defaults to latency. A large ordinary Run (over 40 Executions) opens
+on **Average score** when over half of judged Workflows pass nothing and over
+half have numeric scores; otherwise it opens on **Overall**. Smaller ordinary
+Runs also start on Overall. Overall means **Checks passed** with judgments or
+**Average score** without them. Unpicked **Improve** uses eligible
+latency-axis points, then the lowest-index charted Workflow if none passes,
+then the selected Execution if no point remains. These fallbacks are not
+recommendations. **Use This Workflow** outside embedded and agent-host views
+needs at least two chart points, one nonprovisional leader, a terminal Run that
+is not cancelled or deleting, and `view_workflow_evals` plus
+`manage_workflows`. Its agent asks whether to apply a version or save a new
+Workflow before changing one. Applying creates the original Workflow's next
+version; saving a new one creates a separate Workflow. Identify that target
+and any shared setting it would change before asking the user.
+
+On a multi-Workflow Run, **Overview** is the visible tab (internal `tab=cases`).
+The fresh **Run both on this case** control is below the saved Cases heatmap;
+it is absent without two candidates and Case results. Pressing it, not opening
+the tab, makes two inference calls with the Run's frozen manifests, bindings,
+inputs, ground truth, and saved server choice. A Dedicated or local Run uses its
+saved URL; serverless uses the current project endpoint or serverless default. It requires
+`run_workflow_evals` and an inference key, consumes inference credits, and does
+not change saved results. Neither call retries automatically. If one fails,
+inspect both outcomes before pressing again because both run again. If the
+selected Case has no retained inputs, replay fails before inference; choose a
+Case with retained inputs or restore that evidence before trying again.
 
 ### Instant comparisons in the app
 
