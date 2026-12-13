@@ -67,6 +67,18 @@ metadata's billing summary does not expose its frozen multiplier, so avoid a
 definitive existing-job quote if the stored policy cannot be verified.
 Replayed hosted calls on unfinished shards can incur additional usage.
 
+## Signed-in workspace usage
+
+For a workspace's own usage, send an authorized user to `https://app.roboflow.com/{ws}/settings/usage`, using the workspace's actual URL slug. The page and its Breakdown summary require `view_workspace_settings`. Its views are **Breakdown** (`?usageTab=currentCycle`), **Historical** (`?usageTab=historical`), **Projection** (`?usageTab=projection`), and **Streams** (`?usageTab=streams`) when offered. Projection is an estimate from a separate data path, not actual contract usage. Streams requires `view_billing_portal` and appears only if the workspace has a stream limit, stream activity, or a stream load error. If Streams is unavailable, its deep link shows Breakdown instead.
+
+For a workspace with a valid Enterprise contract start and end and the credit system enabled, Breakdown's **Credits Used** is metered credit-system usage for the whole workspace from contract start until contract end or the present, whichever comes first. It includes usage across a Stripe subscription replacement. A successfully loaded eligible contract view with no metered rows can report zero for that covered period; an unavailable view cannot. **Usage Above Contract Allowance** means credits used above the included contract allowance. It does not establish current Flex-cycle overage, a dollar charge, or a final invoice. The admin view's **Flex Cycle Overage** refers to the current Flex cycle. Check the workspace's actual contract and billing terms before making a billing claim; public pricing cannot establish negotiated terms.
+
+Without that Enterprise period and credit-system gate, Breakdown uses ordinary plan-cycle history, which may follow the plan subscription, a current cycle record, or a monthly fallback. Do not call that a full contract total. With the gate on, Historical uses contract-wide daily rows only when **Plan Cycle** is selected; other date presets use ordinary daily usage. Every Historical preset requires `view_billing_portal`, including ordinary presets and Plan Cycle when the gate is off. Before using Historical Plan Cycle for a whole-workspace contract trend or total, clear feature, API-key, member, and folder filters; a filtered chart covers only the visible subset.
+
+A missing contract result, permission denial, or load error leaves usage unavailable; it does not mean zero. Breakdown does not replace a failed contract read with shorter plan-cycle history. For a transient contract or Historical load error, refresh or retry later, then contact support if it persists. Ask an authorized workspace member to open the view when access is denied. Contract rows can remain cached on the server for 15 minutes even though the browser refetches every 60 seconds, so do not describe a displayed total as just-in-time.
+
+The signed-in agent's `usage.breakdown`, `usage.chart`, and `usage.open` require `view_billing_portal`. `usage.breakdown` reads plan-cycle history for the active Flex Stripe subscription. After a subscription replacement, neither its total nor its remaining-included figure proves contract-to-date usage; use the authorized Breakdown view. `usage.breakdown` and `usage.chart` can return `dashboardUrl` as `/settings/usage?workspaceId=...`; for browser navigation use the workspace usage URL above instead. `usage.chart` reads ordinary daily usage for every timeframe, including the omitted-timeframe **Plan Cycle** default. That result can differ from the contract-wide Historical Plan Cycle view opened in an agent tab by `usage.open`, which also defaults to Plan Cycle. Use authorized Historical Plan Cycle, with filters cleared, for contract-to-date trend claims; do not present `usage.chart` totals as proof of metered contract usage. A successful `usage.open` opens a view for the user; its success alone does not verify that the rows loaded or that the agent's earlier chart numbers match the view.
+
 ## Where to Check
 
 | What | URL |
@@ -74,4 +86,4 @@ Replayed hosted calls on unfinished shards can incur additional usage.
 | Current pricing & plans | `roboflow.com/pricing` |
 | Credit rate details | `roboflow.com/credits` |
 | Your plan & billing | `app.roboflow.com/{ws}/settings/plan` |
-| Your credit usage | `app.roboflow.com/{ws}/settings/usage` |
+| Your credit usage | `https://app.roboflow.com/{ws}/settings/usage?usageTab=currentCycle` (signed-in Breakdown; Historical uses `?usageTab=historical`) |

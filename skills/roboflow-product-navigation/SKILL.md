@@ -62,8 +62,8 @@ For project creation, use `folders_list` to find a visible destination, then `pr
 
 | Page | URL Pattern | What's There |
 |------|-------------|--------------|
-| Plan & Billing | `/{workspace}/settings/plan` | Plan, credit usage, invoices, payment method |
-| Usage | `/{workspace}/settings/usage` | API call history, credit consumption |
+| Plan & Billing | `/{workspace}/settings/plan` | Plan, invoices, payment method |
+| Usage | `https://app.roboflow.com/{workspace}/settings/usage` | Signed-in credit usage: Breakdown `?usageTab=currentCycle`, Historical `?usageTab=historical` (Plan Cycle for eligible Enterprise contract history), Projection `?usageTab=projection` (estimate), Streams `?usageTab=streams` with billing-view permission and a stream limit, activity, or load error. An unavailable Streams link shows Breakdown. See the plans and pricing skill for access and interpretation. |
 | Team members | `/{workspace}/settings/members` | Invite, remove, change roles (RBAC) |
 | API keys | `/{workspace}/settings/api` | Workspace API keys |
 | Annotation insights | `/{workspace}/settings/insights` | Annotator productivity, agreement metrics |

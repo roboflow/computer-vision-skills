@@ -124,7 +124,7 @@ For a new project, use `folders_list` to choose a visible destination and `proje
 | Create project folders | `/{ws}` -> Folders section | MCP: `folders_list` lists visible folders; it does not create one |
 | Set folder permissions | `/{ws}` -> Folder -> Settings | -- |
 | View/change plan | `/{ws}/settings/plan` | -- |
-| Check credit usage | `/{ws}/settings/usage` | -- |
+| Check credit usage | `/{ws}/settings/usage?usageTab=currentCycle` -> Breakdown; `?usageTab=historical` -> Historical (Plan Cycle for eligible Enterprise contract history); `?usageTab=projection` -> Projection (estimate) | Signed-in page requires `view_workspace_settings`; every Historical date preset requires `view_billing_portal`. Streams: `?usageTab=streams` requires `view_billing_portal` and appears with a stream limit, activity, or load error; an unavailable Streams link shows Breakdown. See the plans and pricing skill before interpreting totals. |
 | Purchase credits | `/{ws}/settings/plan` -> Buy Credits | -- |
 | Update payment method | `/{ws}/settings/plan` -> Payment tab | -- |
 | Get workspace API key | `/{ws}/settings/api` | -- |
