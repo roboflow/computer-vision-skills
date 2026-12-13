@@ -135,6 +135,18 @@ For MCP, call `autolabel_start(project_id, batch_id, model="video-segment", mode
 
 ## Annotation Workflow
 
+### Website Board and List views
+
+Open the project's Annotate page at `https://app.roboflow.com/{workspace}/{project}/annotate` (or the same path on the project's current app origin). This route requires `dataset.annotate` access; if access is refused, ask for that permission rather than treating the Board lock as the cause. The website's `Feature.DatasetListView` is off by default and can be enabled by the workspace's `features.datasetListView` override. When it is off, Annotate shows Board without a List/Board toggle or solo-workspace lock. When it is on, Annotate shows List while members and any needed pending invites load. Once Board is unlocked, it opens Board unless the user saved a List preference.
+
+With review mode off, the website locks Board when there is at most one distinct non-support person across workspace members and open email invitations. Email addresses are deduplicated, so an invite to an existing member or the Roboflow support account does not unlock it. Review mode on leaves Board available. A locked Board can be selected to open the invite explanation; the user can continue in List. Checking pending invites requires `view_workspace_invites`, while sending one requires `invite_user`. Without invite-read permission, Board is decided from members alone, even if an invite exists. Without invite permission, the lock dialog directs the user to a workspace admin. Confirm the workspace, new teammate's email and role before sending an email invitation; it creates a workspace invitation and may use a seat. A distinct open email invitation can unlock Board before acceptance; sent or cancelled invites refresh the website's lock state.
+
+The lock dialog also offers a role-specific invite link to copy and share. Use the dialog's generated `/join/{token}` URL. Copying or sharing that link creates **no open email invitation** and cannot unlock Board by itself. A distinct recipient must accept the link and become a workspace member before this path unlocks Board; joining may use a seat. Confirm the intended workspace, recipient and role before sharing it. If the link is missing, invalid or joining is refused, keep using List and use an email invitation or ask a workspace admin; do not claim that sharing unlocked Board. If an email send fails or its result is unclear, check pending invites or the website's Board state before retrying rather than assuming an invitation was created.
+
+After members load, if the pending-invite read fails with no cached invite data, Board opens; if cached data exists, the lock uses that data and may stay locked until a later refresh. The website retries invite reads on focus and periodically; check again after recovery. Do not describe a read failure as proof that a teammate exists.
+
+This is a website view gate, not an `annotation_board_status`, `annotation_batches_list` or `annotation_batches_get` refusal. Those MCP reads have their own access and result handling; an empty MCP board is not evidence of the website's List/Board state.
+
 ```
 Upload -> Batch (Unassigned) -> Assign Job -> Annotating -> Review -> Dataset
                                                   ^                    |

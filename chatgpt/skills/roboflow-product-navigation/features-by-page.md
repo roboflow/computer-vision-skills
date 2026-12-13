@@ -18,6 +18,10 @@ Base URL: `https://app.roboflow.com`
 
 ## Annotate
 
+The registered `/{ws}/{proj}/annotate` page requires `dataset.annotate`. The website's `Feature.DatasetListView` is off by default (workspace override `features.datasetListView`). When off, Annotate shows Board with no List/Board toggle or solo lock. When on, it shows List until members and any needed invites load, then Board after unlock unless the user saved List.
+
+With review mode off, Board locks for at most one distinct non-support person across members and open email invites. An invite to an existing member or the support account does not unlock it. Checking invites requires `view_workspace_invites`; without it, members alone decide. A pending-invite read error with no cached invite data leaves Board unlocked; with cached data the lock uses it. Sending an email invite requires `invite_user`, and the dialog directs users without it to a workspace admin. Sent or cancelled invites refresh the lock. Copying or sharing the dialog's invite link creates no open email invite and does not unlock Board; a distinct recipient must accept it and become a member. See [labeling](../roboflow-data-management/labeling.md#website-board-and-list-views) for recovery steps. This website view lock does not refuse MCP annotation batch reads.
+
 | Intent | Web URL | Alternatives |
 |--------|---------|-------------|
 | Draw bounding boxes | `/{ws}/{proj}/annotate` | -- |
