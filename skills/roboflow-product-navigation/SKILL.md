@@ -14,6 +14,7 @@ Use an available MCP app when the person wants to interact in chat. They do not 
 | User intent | Interface | Preparation and boundary |
 |---|---|---|
 | Draw labels, fix boxes, review saved labels or Auto Label results | `annotation_editor_open` | Resolve real images and the intended project; blank and labeled images can share a selection. Read `skill://roboflow-apps/annotation-editor/SKILL.md`. |
+| Rate a completed website Label All Images image run | Existing signed-in annotation job, then an image opened from it in the website editor | The board and job detail page help find the job but do not mount the card. Keep its `annotationJob` context when opening an image. A one-time card may appear in the new or legacy editor; it has no direct link and is not part of the MCP image editor or generic product feedback. See the feedback section in `skill://roboflow/roboflow-data-management/labeling.md`. |
 | See what this project’s serving model detects on a photo or recorded clip | `project_deployment_preview` | Resolve one workspace image or video. It runs inference; it is not an annotation editor or a saved-model switch. Read `skill://roboflow-apps/model-preview/SKILL.md`. |
 | See or test a saved Workflow’s visual outputs on a photo or recorded clip | `workflows_preview` | Resolve one workspace image or video, inputs and outputs. Read `skill://roboflow-apps/workflow-preview/SKILL.md`; respect execution costs and sinks. |
 | Connect/watch a cloud phone, webcam or network camera; try a Workflow live on a Cloud Stream source | `streams_connect`, then `streams_preview` on that session | Reuse an open cloud camera card for Workflow changes or playback problems. Read `skill://roboflow-apps/stream-preview/SKILL.md`. |
@@ -22,7 +23,9 @@ Use an available MCP app when the person wants to interact in chat. They do not 
 | Publish a Cloud App | Signed-in Apps builder, from the matching draft preview | Requires `publish_apps` and explicit user authorization. Agent and OAuth publish calls are disabled; see `skill://roboflow/roboflow-custom-apps/SKILL.md`. |
 | Just view the original photo or recorded video | The host’s media viewer or the relevant Roboflow media page | Do not run paid inference, create labels or start a live stream merely to display media. |
 | Run an ongoing camera deployment, capture a managed-device frame, or query existing Vision Events and event feedback | The matching Cloud Stream, device or Vision Events tools/pages | These are separate operations, not features implied by opening a camera preview. Recording a clip requires a separately supported recording path. |
-| Report a product bug or send product feedback | `meta_feedback_send` when requested | Product feedback is separate from annotation edits or event feedback. |
+| Report a product bug or send general product feedback | `meta_feedback_send` when requested | Product feedback is separate from a completed Label All Images run rating, annotation edits or event feedback. |
+
+When a request for "feedback" could mean either a completed labeling run rating or general product feedback, use the current run context or ask which they mean before sending anything.
 
 Ask only for unresolved inputs. Reuse attachments, selected assets, project/model/Workflow references and open-session context. Never fabricate file references, images or batches to make an app open. Keep upload, asset association and batch bookkeeping behind the scenes, and report unavailable media or unsupported schemas honestly.
 
@@ -80,9 +83,9 @@ For project creation, use `folders_list` to find a visible destination, then `pr
 | Project (auto-redirect) | `/{workspace}/{project}` | Redirects to most relevant sub-page based on state |
 | Upload | `/{workspace}/{project}/upload` | Drag-and-drop images/videos, import from cloud (S3/GCS/Azure) |
 | Annotate | `/{workspace}/{project}/annotate` | Annotation board with batches and jobs |
-| Image editor | `/{workspace}/{project}/images/{imageId}` | Open a resolved image directly for annotation and correction |
-| Annotate batch | `/{workspace}/{project}/annotate/batch/{batchId}` | Annotate specific batch, create jobs, auto-label |
-| Annotate job | `/{workspace}/{project}/annotate/job/{jobId}` | Work on specific annotation job |
+| Image editor | `/{workspace}/{project}/images/{imageId}`; for a job image, `/{workspace}/{project}/annotate/image/{imageId}?annotationJob={jobId}` | Open a resolved image for annotation and correction; retain the annotation job context for run feedback |
+| Annotate batch | `/{workspace}/{project}/annotate/batch/{batchId}` | Batch detail and images; find or create jobs, auto-label. Its image preview does not mount the editor feedback card. |
+| Annotate job | `/{workspace}/{project}/annotate/job/{jobId}` | Job detail and image list; open an image from this job to enter the editor |
 | Images | `/{workspace}/{project}/images` | Grid view of all images, search, filter by tag/class/split |
 | Browse | `/{workspace}/{project}/browse` | Dataset image browser |
 | Explore | `/{workspace}/{project}/explore` | Visual dataset exploration |

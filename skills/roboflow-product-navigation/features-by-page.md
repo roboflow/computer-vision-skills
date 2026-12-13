@@ -22,6 +22,7 @@ Base URL: `https://app.roboflow.com`
 | Draw polygons/masks | `/{ws}/{proj}/annotate` (select polygon/mask tool) | -- |
 | Annotate keypoints | `/{ws}/{proj}/annotate` (keypoint project) | -- |
 | Use AI auto-label | `/{ws}/{proj}/annotate/batch/{batchId}/autoLabel` | MCP: `annotations_save` with model predictions |
+| Rate a completed Label All Images run | `/{ws}/{proj}/annotate/job/{jobId}` → open a job image in `/{ws}/{proj}/annotate/image/{imageId}?annotationJob={jobId}` | Sign in and find the run's actual job from `/{ws}/{proj}/annotate` or its batch detail page if needed. The board, batch and job detail pages do not mount the card; the job image link retains the context the editor needs. An eligible one-time card may appear in the image editor; there is no direct feedback link or MCP run-rating tool. See `skill://roboflow/roboflow-data-management/labeling.md`. |
 | Use Label Assist (model-assisted) | `/{ws}/{proj}/annotate` -> toggle Label Assist | -- |
 | Use Smart Polygon (SAM) | `/{ws}/{proj}/annotate` -> Smart Polygon tool | -- |
 | Assign labeling to team | `/{ws}/{proj}/annotate/batch/{batchId}/createJob` | MCP: `annotation_jobs_create` |
