@@ -83,8 +83,7 @@ For project creation, use `folders_list` to find a visible destination, then `pr
 | Image editor | `/{workspace}/{project}/images/{imageId}` | Open a resolved image directly for annotation and correction |
 | Annotate batch | `/{workspace}/{project}/annotate/batch/{batchId}` | Annotate specific batch, create jobs, auto-label |
 | Annotate job | `/{workspace}/{project}/annotate/job/{jobId}` | Work on specific annotation job |
-| Images | `/{workspace}/{project}/images` | Grid view of all images, search, filter by tag/class/split |
-| Browse | `/{workspace}/{project}/browse` | Dataset image browser |
+| Browse | `/{workspace}/{project}/browse` | Project image browser; use destination URL slugs here to verify cloned image membership and labels before retrying a partial or uncertain clone |
 | Explore | `/{workspace}/{project}/explore` | Visual dataset exploration |
 | Dataset health | `/{workspace}/{project}/health` | Class balance, image sizes, annotation stats |
 | Settings / Classes | `/{workspace}/{project}/settings` | Manage classes, project settings |
@@ -122,6 +121,8 @@ For project creation, use `folders_list` to find a visible destination, then `pr
 | Dataset page | `universe.roboflow.com/{user}/{project}` | Overview, images, classes, download, fork |
 | Model page | `universe.roboflow.com/{user}/{project}/model` | Try model, API snippet, deploy |
 | Dataset browse | `universe.roboflow.com/{user}/{project}/browse` | Explore images with annotations |
+| Selective clone in browser | `universe.roboflow.com/{owner}/{project}/browse?clone=true` | Signed-in **Clone Images > Clone Selected**, enabled after images are selected; separate from product Agent `universe-clone.start` all/filtered/selected modes and MCP `projects_fork` whole-project fork |
+| Full fork | `universe.roboflow.com/{owner}/{project}/fork` | **Download Dataset > Train a model with this dataset** appears only if its image count fits the user's plan source limit; MCP `projects_fork` queues a whole-project fork |
 
 ### Other Pages
 

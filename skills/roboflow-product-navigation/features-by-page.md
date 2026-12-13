@@ -11,7 +11,7 @@ Base URL: `https://app.roboflow.com`
 | Upload images/videos from your computer (local files) | `/{ws}/{proj}/upload` | Python SDK: `project.upload(path)`. MCP: prefer `image_upload_files` with host-provided files (images, or MP4/MOV for video-only projects). Fallback: `image_upload` + client ZIP/PUT, or `video_upload` + raw video PUT. Poll `image_upload_status` for ZIPs, then `video_upload_status` for every returned video ID; inspect warnings for skipped media. |
 | Import from S3/GCS/Azure | `/{ws}/{proj}/upload` -> Cloud Import tab | Python SDK with cloud URLs |
 | Import images from cloud storage (S3 / GCS bucket mirror) | `/{ws}/settings/datasources` | MCP: `connect_cloud_storage`; see `skill://roboflow/roboflow-cloud-storage/SKILL.md` |
-| Import from Universe | `/{ws}/{proj}/upload` -> Universe tab | MCP: `universe_search` then fork |
+| Import from Universe | Choose a public source at `universe.roboflow.com/{owner}/{project}`; for a subset use `universe.roboflow.com/{owner}/{project}/browse?clone=true` -> select images -> Clone Images > Clone Selected | Signed-in browser selection needs an existing destination. Signed-in product Agent `universe-clone.start` supports `all`, `filtered` and `selected` modes; MCP `projects_fork` starts a whole-project fork only. |
 | Upload pre-annotated data | `/{ws}/{proj}/upload` (drag folder with annotations) | Python SDK: `project.upload(path)` auto-detects annotations, MCP: prefer `image_upload_files` with images and annotations (or one ZIP); use `image_upload` + client ZIP/PUT when the host does not supply the files in the `files` input |
 
 ## Annotate
@@ -32,11 +32,11 @@ Base URL: `https://app.roboflow.com`
 
 | Intent | Web URL | Alternatives |
 |--------|---------|-------------|
-| Search images | `/{ws}/{proj}/images` -> search bar | MCP: `images_search` (semantic), `images_workspace_search` (RoboQL) |
-| Filter by class/tag/split | `/{ws}/{proj}/images` -> filter panel | MCP: `images_workspace_search`, e.g. `project:<slug> split:valid` |
-| Add tags to images | `/{ws}/{proj}/images` -> select images -> Tag | -- |
+| Search images | `/{ws}/{proj}/browse` -> search bar | MCP: `images_search` (semantic), `images_workspace_search` (RoboQL) |
+| Filter by class/tag/split | `/{ws}/{proj}/browse` -> filter panel | MCP: `images_workspace_search`, e.g. `project:<slug> split:valid` |
+| Add tags to images | `/{ws}/{proj}/browse` -> select images -> Tag | -- |
 | Manage classes | `/{ws}/{proj}/settings` | -- |
-| Delete images | `/{ws}/{proj}/images` -> select -> Delete | -- |
+| Delete images | `/{ws}/{proj}/browse` -> select -> Delete | -- |
 | Check class balance / dataset health | `/{ws}/{proj}/health` | MCP: `projects_health` |
 | Merge projects | `/{ws}/merge` | -- |
 | Make project public/private | `/{ws}/{proj}/sharing` | -- |
@@ -105,7 +105,8 @@ Base URL: `https://app.roboflow.com`
 | Search for datasets | `universe.roboflow.com` -> search | MCP: `universe_search` |
 | Search for models | `universe.roboflow.com` -> search (filter: has model) | MCP: `universe_search` |
 | Read an exact public project or version link | `universe.roboflow.com/{user}/{proj}` (optionally `/dataset/{version}` or `/model/{version}`) | MCP: `projects_get(project_id="{user}/{proj}")`; for a named version, `versions_get(project_id="{user}/{proj}", version_number={version})`. Report an unavailable exact link; do not substitute a search result. |
-| Fork dataset to workspace | `universe.roboflow.com/{user}/{proj}` -> Fork | -- |
+| Clone selected images in the signed-in browser | `universe.roboflow.com/{owner}/{project}/browse?clone=true` -> select images -> **Clone Images > Clone Selected** | **Download Dataset > Train from a portion of this dataset** opens this route. It is a subset import into an existing project; `Clone Selected` needs at least one selected image. Inspect partial results and destination `/{destination-workspace}/{destination-project}/browse` using destination URL slugs. MCP has no selective clone tool; signed-in product Agent `universe-clone.start` separately supports `all`, `filtered` and `selected` modes. |
+| Fork the whole dataset | `universe.roboflow.com/{owner}/{project}/fork` | **Download Dataset > Train a model with this dataset** appears only when `canFork` accepts the image count under the user's plan source limit; otherwise use the partial route. MCP: `projects_fork(url="https://universe.roboflow.com/{owner}/{project}")` queues a whole-project fork; poll `async_tasks_get` and verify copied counts. |
 | Try a pretrained model | `universe.roboflow.com/{user}/{proj}/model` | MCP: `models_infer` with universe model ID |
 | Download dataset | `universe.roboflow.com/{user}/{proj}` -> Download | Python SDK: `rf.universe(user, proj).version(v).download(fmt)` |
 

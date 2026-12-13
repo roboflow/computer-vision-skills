@@ -10,18 +10,21 @@
 | MCP signed-URL upload (`image_upload`) | Fallback when you would have to invent `download_url` or `file_id`, or the upload exceeds 1 GB, and the client can ZIP and PUT files, up to 2 GB / 10,000 files per ZIP | Images plus annotations, or MP4/MOV for video-only projects |
 | Cloud storage bucket mirror | Extensive or continuously-growing data already in S3 / GCS | See `skill://roboflow/roboflow-cloud-storage/SKILL.md` |
 | Dataset Upload Workflow Block | Collecting from production Workflows | Programmatic |
-| Universe fork | Starting from a public dataset | Any Universe dataset |
+| Universe fork | Starting from a supported public image dataset | Whole-project copy; the browser's full-fork option depends on the user's plan source limit |
+| Universe selected-image clone | Adding chosen public-source images to an existing project | Browser **Clone Images > Clone Selected**; see `skill://roboflow/roboflow-universe/SKILL.md` |
 
-**Project image import limits:** Up to 30 MiB per image, at most 16,384 pixels on either side, and at most 178,956,970 decoded pixels. Batch-processing staging has a separate 20 MiB image limit; follow the limits returned for the chosen upload method. Duplicate images are skipped automatically.
+**Project image import limits:** Up to 30 MiB per image, at most 16,384 pixels on either side, and at most 178,956,970 decoded pixels. Batch-processing staging has a separate 20 MiB image limit; follow the limits returned for the chosen upload method. Upload deduplication differs from Universe browser cloning: a workspace duplicate may be added to the selected destination project without making a new image record.
 
-For a public Universe dataset, `projects_fork` accepts either its `url` or its
-`source_project` slug and returns a `taskId`, not a finished dataset. Poll
+For a subset of a public Universe project, open its signed-in `https://universe.roboflow.com/{owner}/{project}/browse?clone=true` page, select images, then **Clone Images > Clone Selected**. The browser requires an existing destination with upload access. **Import images and annotations** requires matching task type and classification single/multi-label kind; **Import raw images only** may cross types but does not transfer source labels. Oriented-object-detection destinations reject both. A screened destination workspace refuses a cross-workspace direct clone; use an eligible destination or a separately approved signed-in product Agent clone or whole fork. Confirm source, selection and destination before importing. Inspect `success`, `duplicatesInWorkspace` (added to the project), `duplicatesInProject` (skipped) and `failed`; HTTP 200 can be partial. `success` includes workspace duplicates. Even with annotation preservation, a duplicate can keep destination-group labels or a source without type-specific labels can arrive raw. Verify membership and annotations at the destination `/{workspace-url-slug}/{project-url-slug}/browse` before claiming a labeled copy or retrying an uncertain outcome. See `skill://roboflow/roboflow-universe/SKILL.md` for eligibility, quota and agent-clone recovery.
+
+For a **whole** public Universe dataset, MCP `projects_fork` accepts either its `url` or its
+`source_project` slug and returns a `taskId` and async-task polling `url`, not a finished dataset or a destination page. Poll
 `async_tasks_get(task_id=taskId)` until `status` is `completed` or `failed`.
 Upload screening in the destination can keep the task pending while images are
 reviewed. Rejected or failed images, including those still without a verdict
 after a day, are excluded from the copy. A `completed` task can have fewer
 images than the source; a `failed` task may also have copied some images.
-Inspect the task result and use `projects_get` to compare the destination image
+Inspect the terminal task result for the destination project `id` or project `url`. Pass the `id` (or workspace/project slugs from the project URL) to `projects_get` to compare its image
 count with the expected source count before calling the fork a full copy. If
 the counts cannot be verified, say so.
 
