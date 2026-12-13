@@ -112,7 +112,7 @@ For project creation, use `folders_list` to find a visible destination, then `pr
 | Page | URL Pattern | What's There |
 |------|-------------|--------------|
 | Workflows list | `/{workspace}/workflows` | All workflows, create new |
-| Workflow editor | `/{workspace}/workflows/{workflow-id}` | Visual block editor, JSON editor, preview, test |
+| Workflow from an agent result | Use that result's `app_url` (`/{workspace}/solutions/chat?workflowUrl={workflow-slug}` for MCP `agent_chat`) | Open the saved Workflow in the current Solutions view; the URL uses its slug, not its document ID |
 
 ### Universe (separate domain)
 
