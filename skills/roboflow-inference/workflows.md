@@ -343,6 +343,26 @@ or `cloud_streams_job_get` to inspect jobs. Cloud Stream preview and source
 recording require a cloud source; an edge feed's absence from this list does not
 mean the device feed is disconnected.
 
+For the browser Run panel's ready Workflow and top-model starter cards, see
+[Browser Cloud Stream starters](./workflow-templates.md#browser-cloud-stream-starters).
+Before confirming a starter or job start, identify the new Workflow, source job,
+paid processing, any Workflow sinks, and saved source/Workflow input overrides
+that starting with edited inputs may change; get the user's approval for those
+consequential operations. A SourceDetail run can replace a public camera preset.
+The Solutions picker instead previews a saved draft with sinks disabled beside
+deployments and may replace this member's earlier preview of the same Workflow
+on that source. A ready SourceDetail card saves a new Workflow before its
+conditional start. An uncertain
+start is not proof of failure: page through `workflows_list(limit=50, offset=0)`
+using `total`, then inspect the saved Workflow by its returned ID or URL with
+`workflows_get(workflow_id, draft=true)`. Use `cloud_streams_jobs_list()` and
+match the source ID and Workflow URL, then `cloud_streams_job_get(job_id)` for
+status. If a list fails or the saved Workflow and job cannot be matched, keep
+the outcome uncertain and check the browser Workflows and source job history.
+Do this before selecting the card again or starting the saved Workflow. A
+SourceDetail in-form retry retains its start key; the Solutions picker reuses a
+saved starter only while that picker remains mounted.
+
 To add a camera that Roboflow pulls from an address or connected provider, check
 `video_pull_capabilities` for supported URL schemes and providers. Use
 `video_pull_create(name, provider={connectionId, cameraId, resolution?})` for a
@@ -419,11 +439,30 @@ processing charges. It resumes at the next window, and a Restart keeps its
 schedule.
 
 
-To save a camera's own footage to the workspace Asset Library, use the source recording tools when they are available. This captures the camera's raw stream; it does not run a Workflow or create a Cloud Stream job. Find an own-workspace camera with `cloud_streams_sources_list`, then call `cloud_stream_recordings_list(source_id)` to check `available`, `unavailableReason`, and recordings already in progress. Connector cameras with a serving connector, URL cameras whose connection test passed, and RTMP/DJI sources in a recording-enabled cell are eligible. Uploaded files, temporary browser cameras, and another workspace's shared camera cannot be recorded. A streaming camera is unavailable when its current cell has no recorder. API keys need workspace-wide access; start and cancel require `video-inference-job:create` plus `image:create`, while list and get require `video-inference-job:read`.
+To save a camera's own footage to the workspace Asset Library, use the source recording tools when they are available. This captures the camera's raw stream; it does not run a Workflow or create a Cloud Stream job. Tell the user before `cloud_stream_recordings_list` or `cloud_stream_recording_get`: these reads can fail an expired recording, delete its staged video, and queue a missing or failed Asset Library save task. Find an own-workspace camera with `cloud_streams_sources_list`, then call `cloud_stream_recordings_list(source_id)` to check `available`, `unavailableReason`, and recordings already in progress. Connector cameras with a serving connector, URL cameras whose connection test passed, and RTMP/DJI sources in a recording-enabled cell are eligible. Uploaded files, temporary browser cameras, and another workspace's shared camera cannot be recorded. A streaming camera is unavailable when its current cell has no recorder. API keys need workspace-wide access; start and cancel require `video-inference-job:create` plus `image:create`, while list and get require `video-inference-job:read`.
 
 Call `cloud_stream_recording_start(source_id, duration_seconds)` for a whole number of seconds from 1 through 900. Only one unfinished recording can run for a source and two for a workspace. Start has no idempotency key: after a timeout or uncertain response, list that source before trying again. A `recording_in_progress` or `recording_limit` refusal is a reason to inspect existing recordings, not to start another. Use `cloud_stream_recording_get(source_id, recording_id)` to poll through `queued`, `starting`, `recording`, and `saving` until `completed`, `failed`, or `cancelled`; a requested duration is followed by camera startup and file saving time. Report `failureReason` on failure and `result.truncated` if the file ended early. `cloud_stream_recording_cancel(source_id, recording_id)` discards an unfinished recording; a finished or already-saving recording is returned unchanged.
 
 On `completed`, `result.videoAssetId` identifies a video handed to Asset Library ingestion. Wait until that video is available in the library before using it for preview or analysis; recording completion alone does not prove ingestion finished. Search workspace videos with `images_workspace_search(media_types=["video"])` and match the recording filename; screening can delay availability and deduplication can change the final video ID. See [data management](../roboflow-data-management/uploading-data.md#recording-a-cloud-camera) for project import.
+
+The standalone camera page at `/{workspace}/cloud-streaming/streams/{sourceId}`
+can show a Recordings button. It is absent on uploaded videos, temporary browser
+sessions, and embedded agent panels. The count includes completed recordings,
+not merely those already indexed in Data. Failed and cancelled attempts appear
+under **Not Saved** only while a record panel is available; with no completed
+recording and no record action, the button can disappear. Before recommending
+**Open in Workspace Data** as usable, verify a completed result with
+`videoAssetId`, workspace library access, and indexing. The UI normally checks
+recent recordings by filename, but can offer its Data search link without that
+confirmation after ten minutes, when there is no searchable filename, or if
+the index check fails. **Adding to Data** means ingestion is pending;
+**Saved to Data** without a link does not prove the member can open the asset.
+If the browser list or link is unavailable, use
+`cloud_stream_recordings_list(source_id)` and, for a returned recording ID,
+`cloud_stream_recording_get(source_id, recording_id)`. Disclose the maintenance
+effects above before these fallback reads. Interpret `state`,
+`result.videoAssetId`, `failureReason`, and `result.truncated`; confirm library
+indexing separately before promising a usable video.
 
 To switch a camera to a new Workflow, set `replace_deployments=true` only when the
 user explicitly wants to replace its other deployments. The new job is created

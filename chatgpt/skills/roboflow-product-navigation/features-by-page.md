@@ -76,9 +76,47 @@ Base URL: `https://app.roboflow.com`
 | Run inference on image | `/{ws}/{proj}/deploy` -> Try tab | MCP: `models_infer` |
 | Set up dedicated deployment | `/{ws}/deployments?tab=dedicated` | API |
 | View edge devices and their camera feeds | `/{ws}/deployment-manager/devices` | MCP: `devices_list`, then `devices_streams_list` for the selected device; Cloud Stream preview and recording require a separate cloud source. |
+| Open a Cloud Stream camera's Run panel and recordings | `/{ws}/cloud-streaming/streams/{sourceId}` | Use a source ID from `cloud_streams_sources_list`, not a job ID; see the guidance below. |
 | Batch processing | `/{ws}/deployments?tab=batch` | -- |
 | Monitor Vision Events by use case, site or station | `/{ws}/vision-events` | Site/station boards appear when admins configure their metadata keys. Counts cover the workspace lookback; trends compare its recent and earlier halves. MCP event search: `vision_events_query` with a use case ID. The leaderboard route requires a Firebase web session. |
 | Upload custom model weights | `/{ws}/{proj}/deploy` -> Upload | Python SDK: `version.deploy(model_type, path)` |
+
+The standalone Cloud Stream camera Run panel offers ready Workflow templates
+(Blur Faces, Count Common Objects, Detect Vehicles, Detect Fire) and top-model
+starters (RF-DETR, YOLO26, SAM 3). **Run on This Camera** saves a new Workflow
+only with `manageSourceVideo` on a non-withdrawn source, `manage_workflows`, and
+a source that is not an uploaded video. SourceDetail starts it only after its
+matching interface, readable outputs, required inputs, and any required price
+estimate are ready. It may remain saved without a job. Inspect Workflows and
+source jobs after an uncertain start before selecting the card again; each
+SourceDetail selection can save another Workflow. The Solutions picker reuses a
+saved starter on retry while it remains mounted, and an in-form SourceDetail
+start retry keeps its idempotency key. A failed Workflow list is an error to
+reload, not evidence of an empty workspace. Successfully empty Workflow and
+model lists show both starter groups; a Workflow browser search with no saved
+match can show templates.
+
+Without the run action, a ready card opens its Workflow template picker. Time
+in Zone and Line Counting need a zone or line drawn first: when available, the
+agent guides setup; otherwise Time in Zone opens its template for manual setup
+and Line Counting opens `video-line-counter-tutorial`. Opening either page has
+not started processing. Uploaded-video cards open templates.
+
+The header Recordings control is on a standalone camera page, not an uploaded
+video, temporary browser session, or embedded agent panel. Its count includes
+completed recordings. Failed and cancelled attempts appear under **Not Saved**
+only while a record panel is available; with no completed recording and no record
+action, the button can disappear. Recommend **Open in Workspace Data** as usable
+only after checking a completed result with `result.videoAssetId`,
+`search_workspace_images` permission, and an indexed library asset. The UI can
+offer a Data search link without index confirmation after ten minutes, when
+the filename cannot be searched, or when its check fails. It may instead show
+**Adding to Data** during ingestion or **Saved to Data** without a link. Verify
+the result and indexing before reporting usable footage. If the browser list
+or link is unavailable, `cloud_stream_recordings_list(source_id)` and
+`cloud_stream_recording_get(source_id, recording_id)` can inspect it. Tell the
+user before these fallback reads that they may fail an expired recording,
+delete its staged video, and queue a missing or failed Asset Library save task.
 
 ## Workflows
 
