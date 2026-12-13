@@ -1,29 +1,100 @@
 # 3. Start the job
 
+Cloud Jobs is the browser surface at `/{workspace}/cloud/jobs`; confirmed job
+details use `/{workspace}/cloud/jobs?jobId={jobId}`. The MCP tool and CLI
+names below remain unchanged.
+
 ### Billing for new jobs
 
 Where per-call Batch billing has been enabled and the job qualifies, newly
 admitted image and video jobs charge standard model calls at 0.50 times the
-applicable Serverless model rate for image jobs and 0.45 times that rate for
-video jobs. These are launch multipliers, not fixed credit prices. The model
+applicable Serverless model rate for either media type at required cutover.
+These are launch multipliers, not fixed credit prices. The model
 rate depends on the model and current pricing, and eligible volume discounts
 and workspace credit conversion still apply. Worker compute time is not
 charged on these per-call jobs. Custom Python and vision-language model (VLM)
 usage keeps its ordinary duration charges without the Batch multiplier; a VLM
 with frames but no duration uses the ordinary per-image fallback rate.
 
-Per-call admission is conditional on the region's pricing and shard recovery
-rollout, job configuration, and a credit-based workspace. A request that is
-incompatible with per-call billing can fail with HTTP 400; missing regional
-readiness can fail with HTTP 503. Do not assume an unaccepted job will fall
-back to worker-compute billing or change a workspace's billing plan to make it
-eligible. An accepted job keeps the billing policy stored at creation on
+For a new per-call image or video job, the workspace must use credit billing,
+the region must have pricing enabled and shard recovery for that media, and
+the internally assigned priority must be low or medium. Worker-run model jobs
+also need regional in-pod pricing enabled. At required regional cutover, hosted
+model jobs need per-image Serverless billing and both media multipliers must
+be 0.50. At that cutover an explicit `gcp-batch` backend or other unsupported
+request gets HTTP 400; missing regional readiness gets HTTP 503. Before it,
+a regional override can quote a different multiplier for a newly admitted
+job: verify the actual quote. A null image or video quote means no eligible
+per-call price for that media, not zero cost or guaranteed compute-time
+fallback. Do not change the workspace's billing plan to force eligibility.
+An accepted job keeps the billing policy stored at creation on
 retry or resume, including a legacy compute-time policy or an earlier frozen
 multiplier. The job metadata's billing summary reports usage, but does not
 expose its frozen multiplier. If the stored policy cannot be verified, avoid
 a definitive restart quote. Replayed hosted calls on an unfinished shard can
 be charged again. For a cost estimate, use the `roboflow-plans-and-pricing`
 skill to verify current rates and the workspace's applicable terms.
+
+SAM3 gets the Batch multiplier only for eligible calls through the Batch model
+inference route with that job's billing context. Calls routed through the
+hosted SAM3 proxy retain full Serverless pricing and may be outside the job's
+charge readout. Before recommending the Batch rate for SAM3, verify that
+`BATCH_SERVERLESS_SAM3_ENABLED` is active for the job; it is off by default.
+The Batch route accepts
+`sam3_concept_segment` or `sam3_visual_segment`, at most 8 images per call and
+16 concept prompts. Fine-tuned SAM3 models, images that only fit when
+downscaled, and interactive prompts above 256 points go through the hosted
+proxy at full price. Do not apply 0.50 to every SAM3 call.
+
+### Browser estimate and launch decision
+
+The browser requests a pricing quote only when per-image Serverless billing is
+enabled and workspace, published Workflow and input readiness are present.
+The quote can be absent, fail, or return null for images or videos. In those
+cases there is no eligible firm estimate, no proof of free work and no
+guaranteed compute-time fallback; registration makes the final decision.
+Only a ready **total or range** for configured
+model steps that each run directly on one named image input, without a
+`$steps` dependency, supplies a firm minimum. Conditional, crop, nested and
+other variable-call graphs, model fan-out, VLM, Custom Python and API
+pass-through charges are approximate or excluded. Their quotes cannot supply
+a minimum for blocking either launch action. A range's low end is the
+minimum used for the check, not the eventual invoice.
+
+Unknown image or video-frame count, an unavailable volume cursor or unresolved
+model prices produce a per-input rate or an unavailable quote, not a known
+job total. If no priced model result remains but separately billed usage is
+present, the estimate is unavailable. Retry a transient read or check actual
+terms before asserting affordability. An absent estimate is not zero cost;
+the browser may allow submission, while registration makes the final billing
+and eligibility decision.
+
+The browser blocks a known launch only when the **unrounded** firm total or
+range low exceeds remaining credits under an enforced cap. This check needs
+credit-system usage, a finite cap and known cycle spend, and does not enforce
+the cap for a custom Enterprise plan. An exact fit is allowed. Missing balance,
+unlimited cap, custom Enterprise plan or advisory quote proves neither zero
+cost nor available credits. `batch_processing_run` and
+`batch_processing_staged_job_start` have no matching local quote gate: inspect
+terms before asking for a paid launch, then let platform registration decide.
+
+After a partial browser upload, **Start With Uploaded Files** is available
+only when the uploaded membership and workspace identity are known. Retry an
+unknown membership read before choosing it. **Try Again** retries eligible
+uploads; definitively incompatible files are excluded, so this action may
+only retry uploads and cannot register the original full selection. Remove
+those files or start the eligible subset. For image jobs, compare the subset
+and full-selection shortfalls only when both launch actions are viable and a
+cap is enforced. They can differ. Reducing files may remove a known shortfall.
+Add Credits appears only for a self-paid workspace when the job
+creator also has billing purchase permission. For an organization-paid
+workspace, ask an Organization administrator; otherwise ask a workspace
+billing administrator. A retry skips definitively incompatible files; fix or
+remove them before claiming the full selection will launch. If registration's
+result is uncertain, inspect the
+existing job and retry only that same idempotent registration. Retrying an
+upload alone does not create another job, but starting a distinct successful
+job or replaying unfinished work can incur charges.
 
 CLI, images:
 
@@ -67,6 +138,9 @@ batch_processing_staged_job_start(
 For videos, set `content_type="videos"` and optionally `max_video_fps=5`
 (prediction subsampling). The tool rejects `max_video_fps` on image jobs and
 `max_image_failure_rate` on video jobs, matching the platform.
+Omitting `content_type` on a new staged start selects images. Omitting
+`machine_type` selects CPU; omitted execution and compute backend settings
+use the current platform defaults, which do not guarantee a metered route.
 For a new recoverable job, `batch_processing_staged_job_start` also accepts
 `hardware_policy` and `replay_policy` with the same choices as
 `batch_processing_run`. Set `allow_replay_consent=true` with `allow-replay`

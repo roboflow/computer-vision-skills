@@ -1,6 +1,6 @@
 ---
 name: roboflow-product-navigation
-description: Choose the Roboflow MCP app or website for manual image annotation, model/Workflow image and video previews, live cameras, uploads, training and deployments. Use for opening the right interface or finding a Roboflow page.
+description: Choose the Roboflow MCP app or website for annotation, previews, cameras, uploads, training, Cloud Jobs and deployments. Use for opening the right interface or finding a Roboflow page.
 ---
 
 > **For agents:** This skill is authored in [`roboflow/computer-vision-skills`](https://github.com/roboflow/computer-vision-skills). If your client already has it loaded as a skill (for example from a Roboflow plugin), use that copy. The `skill://roboflow/<name>/SKILL.md` MCP resources serve the same skills for clients that don't have them loaded.
@@ -54,9 +54,37 @@ For project creation, use `folders_list` to find a visible destination, then `pr
 | Models | `/{workspace}/models` | All models in workspace |
 | Workflows list | `/{workspace}/workflows` | All workflows in workspace, create/manage |
 | Vision Events | `/{workspace}/vision-events` | Use cases and site/station leaderboards when workspace admins configure their metadata keys; counts and trends use the workspace lookback window. For MCP event searches, use `vision_events_query` (the leaderboard route requires a Firebase web session). |
-| Deployments | `/{workspace}/deployments` | Dedicated deployments, batch processing, edge devices (tabs) |
+| Deployments | `/{workspace}/deployments` | Dedicated deployments, edge devices and cloud streaming |
+| Cloud Jobs | `/{workspace}/cloud/jobs`; job details: `/{workspace}/cloud/jobs?jobId={jobId}` | Batch Processing jobs and creation |
 | Edge Devices | `/{workspace}/deployment-manager/devices` | Edge device management |
 | Custom Apps | `/{workspace}/apps`; draft preview at `/{workspace}/apps/preview/{appId}` | Published apps, drafts, builder and Cloud App publication according to `view_apps`, `manage_apps` and `publish_apps` |
+
+Use the Cloud Jobs route for new Batch Processing links. A job link opens details only
+with Batch Processing entitlement, `batch_processing_view_job`, and exactly one
+`jobId` matching lowercase letters, digits or hyphens (1–20 characters). A
+valid ID still needs a successful job lookup; a missing job is not found.
+Malformed or unauthorized links do not open details. A create handoff at
+`/{workspace}/cloud/jobs?batchCreateWorkflow={workflowSlug}` needs the selected
+workspace's entitlement (without a personal-plan fallback),
+`batch_processing_create_job`, a visible Cloud Jobs
+dashboard, and one Workflow slug containing only letters, digits, `_` or `-`.
+It opens a draft only after the fresh authorized Workflow list contains the
+slug. Any `jobId` parameter suppresses a create handoff; a malformed one
+shows an unavailable state. Opening either link does not launch or bill a job.
+For discovery, open the list only. A vague bulk Workflow request needs a
+verified deployed Workflow, selected inputs and intended outputs before
+opening a draft. When a launch response provides `targetUrl`, link with that
+exact returned value; do not add a hostname or reconstruct it from `jobId`.
+Report `queued`, `preparing`, `registered` or `launch_failed` from the response
+without calling a task receipt or link processing completion. Follow its
+retry or Background Tasks instruction.
+
+Old `/{workspace}/deployments?tab=batch` links redirect to Cloud Jobs only
+when `deploymentLogs` has no value. Old `cloud-deployments` and `devices` links
+redirect when `defaultTab=batchProcessing`. Those redirects preserve other
+query values, including `jobId`; use the current route for links you create.
+Switching workspaces from Cloud Jobs or a redirecting legacy Batch tab opens
+the destination workspace's Cloud Jobs root and drops the prior `jobId`.
 
 #### Workspace Settings (`/{workspace}/settings/...`)
 

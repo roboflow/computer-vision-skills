@@ -1,11 +1,58 @@
 ---
 name: roboflow-batch-processing
-description: Use when running a Roboflow Workflow over many images or videos with batch processing — Asset Library jobs (the platform stages workspace images for you) or staged jobs (you stage external local/cloud files with the inference-cli), plus monitoring jobs, downloading results, and routing imports to datasources (bucket mirror) instead.
+description: Use for Cloud Jobs (Batch Processing) over many images or videos — Asset Library jobs or staged external files with the inference-cli, plus monitoring, results, billing estimates and routing imports to datasources.
 ---
 
 > **For agents:** This skill is authored in [`roboflow/computer-vision-skills`](https://github.com/roboflow/computer-vision-skills). If your client already has it loaded as a skill (for example from a Roboflow plugin), use that copy. The `skill://roboflow/<name>/SKILL.md` MCP resources serve the same skills for clients that don't have them loaded.
 
 # Batch Processing
+
+Cloud Jobs is the current product page: `https://app.roboflow.com/{workspace}/cloud/jobs`.
+For a confirmed job use `?jobId={jobId}` on that path. The stable
+`batch_processing_*` MCP names and `inference rf-cloud batch-processing` CLI
+commands still operate Batch Processing jobs. Opening the page or calling
+`batch_processing_guide` does not start a paid job. See the navigation skill
+for deep-link access, create handoffs and legacy redirects.
+
+For discovery, show the Cloud Jobs list without opening a creation draft or
+submitting a job. A vague request to run a Workflow over many images is not
+launch intent: use `workflows_list` and `workflows_get` to verify one deployed
+Workflow, the actual input selection and the intended outputs, and ask when
+any of these is unclear. A create handoff opens only a draft.
+In the in-app agent module, use `open` with `view:'list'` for discovery. For a
+reviewed Asset Library launch, `create` requires the exact opaque
+`workflows[].id` from `listWorkspaceWorkflows` after `getWorkflowSpec`, a
+plain-language `displayName`, and a stable `requestId`. Choose exactly one of
+nonempty unique `imageIds`, a reviewed structured `query`, or `allImages:true`
+for an explicitly requested whole library. Omitted `machineType` uses CPU.
+The MCP Asset Library tool instead accepts a published Workflow slug or ID,
+uses `idempotency_key`, `image_ids`/`query`/`all_images`, and also defaults to
+CPU. Do not copy a URL slug into the in-app `workflowId`.
+
+Before `batch_processing_asset_library_job_create`, `batch_processing_run`
+or `batch_processing_staged_job_start` registers a job, show the user the selected
+inputs, verified Workflow, intended output destination and applicable credit
+estimate or its uncertainty, then get authorization. The operation can create
+a staging batch, a durable paid job and saved results; a datasource import can
+also change the shared Asset Library. Do not treat an unavailable quote as
+proof of available credits. Ask before transferring external files or changing
+shared settings.
+
+If an API Cloud Job launch returns `targetUrl`, use that value exactly as
+returned, without adding a hostname or rebuilding it from `jobId`.
+`launchState: queued` means the launch is queued; `preparing` means its task is
+still running; `registered` means registration succeeded. None means the
+Workflow has completed. Report `status: launch_failed` as a launch failure
+without claiming any inputs were processed or retrying without the user's
+direction. For the other states, follow the response instruction to end the
+turn and wait for the Background Tasks terminal event. A `taskId` or link
+alone is not proof of completion.
+If the API returns `selection_restricted`, offer a reviewed explicit image
+selection; it is not evidence of a missing permission. For `not_found`,
+rediscover visible Workflow and image IDs. For `invalid_request`, correct the
+selection or Workflow with the user; use a new request ID only for a materially
+different launch. For `usage_blocked` or `environment_unavailable`, explain
+the block and wait for it to be resolved. None of these states created a job.
 
 Run a Roboflow Workflow over a very large set of images or videos on
 Roboflow's autoscaling compute. Every job processes a temporary Data Staging
@@ -22,7 +69,8 @@ batch; the two input paths differ only in **who fills that batch**:
 
 1. **Are the files already in Roboflow (Asset Library)?** Call
    `batch_processing_asset_library_job_create` with a stable idempotency key
-   and exactly one selection: `image_ids`, `query`, or `all_images=true`. The
+   and exactly one selection: `image_ids`, `query`, or `all_images=true` only
+   for an explicit whole-library request. The
    platform performs access checks, selects the files, stages them, verifies
    Workflow compatibility, bills, and registers the durable job. Poll the
    returned `taskId` with `batch_processing_asset_library_task_get` until the
@@ -58,6 +106,14 @@ In pipeline terms: a staged job is the T of an ETL flow (no load ever
 happens), and an Asset Library job is the T of an ELT flow — the load
 already happened, via uploads or a datasource mirror.
 
+For Cost Benchmark comparisons that include Cloud Jobs, only successfully
+settled targets with a positive cost per 1,000 inferences can be cheapest;
+fewer than two eligible targets means no cheapest recommendation. Failed or
+zero-cost results cannot win. The per-1,000 and per-hour comparison rates use
+the steady measurement window, while full-run credits consumed include
+warm-up. Treat per-hour capacity crossover as advisory, not a numeric
+threshold from mock results; see the plans-and-pricing skill.
+
 ## Prerequisites
 
 - The workspace needs the batch-processing feature. Gated calls fail with a
@@ -69,12 +125,10 @@ already happened, via uploads or a datasource mirror.
 - The Workflow must already exist in the workspace (`workflows_list`,
   `workflows_create`). Jobs reference it by `workflow_id`; there is no
   inline-spec option.
-- API key: the inference-cli reads `ROBOFLOW_API_KEY` from the environment,
-  and every command also accepts `--api-key=<key>`. A key stored by
-  `roboflow login` (`~/.config/roboflow/config.json`) is NOT picked up by
-  the inference-cli: export it or pass `--api-key` explicitly. Mint one with
-  the `api_keys_create` MCP tool. Never have the user paste a private key
-  into chat.
+- API key: the inference-cli reads `ROBOFLOW_API_KEY` from the environment.
+  A key stored by `roboflow login` (`~/.config/roboflow/config.json`) is not
+  picked up by the inference-cli. Provision and set the key locally; never
+  put a private key in a URL, command argument or chat.
 
 ## Where each step runs, and why
 
@@ -96,18 +150,26 @@ no local `inference-cli`; prefer the CLI when the user is already in a
 terminal. The full command set for both content types is in sections 1-5.
 
 The `batch_processing_guide` MCP tool routes a request: it settles the batch
-id, picks the staging source, and returns the exact ordered commands. It
-never touches files or the network, and it does not repeat this document.
+id, picks the staging source, and returns ordered command templates. With
+omitted arguments, these can contain `<dir>`, `<workflow-id>` or other
+placeholders. Verify source paths, Workflow, batch arguments and output
+destination before execution. The guide is read-only; returned commands do
+not authorize file transfer or a paid launch.
 
 ## The master tool for staged batches: `batch_processing_run`
 
-Prefer `batch_processing_run(batch_id, workflow_id, content_type, ...)` to
+Prefer `batch_processing_run(batch_id, workflow_id, ...)` to
 drive the flow over a staging batch you name (for Asset Library selections,
 use `batch_processing_asset_library_job_create` instead). Each call reads
-current state, advances what it can, and returns immediately with a status:
+current state, advances what it can, and returns immediately with a status.
+Omitting `content_type` on a new run selects images; set `videos` for video
+batches. On resume, omit it to use the stored definition.
 
-- `staging_required` — no batch yet; the response contains the CLI commands
-  for the whole run plus cloud-credential guidance. Run them, then call again.
+The statuses are:
+
+- `staging_required` — no batch yet; the response contains CLI command
+  templates and cloud-credential guidance. Verify missing arguments and get
+  transfer authorization before running them, then call again.
 - `ingest_in_progress` — files still registering.
 - `ingest_failed` — ingest failed or returned an unknown shard state; no paid
   job was started.
@@ -117,9 +179,24 @@ current state, advances what it can, and returns immediately with a status:
 - `failed` — includes logs and a restart hint. Before diagnosing this attempt,
   compare the logs with the current job metadata as described in section 4.
 
-**The server never waits on your behalf.** Non-terminal responses carry
-`retryAfterSeconds`; sleep that long on your side, then call again with the
-returned `job_id` and the same `batch_id` to resume. Omit optional creation
+Use the returned `taskId` from an Asset Library creation receipt for
+`batch_processing_asset_library_task_get`; only a terminal successful task's
+`jobId` identifies a registered job. Use a staged start response's `jobId` or
+the run response's `jobId` as the `job_id` argument for monitoring. Link to
+Cloud Jobs only after `batch_processing_job_get` confirms the job exists and
+the ID matches the page's lowercase letter, digit or hyphen rule (1–20
+characters). An empty selection,
+unknown ingest state, unavailable quote, 400/402/403/503 refusal, or missing
+job is not success. Explain the reported reason, inspect the selection,
+permissions, regional readiness or billing terms as appropriate, and retry
+only the same idempotent launch when registration is uncertain. A new job ID
+or replay of unfinished work can charge again.
+
+**The server never waits on your behalf.** For `ingest_in_progress`, wait its
+`retryAfterSeconds`, then call again with the same `batch_id` and Workflow;
+there is no registered `jobId` yet. For `running`, wait its
+`retryAfterSeconds`, then pass the returned `jobId` as `job_id` with the same
+`batch_id` and Workflow. Omit optional creation
 settings, including execution backend, compute backend, and shard size, on a
 read-only resume: the paid job's stored definition is authoritative. If you
 explicitly supply a setting that conflicts with the stored definition, the
@@ -133,7 +210,7 @@ different batch/Workflow identity or conflicts with an optional setting you
 explicitly supplied. Inspect the job, omit optional settings to monitor it as
 stored, or pass a new explicit `job_id` for a separate run.
 
-Calling `batch_processing_run` again with the returned `job_id` monitors or
+Calling `batch_processing_run` again with the returned `jobId` as `job_id` monitors or
 advances the same job; it does not authorize a paid restart of a failed run.
 Review recovery state and use `batch_processing_job_restart` for that decision.
 For a new recoverable job, `batch_processing_run` also accepts

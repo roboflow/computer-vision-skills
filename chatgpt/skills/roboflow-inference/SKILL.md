@@ -117,13 +117,14 @@ Mitigation strategies:
 
 > For the full recipe (staging, jobs, monitoring, results, MCP tools), see the `roboflow-batch-processing` skill; this section is only the deployment comparison.
 
-**What it is.** A Roboflow-managed cloud service that runs a Workflow over a batch of images or videos asynchronously, provisioning the infrastructure for you. *"Ideal for asynchronously processing large amounts of data."* — [Roboflow docs](https://docs.roboflow.com/deploy/batch-processing).
+**What it is.** Cloud Jobs is the product page at `https://app.roboflow.com/{workspace}/cloud/jobs` for Roboflow-managed Batch Processing. It runs a Workflow over images or videos asynchronously; confirmed job details use `?jobId={jobId}`. The stable `batch_processing_*` MCP tools and `inference rf-cloud batch-processing` CLI commands still manage these jobs. Opening Cloud Jobs does not start a paid run. See [Roboflow docs](https://docs.roboflow.com/deployment/roboflow-cloud/batch-processing).
 
-**Problem it solves.** Bulk inference over thousands to millions of files without standing up your own GPUs, queues, or autoscaler. You hand Roboflow a Workflow plus a batch of inputs, pay per job, and get JSON results back when the job finishes.
+**Problem it solves.** Bulk inference over thousands to millions of files without standing up your own GPUs, queues, or autoscaler. You hand Roboflow a Workflow plus a batch of inputs, pay for usage under that job's billing policy, and get JSON results back when the job finishes.
 
 **Pick it when** the data is stored (not live), per-file cost matters more than per-file latency, and minutes-to-hours per job is acceptable. **Pick something else when** you need real-time per-request results (use Serverless or Dedicated) or air-gapped/on-prem processing (use Self-hosted).
 
-Surfaces: Roboflow web UI, `inference rf-cloud` CLI, and REST API.
+Surfaces: Cloud Jobs web UI, `batch_processing_*` MCP tools,
+`inference rf-cloud` CLI, and REST API.
 
 ### Flow
 
@@ -188,4 +189,4 @@ inference rf-cloud data-staging export-batch \
 - **Pricing**: see [`roboflow-plans-and-pricing`](../roboflow-plans-and-pricing/SKILL.md#cost-estimation-guidance) for per-call eligibility, stored job policies, and cost estimation.
 - **Image-references ingest** requires signed URLs from trusted sources; arbitrary public URLs are rejected — stage to a local directory or cloud-storage path instead.
 
-Full reference: [Roboflow Batch Processing docs](https://docs.roboflow.com/deploy/batch-processing).
+Full reference: [Roboflow Batch Processing docs](https://docs.roboflow.com/deployment/roboflow-cloud/batch-processing).
