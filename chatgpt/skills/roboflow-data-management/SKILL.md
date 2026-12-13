@@ -19,6 +19,8 @@ For an Action Recognition batch, choose the actions to label and their descripti
 
 Use `annotation_editor_open` for “a few images to annotate,” labeling from scratch, missed boxes or reviewing Auto Label results. It opens an image editor, not the native Action Recognition video editor. For video job review, use the website video editor or the job review tools described in `skill://roboflow/roboflow-data-management/labeling.md`. Auto Label is optional. Read `skill://roboflow-apps/annotation-editor/SKILL.md` for supported image project types and preparation.
 
+For a failed classification save in the website's individual image editor, see [classification save recovery](labeling.md#classification-save-recovery-in-the-website-image-editor). That website Retry does not apply to this MCP app.
+
 Resolve attachments, selected project/Asset Library images, a batch or annotation job. If the source is unknown, ask whether they will supply files or mean existing Roboflow images. Reuse known project/classes; ask about labels or project type only to resolve a new destination. Do not request internal IDs or invent images.
 
 When asked to annotate, open once images/project are resolved. Offer manual versus automatic labeling only when intent is unclear. Upload or associate only intended images, wait for availability, and hide batch/job bookkeeping. Correct existing labels directly; Dataset acceptance, reassignment, splits and training remain separate. Format/count questions alone do not request an editor.
