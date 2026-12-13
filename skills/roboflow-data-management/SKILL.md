@@ -110,6 +110,8 @@ A version is a **frozen snapshot** of the dataset at a point in time. Changes to
 | Filter by Tag | Require / Exclude / Allow images by tag |
 | Random Sample | Sample a percentage of images per split |
 
+The website's Filter by Tag **Apply** check refuses a known zero image or video match before applying the selection. It can skip its count if the project or workspace is unavailable, no named required or excluded tag forms a query (including allow-only or required **Images Without Any Tags**, `::none::`), or search fails. Named required tags must all match; excluded tags remove matches. Omitting `::none::` is not represented in this named-tag count. Successful Apply is not proof that the generated version or a later training contains images. Check the generated version with `versions_get`; its counts do not say how many images an online training filter keeps. Read [training recipe Filter by Tag guidance](skill://roboflow/roboflow-training-and-evaluation/training-recipes.md) before a paid training with an online filter.
+
 For an `oriented-object-detection` project, use `Fit (black edges) in` as the usual aspect-preserving resize. New oriented versions reject `Stretch to`, `Fit within`, and `Fit (reflect edges) in`. Stretching distorts rotated boxes, and reflected edges do not carry their geometry. With `versions_generate`, pass the project slug and a request-shaped preprocessing option, for example `versions_generate(project_id="my-project", preprocessing={"resize": {"width": 640, "height": 640, "format": "Fit (black edges) in"}})`. Confirm the user's preprocessing choice before generating; an existing version made with an older resize format remains usable.
 
 ### Augmentation Options
