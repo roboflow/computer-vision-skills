@@ -112,7 +112,8 @@ For project creation, use `folders_list` to find a visible destination, then `pr
 | Page | URL Pattern | What's There |
 |------|-------------|--------------|
 | Workflows list | `/{workspace}/workflows` | All workflows, create new |
-| Workflow editor | `/{workspace}/workflows/{workflow-id}` | Visual block editor, JSON editor, preview, test |
+| Legacy Workflow editor | `/{workspace}/workflows/editor/{workflowUrl}` | Registered visual editor fallback, with JSON editor, preview and test; use the Workflow's URL slug. The ordinary `/{workspace}/workflows/{workflowUrl}` link redirects to the current chat editor. |
+| Eval Run results | `/{workspace}/workflows/evals/{evalUrl}/runs/{runId}` | Requires the signed-in workspace's Eval feature and `view_workflow_evals` access. A multi-Workflow Run opens on **Overview** (internal `cases` tab): the saved results chart and Cases heatmap precede the optional live comparison control. The control appears only with at least two candidates and Case results; pressing it runs fresh, credit-consuming inference. A visible control can still fail before inference if the Case has no retained inputs; choose another Case with inputs or restore them. Prefer an API-provided app URL when available. |
 
 ### Universe (separate domain)
 

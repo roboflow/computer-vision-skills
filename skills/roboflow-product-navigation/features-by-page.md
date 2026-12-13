@@ -83,11 +83,13 @@ Base URL: `https://app.roboflow.com`
 | Intent | Web URL | Alternatives |
 |--------|---------|-------------|
 | Create workflow | `/{ws}/workflows` -> Create | -- |
-| Edit workflow (visual) | `/{ws}/workflows/{id}` | -- |
-| Edit workflow JSON | `/{ws}/workflows/{id}` -> JSON tab | MCP: `workflow_specs_validate` |
-| Test workflow | `/{ws}/workflows/{id}` -> Preview/Test | MCP: `workflows_run`, `workflow_specs_run` |
-| Deploy workflow | `/{ws}/workflows/{id}` -> Deploy | Inference SDK, REST API |
-| List available blocks | `/{ws}/workflows/{id}` -> block palette | MCP: `workflow_blocks_list` |
+| Edit workflow (legacy visual editor) | `/{ws}/workflows/editor/{workflowUrl}` | Registered fallback editor. Use the Workflow's URL slug; the ordinary `/{ws}/workflows/{workflowUrl}` link redirects to the current chat editor. |
+| Edit workflow JSON in legacy editor | `/{ws}/workflows/editor/{workflowUrl}` -> JSON tab | MCP: `workflow_specs_validate` |
+| Test workflow in legacy editor | `/{ws}/workflows/editor/{workflowUrl}` -> Preview/Test | MCP: `workflows_run`, `workflow_specs_run` |
+| Deploy workflow from legacy editor | `/{ws}/workflows/editor/{workflowUrl}` -> Deploy | Inference SDK, REST API |
+| List available blocks in legacy editor | `/{ws}/workflows/editor/{workflowUrl}` -> block palette | MCP: `workflow_blocks_list` |
+| Browse an Eval Run's saved results | `/{ws}/workflows/evals/{evalUrl}/runs/{runId}` | Use the actual Eval URL slug from `workflow_evals_get` and Run ID from the Run or comparison response, preferring a response app URL when available. The signed-in workspace must have Evals enabled and `view_workflow_evals` access. A multi-Workflow Run opens on **Overview** (internal `cases` tab), with the chart above the saved Cases heatmap. MCP: get an Execution ID with `workflow_evals_executions_list`, then call `workflow_evals_results_overview` or `workflow_evals_results_cases_list` with Eval ID, Run ID and Execution ID. |
+| Run two Workflows live on one Eval Case | `/{ws}/workflows/evals/{evalUrl}/runs/{runId}` -> Overview -> below the saved Cases heatmap | The control appears only with two candidates and Case results. **Run both on this case** starts two fresh inference calls, uses credits, requires `run_workflow_evals` and an inference key, and leaves saved results unchanged. Inspect both outcomes before pressing again; another press reruns both. If the Case lacks retained inputs, the call fails before inference; choose a Case with inputs or restore them before trying again. |
 
 ## Custom Apps
 

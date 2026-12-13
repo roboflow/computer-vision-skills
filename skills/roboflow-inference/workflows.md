@@ -25,26 +25,100 @@ Workflow IDs (`{"kind":"workflows","workflowIds":["<workflow id>"]}`). Project
 selection can set `includeNas`; the two explicit lists accept at most 400 distinct IDs.
 The comparison prepares the model Workflows or saved Workflow bindings and scores the
 eligible candidates in one background Eval Run. Use saved Workflow IDs, not URL slugs.
+With `case_selection` omitted it uses all Cases; a project selection with
+`includeNas` omitted includes NAS models. Omitted `execution_reuse` prefers
+reusable outputs unless a latency Check requires fresh execution, and omitted
+`inference_server` uses the Eval's configured server. A local server is invalid
+for this comparison.
 
 Review the estimate's candidate and skipped counts, evaluated Case count,
 `inferenceCount`, and `cost` with the user. `cost.totalCredits: null` or
 `cost.inferenceEstimateComplete: false` means inference cost is not fully priced; reuse
-may lower it. Get explicit cost approval before
+may lower it. Explain that starting saves a comparison, can start an Eval Run
+with candidate Executions and saved results, and consumes inference credits.
+If estimate or start says none of the selected models or saved Workflows can run
+with `422 INVALID_REQUEST`, read `details.skippedCandidates` and explain the
+named exclusions (the error may show only a sample). Correct the selection or
+missing bindings before a new estimate. No
+comparison or Run started on that refusal; do not retry unchanged inputs.
+Get explicit approval before
 `workflow_evals_model_comparison_start`. Pass the same `eval_id`, `candidates`, and
 optional `case_selection`, `execution_reuse`, and `inference_server` values used for
 the estimate, plus one UUIDv4 `idempotency_key`. Keep that key when retrying an
-uncertain start; do not submit a second comparison with a new key.
+uncertain start; do not submit a second comparison with a new key. Use the
+returned comparison `id` as `comparison_id`; the later comparison read's
+`runIds` lead to the Run pages.
 
 Poll `workflow_evals_model_comparison_get(eval_id, comparison_id)` through its
 terminal state. Show `skippedCandidateCount` and `skippedCandidates` with their
 reasons; a skipped model or Workflow was not scored. `leaders` are provisional
-while `isFinal` is false or results are unavailable. After completion, page through
+while `isFinal` is false or results are unavailable.
+
+An accepted comparison may fail during preparation if every candidate is
+skipped, including saved Workflows that need bindings. Its `id` exists but
+`runIds` is empty; explain the error and skipped reasons, correct the selection
+or bindings, then re-estimate and obtain fresh cost approval before starting a
+new comparison. The old key only identifies the failed comparison.
+
+Once `isFinal` is true, page through
 `workflow_evals_model_comparison_rank(eval_id, comparison_id, check_id?, order_by?,
 offset?, limit?)` for the full ranking (at most 50 per page), choosing the scored
-check that matches the user's goal or ordering by latency. Report a final winner
-only from final, available results. See
+check that matches the user's goal or ordering by latency. With both arguments
+omitted, the saved ranking uses the first scored Check, or latency when none
+scored. Omitted `offset` starts at zero and omitted `limit` returns 25 rows;
+follow `total` and successive offsets until the final ranking is read.
+Only completed or partially completed Executions with a saved results digest can
+be ranked. Missing goal metrics sort last; failed, cancelled, skipped and
+`unavailableResultCount` results are separate. Inspect the selected goal metric
+in the actual ranking rows: if no rankable row has it, report **no supported
+winner**, even if a row appears first. Do not turn missing latency or credits
+into zero cost; a measured zero score remains a real score. Do not treat a
+provisional leader as final. Label a ranking from a failed or cancelled
+comparison as partial, not a winner across the whole selection. See
 [`workflow-from-eval/search.md`](skill://roboflow/workflow-from-eval/search.md)
 for the Eval decision flow.
+
+On the Eval Run page, the model comparison chart opens on the first scored Check;
+when none scored, its saved ranking defaults to latency. An ordinary
+multi-Workflow chart opens on average score if over half of judged Workflows
+pass nothing and over half have numeric scores. Otherwise **overall** means
+checks passed when judgments exist and average score when none do. For any
+selected quality metric and latency, round-trip or credits axis, the chart
+includes only Workflows with quality and a positive measured cost on that axis.
+An optional round-trip axis needs the same setup for the compared Workflows;
+round trips do not count as inference time on a latency axis. A chart leader
+leads only among its eligible points. A tie, a provisional lead, or an empty
+chart gives no final winner; use the final saved ranking for a model decision.
+For a tie, inspect saved Case results and the user's next criterion, or ask
+them to choose.
+If the chart is empty, inspect the selected metric and cost measurement in
+saved Execution results or choose another compatible axis. If the final
+ranking has no usable goal metric, ask whether to correct the setup and run
+again with cost approval, or to choose another goal; do not recommend a winner.
+
+On a multi-Workflow Run's **Overview**, unpicked **Improve** targets the leading
+eligible latency-axis chart point. If none passes, it falls back to the
+lowest-index charted Workflow; if no point remains, it targets the selected
+Execution. Those fallbacks are editing targets, not recommendations. Outside
+embedded and agent-host views, **Use This Workflow** appears only with at least
+two chart points, a sole nonprovisional leader, a terminal Run that is neither
+cancelled nor deleting, and `view_workflow_evals` plus `manage_workflows`.
+The agent asks whether to apply the chosen version or save a new Workflow
+before changing anything.
+
+Below the saved Cases heatmap on Overview, **Run both on this case** appears
+only when there are two candidates and Case results. Pressing it makes two
+fresh inference calls with that Run's frozen inputs, bindings, manifests and
+server configuration. It needs `run_workflow_evals` and an inference key,
+consumes inference credits, and does not alter saved results. Opening the tab
+does not run inference. There is no automatic retry: if one call fails, inspect
+both outcomes before pressing again, since another press reruns both.
+The control can appear for a Case with no retained inputs. If it reports that
+the Case has no retained inputs to run again, that call failed before inference.
+Choose a Case with retained inputs or restore the needed input evidence before
+pressing again; repeating the same Case does not recover it.
+If the control is disabled, report the missing run permission, inference
+connection or distinct candidate selection instead of repeatedly pressing it.
 
 ### Instant comparisons in the app
 
@@ -274,7 +348,7 @@ Whichever mode authored it, these calls run the latest **published** version. Th
 - **MCP:** `workflows_run` with `workflow_id` (and optional `parameters`). The workspace comes from the OAuth or API-key connection; there is no separate workspace argument.
 - **SDK:** `client.run_workflow(workspace_name=..., workflow_id=..., images=..., parameters=...)`.
 
-**`workflow_id` is the workflow URL slug, not the document ID.** `workflows_create` / `workflows_get` return both — only the slug is recognised at run time. Find it in the `url` field of those responses, or in the browser address bar at `https://app.roboflow.com/<workspace-slug>/workflows/<workflow-slug>`.
+**`workflow_id` is the workflow URL slug, not the document ID.** `workflows_create` / `workflows_get` return both — only the slug is recognised at run time. Find it in the `url` field of those responses, or in the registered editor address at `https://app.roboflow.com/<workspace-slug>/workflows/editor/<workflow-slug>`.
 
 **`workspace_name` (SDK only)** is your workspace URL slug — the path segment immediately after `app.roboflow.com/` when you're signed into the dashboard. If you only have an API key and need the slug programmatically, see [Finding your workspace slug](#finding-your-workspace-slug) below.
 
