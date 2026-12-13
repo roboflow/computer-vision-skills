@@ -83,8 +83,7 @@ For project creation, use `folders_list` to find a visible destination, then `pr
 | Image editor | `/{workspace}/{project}/images/{imageId}` | Open a resolved image directly for annotation and correction |
 | Annotate batch | `/{workspace}/{project}/annotate/batch/{batchId}` | Annotate specific batch, create jobs, auto-label |
 | Annotate job | `/{workspace}/{project}/annotate/job/{jobId}` | Work on specific annotation job |
-| Images | `/{workspace}/{project}/images` | Grid view of all images, search, filter by tag/class/split |
-| Browse | `/{workspace}/{project}/browse` | Dataset image browser |
+| Browse | `/{workspace}/{project}/browse` | Dataset image browser; search, filter by tag/class/split, and inspect cloned images |
 | Explore | `/{workspace}/{project}/explore` | Visual dataset exploration |
 | Dataset health | `/{workspace}/{project}/health` | Class balance, image sizes, annotation stats |
 | Settings / Classes | `/{workspace}/{project}/settings` | Manage classes, project settings |
@@ -121,7 +120,7 @@ For project creation, use `folders_list` to find a visible destination, then `pr
 | Universe home | `universe.roboflow.com` | Search datasets/models, trending projects |
 | Dataset page | `universe.roboflow.com/{user}/{project}` | Overview, images, classes, download, fork |
 | Model page | `universe.roboflow.com/{user}/{project}/model` | Try model, API snippet, deploy |
-| Dataset browse | `universe.roboflow.com/{user}/{project}/browse` | Explore images with annotations |
+| Dataset browse | `universe.roboflow.com/{user}/{project}/browse` | Explore images; select images, then **Clone Images > Clone Selected** to add them to an existing project |
 
 ### Other Pages
 

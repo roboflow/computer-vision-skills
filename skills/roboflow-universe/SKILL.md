@@ -15,7 +15,7 @@ Open repository of 1M+ computer vision datasets and 50K+ pre-trained models at `
 |------|-----|---------|
 | Home | `universe.roboflow.com` | Search, trending projects, categories |
 | Project | `universe.roboflow.com/{owner}/{project}` | Overview, classes, metrics, license, fork |
-| Images | `universe.roboflow.com/{owner}/{project}/browse` | Browse images with annotations |
+| Project Browse | `universe.roboflow.com/{owner}/{project}/browse` | Select images to clone; this is the registered project's Browse tab, not Universe's general `/browse` directory |
 | Dataset version | `universe.roboflow.com/{owner}/{project}/dataset/{version}` | Version details, splits, download |
 | Model | `universe.roboflow.com/{owner}/{project}/model/{version}` | Try model, metrics, deploy snippet |
 
@@ -89,19 +89,11 @@ Found in the "Cite this Project" section on the project page. No license listed 
 
 ## Forking a Dataset
 
-Fork = copy a Universe dataset into your workspace (no download/re-upload needed).
-
-1. Open dataset on Universe
-2. Click **Download Dataset** button
-3. Choose **Train a model with this dataset** (full fork) or **Train from a portion of this dataset** (partial clone)
-4. Wait for the fork to finish before using the dataset in your workspace
-
-After forking you can: rename classes, add/remove images, generate versions, train models.
-
-**Requires:** Logged-in Roboflow account.
+For a full dataset copy, open the Universe project page and choose **Fork**. A fork creates a new project in the chosen workspace; it is separate from cloning selected images into an existing project. Use a logged-in account with access to the destination workspace. After the fork finishes, you can rename classes, change images, generate versions, and train models. Check the copied count before describing a fork as complete.
 
 For an MCP fork, call `projects_fork` with either the Universe project `url` or its
-`source_project` slug. The response queues the copy and returns a `taskId`; it does
+`source_project` slug; use the exact URL when the user supplied one. The response
+queues the copy and returns a `taskId`; it does
 not confirm that any images were copied. Poll `async_tasks_get(task_id=taskId)`
 until `status` is `completed` or `failed`. A destination with upload screening can
 remain pending while each image receives a verdict. Rejected or failed images are
@@ -109,21 +101,70 @@ excluded, as are images still without a verdict after a day. A `completed` task
 can leave a partial copy, and a `failed` task may also have copied some images.
 Check the task result and use `projects_get` to compare the destination image
 count with the expected source count before describing it as a full copy. If
-the counts cannot be verified, report the copy as unverified.
+the counts cannot be verified, report the copy as unverified. The fork enqueue
+response's `url` is a task polling URL, not a destination project page. If the
+completed task result gives a destination project URL, follow that URL. Otherwise
+read the new project and use its destination URL slugs; do not build a project
+link from the source or the polling URL.
+
+## Cloning selected images into an existing project
+
+Open the **registered Universe project's Browse tab** at `https://universe.roboflow.com/{owner}/{project}/browse`, select the desired images, then choose **Clone Images > Clone Selected**. In the dialog, choose a destination workspace and an **existing** project, then choose **Import images and annotations** or **Import raw images only**. The website starts with annotations selected; the underlying clone API defaults to raw images when `keepAnnotations` is omitted. There is no MCP selected-image clone tool; guide this website flow separately from `projects_fork`, which copies into a new project.
+
+Before the user confirms, identify the public source project, selected images or count, destination project, and annotation choice. Cloning creates or reuses images in the destination workspace, adds project membership and tags, may copy annotations into the destination annotation group (which other projects can share), and changes the project's image, class and split counts. It creates a batch and may create an annotation job. The destination needs upload permission. Preserving annotations requires matching project types and, for classification projects, the same single-label or multilabel setting. If classification mode cannot be checked, let the website validate it before promising a labeled copy. If types or classification modes differ, offer **Import raw images only**. An oriented-object-detection destination rejects cloning even raw images. A destination workspace with active upload screening rejects a direct clone from another workspace; offer a fork instead, which screens copied images.
+
+The all-images API request excludes restricted source images according to visibility: across workspaces, restricted images stay in their source workspace; within one workspace, only images visible to the caller are eligible. An explicitly selected invisible image, or an ID that is not a member of the public source project, is refused rather than silently skipped. If no eligible images remain, report **No Images Provided**; do not call that an empty success. If the requested count exceeds the destination's remaining image quota, no images are cloned. Check the response rather than promising the selected count will be copied.
+
+If the clone API result is available, inspect all four result lists. `success`
+contains source image IDs that were added, including IDs in
+`duplicatesInWorkspace`; those images already existed in the destination
+workspace and were added to this project. `duplicatesInProject` were already
+in the project and were skipped. `failed` lists per-image failures. A 200
+response can therefore be partial; report each count without adding
+`duplicatesInWorkspace` to `success` again. The website dialog summarizes
+these counts but does not give destination image IDs; if a result or count is
+missing, verify in the destination rather than guessing it. An **Import raw
+images only** request can retain annotations already on an image reused in the
+destination workspace; do not promise to strip those annotations.
+
+With **Import images and annotations**, `success` proves project membership,
+not transfer of the source labels. A reused workspace image with annotations
+in the destination annotation group keeps those labels instead of receiving
+the source labels. An image without annotations or labels for the source
+project's type and annotation group can be added as raw even when annotation
+preservation was chosen. Check the destination image's actual annotations
+before telling the user that its source labels were copied.
+
+These source IDs are not new destination image IDs. The optional `batchId` and
+`annotationJobId` identify destination records, and can open
+`/{workspace}/{project}/annotate/batch/{batchId}` or
+`/{workspace}/{project}/annotate/job/{annotationJobId}` respectively. Use the
+destination workspace and project URL slugs from the selected destination, not
+document IDs or source slugs. Open its registered project Browse page at
+`https://app.roboflow.com/{workspaceUrl}/{projectUrl}/browse` (or the current
+app origin) to verify membership and find the destination image IDs. Open a
+resolved destination image from Browse to inspect its labels; never place a
+source image ID into a destination image link. If an image cannot be matched
+unambiguously, say its membership or labels are unverified. If the request
+times out, returns an unusable response, or its outcome is otherwise uncertain,
+inspect the destination before retrying: some images may already have been
+added. If the destination cannot be checked, report the outcome as unverified.
+If no images were added, explain the refusal, duplicates, or failures and let
+the user choose a next step.
 
 ## Downloading a Dataset
 
-For local/notebook training instead of Roboflow cloud training.
+Choose the import or export path that matches the user's destination:
 
 | Method | When to Use |
 |--------|-------------|
-| Train a model with this dataset (fork) | Training on Roboflow, want full data in workspace |
-| Train from a portion (clone) | Want a subset or to combine with other data |
+| Fork on the Universe project page | Training on Roboflow with a new project copied from the full dataset |
+| Clone Images > Clone Selected on the project's Browse tab | Add selected images to an existing project |
 | Download dataset | Local training via code snippet or ZIP file |
 
 Supports all standard export formats (COCO, YOLO, VOC, CreateML, TFRecord, etc.).
 
-Path: Project page > **Download Dataset** button > choose method.
+Path for a local export: Project page > **Download Dataset**.
 
 With MCP, call `versions_export(project_id="<owner-workspace>/<public-project>", version_number=1, export_format="coco")` to check or request a public version's export without forking it. Use the owner workspace and project from its Universe URL, the actual version number, and the format the user wants. The public project must remain public; a private project in another workspace cannot be exported this way.
 

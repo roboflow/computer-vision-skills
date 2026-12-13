@@ -10,9 +10,9 @@
 | MCP signed-URL upload (`image_upload`) | Fallback when you would have to invent `download_url` or `file_id`, or the upload exceeds 1 GB, and the client can ZIP and PUT files, up to 2 GB / 10,000 files per ZIP | Images plus annotations, or MP4/MOV for video-only projects |
 | Cloud storage bucket mirror | Extensive or continuously-growing data already in S3 / GCS | See `skill://roboflow/roboflow-cloud-storage/SKILL.md` |
 | Dataset Upload Workflow Block | Collecting from production Workflows | Programmatic |
-| Universe fork | Starting from a public dataset | Any Universe dataset |
+| Universe fork or selected-image clone | Starting from a public dataset; fork creates a project, while the website clone adds images to an existing project | See `skill://roboflow/roboflow-universe/SKILL.md` |
 
-**Project image import limits:** Up to 30 MiB per image, at most 16,384 pixels on either side, and at most 178,956,970 decoded pixels. Batch-processing staging has a separate 20 MiB image limit; follow the limits returned for the chosen upload method. Duplicate images are skipped automatically.
+**Project file upload limits:** Up to 30 MiB per image, at most 16,384 pixels on either side, and at most 178,956,970 decoded pixels. Batch-processing staging has a separate 20 MiB image limit; follow the limits returned for the chosen upload method. Duplicate uploaded image bytes are not stored again. For Universe clones, an image already in the destination workspace can still be added to the destination project; see the result rules below.
 
 For a public Universe dataset, `projects_fork` accepts either its `url` or its
 `source_project` slug and returns a `taskId`, not a finished dataset. Poll
@@ -24,6 +24,8 @@ images than the source; a `failed` task may also have copied some images.
 Inspect the task result and use `projects_get` to compare the destination image
 count with the expected source count before calling the fork a full copy. If
 the counts cannot be verified, say so.
+
+For selected images, use the registered Universe project's **Browse > Clone Images > Clone Selected** flow, not `projects_fork`. Confirm the existing destination project and whether to keep annotations. Read the eligibility, quota, duplicate, partial-result and retry rules in `skill://roboflow/roboflow-universe/SKILL.md` before describing the result.
 
 ### Video Upload
 

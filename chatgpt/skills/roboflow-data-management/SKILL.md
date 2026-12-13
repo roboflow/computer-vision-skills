@@ -54,6 +54,7 @@ For rotated labels, use `projects_create(project_type="oriented-object-detection
 ## Uploading Data
 
 Read [Uploading Data](uploading-data.md) for image and video transfers, screening, supported archives, and completion checks.
+For selected public Universe images, use the website's project **Browse > Clone Images > Clone Selected** flow and the eligibility and result rules in `skill://roboflow/roboflow-universe/SKILL.md`. `projects_fork` copies the full dataset into a new project.
 
 ## Tags
 

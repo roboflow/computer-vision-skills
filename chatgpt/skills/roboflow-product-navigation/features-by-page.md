@@ -13,7 +13,7 @@ Base URL: `https://app.roboflow.com`
 | Upload images/videos from your computer (local files) | `/{ws}/{proj}/upload` | Python SDK: `project.upload(path)`. MCP: prefer `image_upload_files` with host-provided files (images, or MP4/MOV for video-only projects). Fallback: `image_upload` + client ZIP/PUT, or `video_upload` + raw video PUT. Poll `image_upload_status` for ZIPs, then `video_upload_status` for every returned video ID; inspect warnings for skipped media. |
 | Import from S3/GCS/Azure | `/{ws}/{proj}/upload` -> Cloud Import tab | Python SDK with cloud URLs |
 | Import images from cloud storage (S3 / GCS bucket mirror) | `/{ws}/settings/datasources` | MCP: `connect_cloud_storage`; see `skill://roboflow/roboflow-cloud-storage/SKILL.md` |
-| Import from Universe | `/{ws}/{proj}/upload` -> Universe tab | MCP: `universe_search` then fork |
+| Add selected public Universe images to an existing project | `https://universe.roboflow.com/{owner}/{sourceProject}/browse` -> select images -> **Clone Images > Clone Selected** -> choose destination workspace/project | Website flow; see `skill://roboflow/roboflow-universe/SKILL.md` for eligibility and partial results. MCP `projects_fork` creates a new project instead. |
 | Upload pre-annotated data | `/{ws}/{proj}/upload` (drag folder with annotations) | Python SDK: `project.upload(path)` auto-detects annotations, MCP: prefer `image_upload_files` with images and annotations (or one ZIP); use `image_upload` + client ZIP/PUT when the host does not supply the files in the `files` input |
 
 ## Annotate
@@ -34,11 +34,11 @@ Base URL: `https://app.roboflow.com`
 
 | Intent | Web URL | Alternatives |
 |--------|---------|-------------|
-| Search images | `/{ws}/{proj}/images` -> search bar | MCP: `images_search` (semantic), `images_workspace_search` (RoboQL) |
-| Filter by class/tag/split | `/{ws}/{proj}/images` -> filter panel | MCP: `images_workspace_search`, e.g. `project:<slug> split:valid` |
-| Add tags to images | `/{ws}/{proj}/images` -> select images -> Tag | -- |
+| Search images | `/{ws}/{proj}/browse` -> search bar | MCP: `images_search` (semantic), `images_workspace_search` (RoboQL) |
+| Filter by class/tag/split | `/{ws}/{proj}/browse` -> filter panel | MCP: `images_workspace_search`, e.g. `project:<slug> split:valid` |
+| Add tags to images | `/{ws}/{proj}/browse` -> select images -> Tag | -- |
 | Manage classes | `/{ws}/{proj}/settings` | -- |
-| Delete images | `/{ws}/{proj}/images` -> select -> Delete | -- |
+| Delete images | `/{ws}/{proj}/browse` -> select -> Delete | -- |
 | Check class balance / dataset health | `/{ws}/{proj}/health` | MCP: `projects_health` |
 | Merge projects | `/{ws}/merge` | -- |
 | Make project public/private | `/{ws}/{proj}/sharing` | -- |
@@ -107,7 +107,8 @@ Base URL: `https://app.roboflow.com`
 | Search for datasets | `universe.roboflow.com` -> search | MCP: `universe_search` |
 | Search for models | `universe.roboflow.com` -> search (filter: has model) | MCP: `universe_search` |
 | Read an exact public project or version link | `universe.roboflow.com/{user}/{proj}` (optionally `/dataset/{version}` or `/model/{version}`) | MCP: `projects_get(project_id="{user}/{proj}")`; for a named version, `versions_get(project_id="{user}/{proj}", version_number={version})`. Report an unavailable exact link; do not substitute a search result. |
-| Fork dataset to workspace | `universe.roboflow.com/{user}/{proj}` -> Fork | -- |
+| Clone selected images into an existing project | `universe.roboflow.com/{user}/{proj}/browse` -> select images -> **Clone Images > Clone Selected** | Website flow; verify destination and results per `skill://roboflow/roboflow-universe/SKILL.md` |
+| Fork dataset into a new project | `universe.roboflow.com/{user}/{proj}` -> Fork | MCP: `projects_fork`, then `async_tasks_get`; verify copied image count |
 | Try a pretrained model | `universe.roboflow.com/{user}/{proj}/model` | MCP: `models_infer` with universe model ID |
 | Download dataset | `universe.roboflow.com/{user}/{proj}` -> Download | Python SDK: `rf.universe(user, proj).version(v).download(fmt)` |
 
