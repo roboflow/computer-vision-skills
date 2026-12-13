@@ -53,6 +53,7 @@ For project creation, use `folders_list` to find a visible destination, then `pr
 | Browse images | `/{workspace}/browse` | Browse all workspace images |
 | Models | `/{workspace}/models` | All models in workspace |
 | Workflows list | `/{workspace}/workflows` | All workflows in workspace, create/manage |
+| Workflow Eval Case labels | `/{workspace}/workflows/evals/{evalUrl}/label?mode=edit` (optional `&case={caseId}`) | Signed-in Eval ground-truth editor. Use the current Eval `url` slug and a Case `id`, not their internal IDs or readable Case URL; authoring needs `manage_workflow_evals` and `run_workflow_evals`. |
 | Vision Events | `/{workspace}/vision-events` | Use cases and site/station leaderboards when workspace admins configure their metadata keys; counts and trends use the workspace lookback window. For MCP event searches, use `vision_events_query` (the leaderboard route requires a Firebase web session). |
 | Deployments | `/{workspace}/deployments` | Dedicated deployments, batch processing, edge devices (tabs) |
 | Edge Devices | `/{workspace}/deployment-manager/devices` | Edge device management |

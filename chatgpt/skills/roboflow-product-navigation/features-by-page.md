@@ -90,6 +90,7 @@ Base URL: `https://app.roboflow.com`
 | Test workflow | `/{ws}/workflows/{id}` -> Preview/Test | MCP: `workflows_run` (published version) |
 | Deploy workflow | `/{ws}/workflows/{id}` -> Deploy | Inference SDK, REST API |
 | List available blocks | `/{ws}/workflows/{id}` -> block palette | MCP resource: `roboflow://workflows/blocks` |
+| Review or edit a Workflow Eval Case's ground truth | `/{ws}/workflows/evals/{evalUrl}/label?mode=edit` (optional `&case={caseId}`) | Signed-in editor; use the current Eval `url` and `evalDatasetId` from `workflow_evals_get`, then a Case `id` from `workflow_evals_cases_list(eval_dataset_id=evalDatasetId)`. Authoring needs `manage_workflow_evals` and `run_workflow_evals`. Eval Label Assist has no MCP tool. |
 
 ## Custom Apps
 

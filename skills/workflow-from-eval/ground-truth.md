@@ -74,6 +74,76 @@ PUT it describes (`x-goog-content-length-range`), and `media_upload_finalize`; t
 `url` goes to `workflow_specs_run`. The upload contracts differ from Case uploads, so do not
 reuse one helper for both.
 
+### Instance segmentation Label Assist in the Eval editor
+
+For a saved Eval, use its current `url` and `evalDatasetId` from `workflow_evals_get`
+(look it up by `eval_id` or exact `eval_url`) and the workspace slug from
+`workflow_evals_capabilities` to open the
+signed-in editor at `/{ws}/workflows/evals/{evalUrl}/label?mode=edit`. Add `&case={caseId}`
+to open a Case, using its `id` from `workflow_evals_cases_list(eval_dataset_id=evalDatasetId)`
+(page through results as needed), rather than its readable URL. Read the current Case with
+`workflow_evals_cases_get(eval_dataset_id=evalDatasetId, case_id=caseId)` after assistance.
+This is the Eval's answer-key editor, separate from a Project's `/{ws}/{proj}/annotate`
+Label Assist. Eval authoring requires `manage_workflow_evals` and `run_workflow_evals`.
+MCP has no Eval Label Assist tool; use the editor for this operation, then read the
+saved Case through the Evals tools.
+
+For an **Instance segmentation** field, select only a model whose visible **+ SAM 3 Masks**
+entry offers that output in this workspace. The picker disables models with no supported
+selected output. If none is eligible, explain the picker’s Workflow assistance or manual
+labeling fallback; do not claim an unsupported model drew masks. The HTTP/native request
+defaults an omitted `engine` to GPT-6.1 Terra; still check its mask entry's availability.
+Legacy or replaced model IDs can resolve to their registry family but do not bypass workspace
+eligibility. A mixed selection can skip outputs the chosen model does not support; check
+the returned fields. Select the fields and their classes before running. Under the Label Assist
+request contract, `caseId`, `imageInputName` and at least one output `name` and exact
+`type` are required; the image input must be an adopted Case image. Optional Workflow
+context can be a saved Workflow, an attached Eval subject or a Run execution. If omitted,
+the attached Eval subject is used when present, otherwise the Dataset and Case define
+the fields. These context choices do not change the mask filtering or save suggestions.
+The classes come from the editor request, otherwise the Eval's
+Segmentation check, otherwise this Case's saved masks. A field with no usable classes is
+refused; draw and class a mask manually or add classes to its Segmentation check first.
+The template finds all selected fields' classes in **one** + SAM 3 masks run per image.
+An image over 16,777,216 pixels, too many classes, an unavailable template or worker,
+workspace access or credit limits can refuse the request during preflight, before this
+run spends. Resolve the stated prerequisite and review the Case before attempting again.
+
+Read the displayed per-image estimate and ask the user before starting paid assistance.
+The masks template uses provider tokens, charged to an own provider key or workspace
+credits; a request that also labels boxes or values can add a separately billed model
+call. A refusal before inference is different from a failed or incomplete answer after
+inference, which may already have been billed. **Auto-annotate** can start assistance as
+soon as it is enabled for the current Case and again on later Case changes. It skips
+approved or already labeled Cases, but revisiting a still-empty Case can start another
+paid run. Ask the user to approve the intended Cases and possible repeat runs before
+enabling it; turn it off before revisiting an empty Case unless another run is wanted.
+
+Interpret the returned masks field by field. Only objects of a requested class with a
+readable, nonempty RLE or polygon mask survive. RLE masks are resized and polygons are
+filled at the Case image dimensions. The service then omits masks that would exceed the
+Eval editor's work or class-membership budget, in template order. Other-class objects
+and objects with invalid or empty masks are omitted. If matching objects have **no valid,
+nonempty masks**, that field is unanswered and its existing labels stay; another field
+may still receive a partial answer. Some valid masks give a partial answer with the
+invalid ones omitted. If no part of the paid answer is readable, the operation can
+return a retryable 502. Inspect the current Case and cost before retrying; do not
+blindly repeat a provider-billed run.
+
+An answered field with `predictions: []` is ambiguous: the template may have found no
+matching objects, or editor-budget filtering may have removed every otherwise valid
+mask. Inspect the image and selected classes before treating it as confirmed absence.
+**Merge** is the default and fills empty fields only. **Overwrite** can replace selected
+existing labels, including with an empty returned mask field; edits made while inference
+was running are preserved. The API returns suggestions without persisting them; the editor
+applies them as incomplete drafts. A masks-only response's `model` identifies the mask
+template entry. In a mixed response, `model` is a preferred run identifier and can name
+the model call even when that call answered no field. Inspect the returned `groundTruth`
+keys and the selected mask template before attributing any mask; `model` alone proves
+neither which field was answered nor that a Case was saved. Review every image,
+correct partial or empty masks, and obtain explicit user approval before marking Cases
+complete or scoring and ranking Workflows from them.
+
 ## Drafting the answer key
 
 Do not ask the user to label from zero. Draft, then let them correct.
