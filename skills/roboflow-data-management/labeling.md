@@ -17,7 +17,7 @@ For manual image labeling or correction in a chat that supports MCP apps, use `a
 | Brush (Mask) | `U` | Paint pixel-precise mask regions (add/subtract modes) |
 | Smart Polygon | `S` | SAM-powered single-click segmentation (green=include, red=exclude) |
 | Label Assist | Magic wand icon | Model-assisted auto-labeling per image |
-| Mark Null | `N` | Mark image as background / clear all annotations |
+| Mark Null | `N` | Mark the image as having No Objects and clear its annotations |
 
 ### Annotation Type Compatibility
 
@@ -43,10 +43,10 @@ Hold `Shift` + click or drag-select multiple annotations. Right-click for bulk a
 
 ### Other Controls
 
-- **Undo / Redo** — standard undo/redo while in B, P, or S mode
+- **Undo / Redo** — in the website's image geometry editor, restore both annotations and the No Objects mark for each history step. After a consequential edit, Undo, or Redo, check the annotations and the visible No Objects state before reporting the result. An empty box list alone does not prove that the image was marked No Objects; it may still be unlabeled. Check that the edit saved. If the state or save result cannot be read, report it as unverified; if saving was refused, reload and reconcile before retrying.
 - **Repeat Previous** — reapply last annotations in same positions
 - **Zoom** — bottom-left zoom tool, supports zoom lock
-- **Class Selector** — appears on annotation; type to filter/create classes
+- **Class Selector** — appears on an annotation; type to find a class or create one when permitted. In a geometry project with class creation locked, an unmatched query can show the full existing catalog. Its first or highlighted row is not a match: on a single annotation, Enter or Save can still apply the current or another displayed class. Confirm the exact class name and intended selection before applying it. For a mixed-class selection, choose an existing class explicitly. If the intended class is absent, ask the user to choose an existing class or approve adding a project class where permitted; if the catalog cannot be read, reload it. Never silently relabel.
 
 ## AI Labeling Features
 
