@@ -9,6 +9,7 @@ Base URL: `https://app.roboflow.com`
 | Intent | Web URL | Alternatives |
 |--------|---------|-------------|
 | Upload images/videos from your computer (local files) | `/{ws}/{proj}/upload` | Python SDK: `project.upload(path)`. MCP: prefer `image_upload_files` with host-provided files (images, or MP4/MOV for video-only projects). Fallback: `image_upload` + client ZIP/PUT, or `video_upload` + raw video PUT. Poll `image_upload_status` for ZIPs, then `video_upload_status` for every returned video ID; inspect warnings for skipped media. |
+| Inspect or extract frames from an uploaded video | `/{ws}/agent` | Signed-in Agent: `viewMedia` for a preview, `videos.sampleFrames` for conversation stills, or `videos.extractFrames` for Asset Library/Eval or image Project frames. MCP has no matching extraction tool. See `skill://roboflow/roboflow-data-management/video-frames.md`. |
 | Import from S3/GCS/Azure | `/{ws}/{proj}/upload` -> Cloud Import tab | Python SDK with cloud URLs |
 | Import images from cloud storage (S3 / GCS bucket mirror) | `/{ws}/settings/datasources` | MCP: `connect_cloud_storage`; see `skill://roboflow/roboflow-cloud-storage/SKILL.md` |
 | Import from Universe | `/{ws}/{proj}/upload` -> Universe tab | MCP: `universe_search` then fork |

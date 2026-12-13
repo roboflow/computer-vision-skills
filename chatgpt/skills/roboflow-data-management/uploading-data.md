@@ -35,7 +35,18 @@ The server stores a video longer than 30 minutes or larger than 2 GiB as contigu
 
 With upload screening, a finished PUT can leave `video_upload_status(video_id=...)` at `pending`: the video has no Source while its frames are checked. Approval publishes the original or a redacted video as `uploaded`; rejection or screening failure returns `failed` with a message. A pending video is unavailable even if listed in a batch. Poll until terminal, then use the final `videoId` from `uploaded` for `video_segments_annotate(video_id=...)` or a device video reference. `images_screening_status(image_id=...)` can show a held video's screening item when its ID is known; use `video_upload_status` for the final ID.
 
-For frames in an image project, use the web uploader's frame extraction or extract frames locally and upload the images. For Asset Library storage or media analysis without a project, `media_upload` remains a separate signed PUT + `media_upload_finalize` flow; it does not accept `fileParams`.
+For frames from an uploaded canonical video, the signed-in Agent can queue
+`videos.extractFrames` into the Asset Library for Evals or an existing writable
+image Project for labeling/training. Choose `frameCount` to sample available
+native frames or `framesPerSecond` (capped by native FPS); either accepts
+`startSeconds` and exclusive `endSeconds`. One range may create at most 1,000
+frames, and an interval without frames fails with `empty_range`. Wait for the
+Activity Center result. See [video frame guidance](video-frames.md) for
+permissions and partial failures. MCP has no matching frame-extraction tool. If
+working only through MCP, extract locally and upload the selected images. For
+Asset Library storage or media analysis without a project, `media_upload`
+remains a separate signed PUT + `media_upload_finalize` flow; it does not
+accept `fileParams`.
 
 ### Recording a cloud camera
 
