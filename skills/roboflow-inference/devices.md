@@ -61,6 +61,123 @@ requested edge operation is unavailable, explain the limit and offer the
 device's Camera page when appropriate. Set up a separate cloud source only if
 the user chooses cloud processing.
 
+## PLC-triggered streams
+
+Open the selected device in Device Manager at
+`/{workspace}/deployment-manager/devices/{deviceId}`. Take `deviceId` from the
+selected device returned by `devices_list` or `devices_get`, and confirm the
+workspace before building the URL. Select the **Streams** tab on V2 devices or
+**Camera** on AI1 devices. In the stream editor, a **Triggered** stream
+offers **Manual / API** and **PLC Tag** under Trigger Source; the relay and its
+tags are under Configuration > PLC Relay. `devices_streams_create(mode="triggered")`
+creates the stream mode only. Omitting `mode` creates a continuous stream. A
+manual `devices_streams_trigger` call is a separate Workflow execution that can
+write to external integrations. Before sending one, confirm the selected
+stream's active mode is Triggered and its status allows a trigger (`running`,
+`pausing`, `paused`, or `stopped` in Device Manager), explain its Workflow side
+effects, and get the user's authorization. If mode, status, or identity cannot
+be verified, report the blocker instead of sending the command. Pass `device_id`
+and the exact, unchanged `pipeline_id` from the
+selected `devices_streams_list` or `devices_streams_get` result. Pass
+`stream_id` only when its `id` identifies a real monitoring record. A
+configuration-only entry has `provisioning: true` and a synthetic `id` equal to
+its stream name. The argument rule for that entry is to omit `stream_id` and
+use its exact `pipeline_id`; while it remains `provisioning`, wait for an
+eligible status before requesting a trigger. Do not treat that synthetic `id`
+as a monitoring record ID. A response `{id}` is a queued command ID, not a stream ID
+or proof of execution. Public stream and event reads can show subsequent state
+but cannot establish the result of that particular command. If the call errors
+or the result is uncertain, inspect the stream state and events before any
+retry: the platform may have created a command before a later status update
+failed. Report an unverified outcome if no command-correlated evidence is
+available, and never retry automatically.
+
+If the stream list is empty, select no target. A missing `pipeline_id`, a mode
+that is not Triggered, or an ineligible status means no manual trigger request.
+A 403 `CAMERA_STREAM_DISABLED` refusal means camera capture is disabled; ask an
+authorized operator to review the applicable workspace, device, or stream
+setting. A command that was queued before a later opt-out may also be withheld
+at device delivery. Do not suggest a PLC binding change as a way around that
+capture policy.
+
+For an existing stream, identify its exact name and mode with
+`devices_streams_list(device_id)` and, if needed, `devices_streams_get(device_id,
+stream_id)`. For a configuration-only entry, its name can address the read
+endpoint, but cross-check the returned `name` and `pipeline_id` because a
+monitoring record can have the same `id`. Read
+`devices_get_config(device_id)` and inspect `config.stream`, all `plc-relay`
+services' `PLC_TAGS`, and any `pendingUpdates` or `configProposal`.
+The trigger source is a `trigger_streams` binding on a PLC tag in the relay's
+`PLC_TAGS`, not a separate persisted stream field. Resolve a `PLC_TAGS` reference
+and inspect every relay that reads the same list. A PLC tag can run only a
+stream whose effective mode is Triggered. A leftover binding to a continuous
+or absent stream can produce `plc_trigger_failed`; recreating that name
+can inherit its old binding. If the device or stream is missing, or the list is
+unreadable, report what could not be verified before recommending a source.
+
+Before selecting a tag, check that it is a writable BOOL with a valid address.
+For Allen-Bradley, select a writable BOOL tag or one BOOL array element. For a
+live Modbus relay it must address one coil (`coil:N`); for live S7 it must
+address one bit (for example `DB1.DBX0.0` or `M0.0`). A live bit already used
+by another trigger tag on this relay or a relay known to address the same PLC is
+unavailable: both tags could poll and reset it. Several streams may share the
+*same* tag; one firing runs all of them, so inspect those names before reusing
+it. Check the relay's simulation mode and each tag's simulated setting;
+simulated tags do not have live-bit collisions when the running relay version
+supports per-tag simulation. An older pin may ignore that setting and touch the
+live PLC; verify or update the version before relying on it. A tag in a shared
+`PLC_TAGS` reference can fire from multiple relays, and a stream save cannot
+rewrite a reference or a list another relay reads through a reference. Check
+all bindings and known same-PLC relays before
+recommending a rename or new tag. If another relay's PLC endpoint is unknown,
+do not assume there is no collision. Do not choose an arbitrary process tag: the
+relay writes a trigger bit false after the bound runs answer. If no valid tag
+remains, name the specific blocker. Changing any relay binding needs full
+device access and `edit_device_configuration` (or legacy `manage_devices`);
+a new tag also needs a plain, editable `PLC_TAGS` list. Adding a relay further
+needs industrial-camera entitlement and `manage_device_software`. Otherwise
+offer Manual / API after checking that no old binding will keep firing the
+name, or ask an authorized operator to resolve it in Device Manager.
+
+OS Lite and manifest locks prevent editing relay bindings from a stream save.
+An older pinned relay may accept a binding while its version cannot fire
+streams; a relay-version update needs `manage_device_software` and must be
+active before relying on it.
+For an editable binding, a stream save normally moves it on rename and removes
+it on deletion, on leaving Triggered, or on choosing Manual / API. A shared or
+referenced list, OS Lite removal-only save, manifest lock, or queued service
+change can leave the old name bound. In that case, choosing Manual / API does
+not stop the relay from firing the old name. Recheck both the effective stream
+mode and relay `PLC_TAGS` after the save, including queued changes. Do not call a binding
+active while production approval, a maintenance-window update, or a relay
+version update is pending. A stream save can change its mode and Workflow
+settings, add a relay or tag, move another binding, change the relay's service
+version, and add a local inference API key reference when required. It can
+affect other streams or relays sharing tags; identify those effects and get
+the user's authorization before a change.
+
+For troubleshooting, read `devices_get_events(device_id, entity_type="container",
+entity_id="plc-relay-snapshot", event="plc_snapshot", dedupe=False)` for raw
+per-minute snapshots. The entity ID uses the relay's configured event base plus
+`-snapshot` when overridden; read `DEVICE_EVENT_ENTITY_ID` on the relay if set.
+`metadata.triggers` counts `fired`, `failed`, and
+`timed_out` per tag since the prior snapshot; a successful trigger has no
+separate event. Read `devices_get_events(device_id, entity_type="container",
+entity_id="plc-relay-trigger", dedupe=False)` for the trigger entity (or
+`<base>-trigger` when overridden) to distinguish `plc_trigger_failed` (first
+failure in a run of failures, or each timeout),
+`plc_trigger_recovered` (first success after failures), and
+`plc_trigger_clear_failed` (failed write back to false). These trigger events
+do not occupy a relay service-status slot. A falling edge means
+all bound runs answered, not that they succeeded. On timeout, lost connection
+after dispatch, or failed reset, the bit can remain true; the relay will not
+fire it again until the PLC clears it. The default deduped event feed can hide
+minute snapshots, and PLC runs do not upload an inference frame to the stream
+preview. Neither a deduped feed nor an empty preview proves zero fires. If raw
+events are empty or unavailable, report the observation window and that the
+outcome remains unverified. If several relays share an event entity ID, inspect
+their event metadata and config before attributing a count to one relay.
+
 ## Secure gateways
 
 `devices_create` accepts `runtime` and `secure_gateway_id`. Creating a device of
