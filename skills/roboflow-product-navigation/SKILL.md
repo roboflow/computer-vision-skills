@@ -20,6 +20,8 @@ Use an available MCP app when the person wants to interact in chat. They do not 
 | Inspect an existing edge device camera or feed | Edge device page and `devices_list`, `devices_streams_list` or `devices_streams_get` | Resolve the device and stream first. Use supported device operations; an edge feed is not a Cloud Stream preview source. See `skill://roboflow/roboflow-inference/devices.md`. |
 | Find or view a published Custom App; create or edit a draft | Workspace Apps directory; Apps authoring tools when available | `view_apps` allows published-app viewing; `manage_apps` allows draft authoring. Read `skill://roboflow/roboflow-custom-apps/SKILL.md` for access, source, save and private preview guidance. |
 | Publish a Cloud App | Signed-in Apps builder, from the matching draft preview | Requires `publish_apps` and explicit user authorization. Agent and OAuth publish calls are disabled; see `skill://roboflow/roboflow-custom-apps/SKILL.md`. |
+| Permanently delete a Custom App | Signed-in Apps directory at `/{workspace}/apps` | Requires Custom Apps availability and `manage_apps`. The delete dialog shows affected devices before confirmation; see `skill://roboflow/roboflow-custom-apps/SKILL.md`. |
+| Delete a workspace | Signed-in `/{workspace}/settings/plan` | Opening the page needs `manage_billing`; deleting needs `delete_workspace`. Clear projects and every app blocker first, then confirm in the UI. See **Workspace deletion** below. |
 | Just view the original photo or recorded video | The host’s media viewer or the relevant Roboflow media page | Do not run paid inference, create labels or start a live stream merely to display media. |
 | Run an ongoing camera deployment, capture a managed-device frame, or query existing Vision Events and event feedback | The matching Cloud Stream, device or Vision Events tools/pages | These are separate operations, not features implied by opening a camera preview. Recording a clip requires a separately supported recording path. |
 | Report a product bug or send product feedback | `meta_feedback_send` when requested | Product feedback is separate from annotation edits or event feedback. |
@@ -56,13 +58,13 @@ For project creation, use `folders_list` to find a visible destination, then `pr
 | Vision Events | `/{workspace}/vision-events` | Use cases and site/station leaderboards when workspace admins configure their metadata keys; counts and trends use the workspace lookback window. For MCP event searches, use `vision_events_query` (the leaderboard route requires a Firebase web session). |
 | Deployments | `/{workspace}/deployments` | Dedicated deployments, batch processing, edge devices (tabs) |
 | Edge Devices | `/{workspace}/deployment-manager/devices` | Edge device management |
-| Custom Apps | `/{workspace}/apps`; draft preview at `/{workspace}/apps/preview/{appId}` | Published apps, drafts, builder and Cloud App publication according to `view_apps`, `manage_apps` and `publish_apps` |
+| Custom Apps | `/{workspace}/apps`; draft preview at `/{workspace}/apps/preview/{appId}` | Published apps, drafts, builder and Cloud App publication according to `view_apps`, `manage_apps` and `publish_apps`; deletion from the Apps directory needs `manage_apps` |
 
 #### Workspace Settings (`/{workspace}/settings/...`)
 
 | Page | URL Pattern | What's There |
 |------|-------------|--------------|
-| Plan & Billing | `/{workspace}/settings/plan` | Plan, credit usage, invoices, payment method |
+| Plan & Billing | `/{workspace}/settings/plan` | Plan, credit usage, invoices, payment method, and Delete Workspace control; opening needs `manage_billing`, deleting needs `delete_workspace` |
 | Usage | `/{workspace}/settings/usage` | API call history, credit consumption |
 | Team members | `/{workspace}/settings/members` | Invite, remove, change roles (RBAC) |
 | API keys | `/{workspace}/settings/api` | Workspace API keys |
@@ -72,6 +74,14 @@ For project creation, use `folders_list` to find a visible destination, then `pr
 | Third-party keys | `/{workspace}/settings/thirdpartykeys` | External service API keys |
 | Data sources | `/{workspace}/settings/datasources` | Bucket mirror / cloud import config |
 | Audit logs | `/{workspace}/settings/audit-logs` | Workspace activity audit trail (Enterprise) |
+
+#### Workspace deletion
+
+There is no MCP workspace delete tool. The signed-in **Delete Workspace** control is on `/{workspace}/settings/plan`. It is unavailable for personal workspaces; Enterprise workspace deletion requires a Roboflow admin. Before asking the user to confirm, verify the workspace name and explain that deletion removes the workspace, billing usage record and announcements, revokes member access, cancels live subscriptions, removes its video provider connections and pull limits, and marks non-direct video sources for cleanup. Active projects and **every** app record must be cleared first, including drafts, Edge Apps, and apps absent from the caller's Apps directory. A preliminary zero app count is inconclusive: the UI may only count visible apps, or may return zero when it cannot check.
+
+If deletion returns `WORKSPACE_HAS_APPS`, guide the user to remove eligible visible apps in `/{workspace}/apps` with `manage_apps`, following `skill://roboflow/roboflow-custom-apps/SKILL.md`, then check the current state before retrying workspace deletion. If it returns `WORKSPACE_HAS_PROJECTS`, clear active projects **and** any apps; that code also covers a workspace with both. The UI may show only the server's error message, so read it for both kinds of blocker. An active project without a usable URL may be absent from the Projects list and needs Roboflow Support. An empty Apps list, a visible app the caller cannot delete, or another server app conflict after eligible removal needs Roboflow Support. Do not treat the preliminary count or an unavailable self-service removal as proof that the server blocker is gone. Retry workspace deletion only after the blockers are resolved.
+
+After a failed or uncertain delete response, check whether the exact workspace still exists and whether cleanup partly ran before suggesting another attempt. Subscription cancellation and member removal happen before the workspace record is removed; usage and announcement cleanup happen afterward. Loss of access or a missing workspace in the caller's switcher alone cannot distinguish completed deletion from partial cleanup. Have an authorized workspace administrator verify current workspace and billing state; ask Roboflow Support to establish state or finish recovery when that is not possible. Do not repeat a completed deletion or claim success from a redirect, a missing list entry, or an error dialog. Report completion only after the delete operation succeeds and the workspace state is consistent with deletion.
 
 ### Project Level
 

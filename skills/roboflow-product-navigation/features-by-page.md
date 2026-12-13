@@ -97,6 +97,7 @@ Base URL: `https://app.roboflow.com`
 | Create or edit a Custom App draft | `/{ws}/apps` -> builder | `manage_apps` grants draft authoring. MCP: `apps_read_source`, `apps_read_contract`, `apps_create`, `apps_write_files` when available; see `skill://roboflow/roboflow-custom-apps/SKILL.md` |
 | Prepare a private draft preview | `/{ws}/apps/preview/{appId}` | `manage_apps` grants draft previews. MCP: `apps_preview` when available; see `skill://roboflow/roboflow-custom-apps/SKILL.md` |
 | Publish a Cloud App | `/{ws}/apps/preview/{appId}` -> Publish | Requires `publish_apps` and a matching ready preview; Agent and OAuth publish calls are disabled. See `skill://roboflow/roboflow-custom-apps/SKILL.md` |
+| Delete a Custom App | `/{ws}/apps` -> Delete App | Signed-in UI, Custom Apps availability and `manage_apps`; review affected devices and confirm permanent removal. No MCP delete tool. See `skill://roboflow/roboflow-custom-apps/SKILL.md` |
 
 ## Universe (Pretrained Models & Datasets)
 
@@ -122,6 +123,7 @@ For a new project, use `folders_list` to choose a visible destination and `proje
 | Create project folders | `/{ws}` -> Folders section | MCP: `folders_list` lists visible folders; it does not create one |
 | Set folder permissions | `/{ws}` -> Folder -> Settings | -- |
 | View/change plan | `/{ws}/settings/plan` | -- |
+| Delete a workspace | `/{ws}/settings/plan` -> Delete Workspace | Opening needs `manage_billing`, deleting needs `delete_workspace`; personal workspaces cannot be deleted, and Enterprise needs a Roboflow admin. Clear projects and all app blockers, including hidden records; a zero UI app count is inconclusive. See `skill://roboflow/roboflow-product-navigation/SKILL.md` |
 | Check credit usage | `/{ws}/settings/usage` | -- |
 | Purchase credits | `/{ws}/settings/plan` -> Buy Credits | -- |
 | Update payment method | `/{ws}/settings/plan` -> Payment tab | -- |
