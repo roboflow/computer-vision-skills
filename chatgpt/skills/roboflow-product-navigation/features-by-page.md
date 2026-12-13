@@ -20,6 +20,8 @@ Base URL: `https://app.roboflow.com`
 
 | Intent | Web URL | Alternatives |
 |--------|---------|-------------|
+| Open a project image | `/{ws}/{proj}/images/{imageId}` | Image detail route; requires `dataset.browse`. Use a resolved Source ID and project URL slugs. MCP `annotation_editor_open` is a separate app. |
+| Open a job or review image | `/{ws}/{proj}/annotate/image/{imageId}` | Same image detail surface with `dataset.annotate` route access. Prefer the link on `/{ws}/{proj}/annotate/job/{jobId}`; its `annotationJob`, current `jobStatus`, and `jobImages`/`jobSort` list context govern review controls and navigation. If context is unknown, offer the job page. |
 | Draw bounding boxes | `/{ws}/{proj}/annotate` | -- |
 | Draw polygons/masks | `/{ws}/{proj}/annotate` (select polygon/mask tool) | -- |
 | Annotate keypoints | `/{ws}/{proj}/annotate` (keypoint project) | -- |
@@ -29,6 +31,8 @@ Base URL: `https://app.roboflow.com`
 | Assign labeling to team | `/{ws}/{proj}/annotate/batch/{batchId}/createJob` | MCP: `annotation_jobs_create` |
 | Review annotation batches | `/{ws}/{proj}/annotate` | MCP: `annotation_batches_list`, `annotation_batches_get` |
 | Check annotator productivity | `/{ws}/settings/insights` | -- |
+
+`/{ws}/{proj}/annotate` is the annotation board. Opening an image does not grant every action: geometry edits require `dataset.annotate`, classification changes require `update_label`, and review decisions require `review_image` plus review job context. Verify the available action before promising correction or review. If access is denied, the image is unavailable, or it opens read-only, report that state without promising an editor switch. See [website image editor and navigation](../roboflow-data-management/labeling.md#website-image-editor-and-navigation) for editor policies, switches, shortcuts, job links, and save failures.
 
 ## Manage Dataset
 
