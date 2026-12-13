@@ -13,7 +13,7 @@ Use an available MCP app when the person wants to interact in chat. They do not 
 
 | User intent | Interface | Preparation and boundary |
 |---|---|---|
-| Draw labels, fix boxes, review saved labels or Auto Label results | `annotation_editor_open` | Resolve real images and the intended project; blank and labeled images can share a selection. Read `skill://roboflow-apps/annotation-editor/SKILL.md`. |
+| Draw labels, fix boxes, review saved labels or Auto Label results | `annotation_editor_open` | Resolve real images and the intended project; blank and labeled images can share a selection. This manual chat widget does not show website run progress or retry controls. Read `skill://roboflow-apps/annotation-editor/SKILL.md`. |
 | See what this project’s serving model detects on a photo or recorded clip | `project_deployment_preview` | Resolve one workspace image or video. It runs inference; it is not an annotation editor or a saved-model switch. Read `skill://roboflow-apps/model-preview/SKILL.md`. |
 | See or test a saved Workflow’s visual outputs on a photo or recorded clip | `workflows_preview` | Resolve one workspace image or video, inputs and outputs. Read `skill://roboflow-apps/workflow-preview/SKILL.md`; respect execution costs and sinks. |
 | Connect/watch a cloud phone, webcam or network camera; try a Workflow live on a Cloud Stream source | `streams_connect`, then `streams_preview` on that session | Reuse an open cloud camera card for Workflow changes or playback problems. Read `skill://roboflow-apps/stream-preview/SKILL.md`. |
@@ -79,8 +79,8 @@ For project creation, use `folders_list` to find a visible destination, then `pr
 |------|-------------|--------------|
 | Project (auto-redirect) | `/{workspace}/{project}` | Redirects to most relevant sub-page based on state |
 | Upload | `/{workspace}/{project}/upload` | Drag-and-drop images/videos, import from cloud (S3/GCS/Azure) |
-| Annotate | `/{workspace}/{project}/annotate` | Annotation board with batches and jobs |
-| Image editor | `/{workspace}/{project}/images/{imageId}` | Open a resolved image directly for annotation and correction |
+| Annotate | `/{workspace}/{project}/annotate` | Annotation board with batches and jobs; requires `dataset.annotate` permission |
+| Image editor | `/{workspace}/{project}/annotate/image/{imageId}` | Open a resolved image directly for annotation and correction; requires `dataset.annotate` permission. To inspect a job's Auto Label run, retain its product image link with `?annotationJob=<annotationJobId>`; a bare image route has no run context. |
 | Annotate batch | `/{workspace}/{project}/annotate/batch/{batchId}` | Annotate specific batch, create jobs, auto-label |
 | Annotate job | `/{workspace}/{project}/annotate/job/{jobId}` | Work on specific annotation job |
 | Images | `/{workspace}/{project}/images` | Grid view of all images, search, filter by tag/class/split |
