@@ -239,6 +239,84 @@ Require both matches before comparing scores, and check that the scored Case sel
 and runtime conditions are comparable. Null fingerprints do not establish comparability,
 including when both Runs have null values. Present incomparable results separately.
 
+### Interpret Eval quality, time, and credits
+
+Use the Run IDs returned by `workflow_evals_runs_list` to read each Run with
+`workflow_evals_runs_get(eval_id, run_id)`. List its Executions with
+`workflow_evals_executions_list(eval_id, run_id)`; use each returned Execution ID
+with `workflow_evals_executions_configuration(eval_id, run_id, execution_id)`
+to identify its frozen `linkedPlan.workflowSubject`, and
+`workflow_evals_results_overview(eval_id, run_id, execution_id)` to read its
+`isFinal`, `summary.checkPerformance`, `stateCounts`, and `summary.runtime`. Wait for
+final, available results before calling a leader final. If an overview is
+unavailable or a read is refused,
+report the missing evidence or permission and do not infer a winner.
+Omit the optional `slices` and `slice_match` for a full-Run comparison; if the
+user requests a slice, apply the same filters to every Execution overview.
+
+Use the user's selected Check score or quality view. When none is selected,
+identify the Run results page's opening metric before naming a leader. A model
+comparison Run (identified by `sharedConfiguration.modelComparisonId` in its
+frozen Run configuration) opens on its first scored, non-runtime ranking Check;
+if no Check scored, its ranking falls back to latency and the chart opens on
+overall quality when final. Do not call that a scored Check winner. Other Runs
+with more than 40 Workflows open on average score when a
+strict majority of judged Workflows pass no Checks and a strict majority have
+measured scores; otherwise they open on overall quality. Smaller ordinary Runs
+open on overall quality. The page keeps the opening metric chosen during an
+active Run; if its displayed selector cannot be established from the available
+results, ask which metric is shown before naming a leader. Do not assume the
+displayed default is Checks-passed rate. The overall view uses Checks-passed
+rate when any Checks have judgments, otherwise average score;
+an explicitly selected average-score view uses average score. A selected Check needs a
+positive `evaluatedCount` and its `performanceScore`; overall pass rate uses
+the sum of `judgment.passed` divided by the sum of `judgment.total` across
+judged Checks, while average score averages measured Check scores. Runtime
+Checks have no quality score. Use the same measure for every Workflow. For the
+chosen cost axis, compare only Workflows with measured quality
+and a **positive** measured cost; missing or zero time or credits are not free or
+fast. For credits per Case, divide positive `summary.runtime.totalCreditCost` by that
+Workflow's own completed plus failed Cases in `stateCounts`, excluding skipped
+and cancelled Cases. Rank eligible Workflows by quality first and by lower cost on the chosen
+axis when quality is equal. Equal best quality remains a tie even if one tied
+Workflow is faster or cheaper. With fewer than 20 scored Cases, request more
+representative Cases before a strong recommendation. If every eligible quality
+is zero, the earliest eligible Workflow is only the default **Improve** target;
+if none is eligible, **Improve** on the Run results page targets its selected
+Workflow. Neither fallback is a
+comparison winner. If no Workflow is eligible for the selected quality measure
+and cost axis, say that comparison has no supported winner and name the missing
+measurements or scoring needed.
+
+The warm `medianLatencyMs` headline measures the inference server's own time
+when `latencySource` is `inference`; network time is excluded. Each Workflow's
+first image warms it up and is scored but not timed. **Benchmark
+Request Time** measures the whole request, including network time, with one
+image per request on the Run's server. For the request-time axis, use positive
+`medianRoundTripMs` when available; when the headline is already a round trip,
+it is the request-time axis. An older `medianLatencyMs` can stand in
+only when its `latencySource` is `roundTrip` or absent (older Runs recorded
+round trips without a source). Do not mix inference time with request time in
+one latency ranking. Read each Run's frozen `sharedConfiguration.inferenceServer`
+with `workflow_evals_runs_configuration(eval_id, run_id)` to name its setup,
+especially before comparing Benchmark
+Request Times across Runs. The Run list's optional `include_check_count` only
+requests `checkCount`, not the server. Name the setup with the result: Cloud
+API, Dedicated deployment, or local server, one image per request. Compare round trips only
+for the same server kind and, for Dedicated or local servers, the same URL.
+An unrecorded server compares only with another unrecorded server; do not guess
+it was Cloud API. Different setups or values measured by different time sources
+do not support a shared speed ranking or trend. Before recommending a faster Workflow across Runs,
+obtain at least two Runs with the same relevant Cases, checks, scoring selection,
+and comparable runtime conditions, with positive medians measured by the same
+time source and, for request times, the same benchmark setup; otherwise present
+their times separately and ask for a comparable Run. Starting a fresh Run
+creates Run and Execution records and can spend inference credits; identify the
+Workflows, Cases, Checks, and server setup it will use before asking the user to
+authorize it. Use the Eval `url` returned by `workflow_evals_get(eval_id=...)` and the
+Run `id` for the app result route
+`https://app.roboflow.com/<workspace>/workflows/evals/<eval-url>/runs/<run-id>`.
+
 ### Diagnosing an incomplete Eval Run
 
 Before retrying an Eval Run, read `workflow_evals_runs_get(eval_id, run_id)`, list

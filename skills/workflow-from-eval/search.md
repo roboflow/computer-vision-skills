@@ -190,7 +190,7 @@ Say what the Run is before starting it: "round 1: 13 candidates × 77 examples".
 2. Export once (`workflow_evals_exports_start`, JSON, then `exports_get_job` with
    `async_task_id`), download the artifact with a script, and run `rounds/analyze.py` on it:
    per candidate, gate errors, errors per Check, errors per answer value, median and p90
-   latency, the failing Case names. Exports carry judgments and measurements, not the
+   measured time with its source, the failing Case names. Exports carry judgments and measurements, not the
    predicted value; `workflow_evals_results_case_get` gives it (8 KB per call), so fetch it
    only for the Cases you must see.
 3. Gates. Compute each must-never rule from the rows per Execution. Gate-breakers are marked
@@ -204,7 +204,7 @@ Say what the Run is before starting it: "round 1: 13 candidates × 77 examples".
    with example ids; which failures are shared by everyone (send them to the user as a
    contact sheet with key and actual predictions printed for review); which are
    family-specific. To diagnose a shared miss, read the predicted values for a few of them.
-7. Tell the user: a table of candidates with errors per criterion and latency, one or two
+7. Tell the user: a table of candidates with errors per criterion and measured time with its source, one or two
    sentences of insight, a link to that completed Run ("Explore results"), and what
    the next round adds and prunes. Use visual evidence below when it clarifies the result.
 
@@ -233,16 +233,23 @@ or ground truth contain that geometry. Mark missing predictions/geometry unavail
 reconstruct them from pass/fail. This presentation sample does not replace whole-suite scoring.
 
 When a tradeoff needs explaining, plot the Goal Card's quality metric against measured
-latency with ordinary plotting tools suited to the environment. Name the metric, its better
-direction, and latency units/statistic (median or p90). Default to a scatter plot with latency
-on X and the selected Goal Card quality metric on Y: one point per candidate Workflow,
-colored by family, with finalists labeled and the latency budget drawn as a vertical line
+time with ordinary plotting tools suited to the environment. Name the metric, its better
+direction, and time source, units, and statistic. Use warm median inference time when
+comparing processing speed; use median Benchmark Request Time when comparing how long
+a request takes, including network time. Never mix the two on one axis. Use the same
+benchmark server setup for request-time comparisons. Default to a scatter plot with
+the chosen comparable time on X and the selected Goal Card quality metric on Y:
+one point per candidate Workflow, colored by family, with finalists labeled and
+the time budget drawn as a vertical line
 when specified. Prefer PNG/SVG for display and sharing; use interactive HTML only when the
 interaction adds value and the host supports it.
 Compare only compatible checks, ground-truth snapshots, scoring populations, and
 measured runtime/reuse conditions. Separate and label incompatible historical runs; show
-latency as unavailable when unmeasured, and do not invent an aggregate quality score. Trace
+time as unavailable when unmeasured, and do not invent an aggregate quality score. Trace
 metrics to saved Run/Execution ids and suite revisions, not screenshot captions.
+For positive-cost eligibility, ties, credits per Case, and the Run configuration read,
+see the "Interpret Eval quality, time, and credits" section of
+[`roboflow-inference/workflows.md`](skill://roboflow/roboflow-inference/workflows.md).
 
 For historical Runs of one Eval, page through `workflow_evals_runs_list(eval_id, limit?,
 cursor?)` and compare the Run summaries before interpreting score deltas. Matching
@@ -339,7 +346,7 @@ Dropped before any Run, and why. Families that could not enter (provider down).
 Link each completed Run using the app-link guidance above.
 
 ## Round 1
-| candidate | gate | criterion 1 | criterion 2 | latency | status |
+| candidate | gate | criterion 1 | criterion 2 | time (source) | status |
 Analysis: per family, shared failures, answer-key corrections that followed.
 
 ## Tune rounds
@@ -347,7 +354,7 @@ Analysis: per family, shared failures, answer-key corrections that followed.
 Noise band measured on unchanged candidates.
 
 ## Validation on new examples / finalists Run
-| candidate | criterion 1 (round / rerun) | criterion 2 (round / rerun) | latency | rare slices |
+| candidate | criterion 1 (round / rerun) | criterion 2 (round / rerun) | time (source) | rare slices |
 Per-Case diff champion vs runner-up. Or: no new source; validated on search examples only.
 
 ## Winner

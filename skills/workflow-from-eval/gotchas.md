@@ -71,8 +71,8 @@ Runs). Remove an entry once it stops being true.
   `https://app.roboflow.com/<workspace>/workflows/evals/<evalUrl>`, Run `.../runs/<runId>`,
   Workflow editor `https://app.roboflow.com/<workspace>/workflows/editor/<workflowUrl>`.
 
-- **Latency is measured warm.** Each Workflow's first Case runs alone and is scored but not timed, and a Case whose request loaded a model is not timed either, so cold starts never count. The headline is the median of the timed Cases (`medianLatencyMs`, with p95 beside it); `averageLatencyMs` is still the mean.
-- **Each Run records its server.** The Runs list and Run page show the server a Run used (serverless or a Dedicated Deployment) instead of a generic "Ran in cloud". Compare latency only between Runs on the same server.
+- **Run time is measured warm.** Each Workflow's first Case runs alone and is scored but not timed, and a Case whose request loaded a model is not timed either, so cold starts never count. The `medianLatencyMs` headline is the median of timed Cases (with p95 beside it); `averageLatencyMs` is the mean. Check `latencySource`: `inference` excludes network time, while `roundTrip` (including an absent source on an older Run) measures the whole request. A separate `medianRoundTripMs` can accompany an inference-time headline.
+- **Check each Run's frozen server and time source.** New Runs show Cloud API, Dedicated deployment, or local server; an older Run may have no recorded server. Read `workflow_evals_runs_configuration(eval_id, run_id)` for `sharedConfiguration.inferenceServer` before comparing Benchmark Request Times. Compare round trips only for the same server kind and the same URL for Dedicated or local servers; an unknown server compares only with another unknown server. Inference time and whole-request time do not share a trend or ranking. See the "Interpret Eval quality, time, and credits" section of [`roboflow-inference/workflows.md`](skill://roboflow/roboflow-inference/workflows.md).
 
 ## Blocks and models
 
