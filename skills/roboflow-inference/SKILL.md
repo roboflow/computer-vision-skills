@@ -121,6 +121,13 @@ Surfaces: Roboflow web UI, `inference rf-cloud` CLI, and REST API.
 4. Monitor — poll job status or register a webhook.
 5. Export the output batch as JSON.
 
+Seeing status in Cloud Jobs requires View Cloud Jobs; downloading generated
+results in the browser also requires Download Cloud Job Data. MCP
+`batch_processing_job_get(job_id)` needs `batch-processing:read`; CLI and MCP
+result reads use external Data Staging credentials, as detailed in
+[batch-staging](batch-staging.md). A refused export is unknown access, not an
+empty result. Use the output batch ID reported by the job's stages.
+
 ### CLI
 
 The `inference rf-cloud` CLI exposes two subcommand groups: `data-staging` (manage input/output batches) and `batch-processing` (submit and monitor jobs). Run any command with `--help` for the full option list.

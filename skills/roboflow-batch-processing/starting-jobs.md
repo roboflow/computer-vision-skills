@@ -67,11 +67,31 @@ batch_processing_staged_job_start(
 For videos, set `content_type="videos"` and optionally `max_video_fps=5`
 (prediction subsampling). The tool rejects `max_video_fps` on image jobs and
 `max_image_failure_rate` on video jobs, matching the platform.
+
 For a new recoverable job, `batch_processing_staged_job_start` also accepts
 `hardware_policy` and `replay_policy` with the same choices as
 `batch_processing_run`. Set `allow_replay_consent=true` with `allow-replay`
 only after explicit user consent for that first run. This consent does not
 authorize replay on a later restart.
+
+### Status and result access
+
+Use `batch_processing_job_get(job_id)` to read a job's status and its stages'
+`outputBatches` in the connected workspace; this requires
+`batch-processing:read`. If job metadata is denied, ask for the authorized
+scope and workspace access. A member with **View Cloud Jobs**
+(`batch_processing_view_job`) can see status in the Cloud Jobs browser without
+being able to download results: the browser hides download actions without
+**Download Cloud Job Data** (`batch_processing_download_data`). Its session
+routes for batch expiry, multipart parts, and signed file listings require
+both permissions for reserved `<job-id>-processing`, `<job-id>-export`, and
+`<job-id>-export-<8 hex>` output IDs. After job-read authorization, a batch
+verified as a non-multipart user upload keeps read access even if its ID has
+one of those suffixes. Batch IDs may contain lowercase letters, digits, `-`,
+or `_`, up to 64 characters; use the exact stage output ID. See [Download results](SKILL.md#5-download-results)
+for the separate inference-cli and MCP credential requirements. A refused
+result read leaves the result count unknown; request authorized access rather
+than retrying with another workspace or a guessed job ID.
 
 ### Choosing cpu vs gpu (`machine_type`)
 

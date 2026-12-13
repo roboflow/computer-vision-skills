@@ -2,7 +2,11 @@
 
 > **Tip:** Run `inference rf-cloud batch-processing <command> --help` for the canonical option list. This page covers cross-cutting concepts and per-command nuances, not every flag.
 
-A *job* runs a Workflow (or compiles a model) over an input batch and produces one or more output batches — one per *stage*. Jobs progress through stages; each stage has tasks. Logs, notifications, and `show-job-details` give visibility while the job runs. Inputs come from [Data Staging](batch-staging.md).
+A Workflow *job* runs over an input batch and can produce output batches for
+its stages. TensorRT compilation jobs are also tracked as jobs; do not assume
+they have a Data Staging export. Jobs progress through stages with tasks.
+Logs, notifications, and `show-job-details` give visibility while a job runs.
+Workflow job inputs come from [Data Staging](batch-staging.md).
 
 ## Compute configuration
 
@@ -58,6 +62,11 @@ Workspace-wide job list. `--max-pages / -p` paginates.
 ### `show-job-details`
 
 Snapshot of a single job: planned vs current stage, output batch IDs per stage, terminal state, restart history. Polling target.
+
+For an image or video Workflow job, use the stage's actual output batch ID
+when reading results. Job status access alone does not grant browser downloads;
+see [Data Staging result access](batch-staging.md#batches) for the distinct
+browser, CLI, and MCP permissions and empty-list handling.
 
 #### Polling for completion
 
@@ -125,4 +134,6 @@ OpenAPI spec: <https://openapi.gitbook.com/o/-MABnPmH89-NX2aB8mq4/spec/batch-pro
 - `GET  /batch-processing/v1/external/{workspace}/jobs/{job_id}/stages` — stage list with output batch IDs per stage.
 - `GET  /batch-processing/v1/external/{workspace}/jobs/{job_id}/stages/{stage_id}/tasks` — per-stage tasks (paginated).
 
-All endpoints accept the API key as the `api_key` query parameter.
+For direct REST calls, send the key in an `Authorization: Bearer` header.
+Keep private keys out of URLs and command arguments; the inference-cli reads
+`ROBOFLOW_API_KEY` from the environment.

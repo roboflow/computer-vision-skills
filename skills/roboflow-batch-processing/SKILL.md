@@ -69,12 +69,11 @@ already happened, via uploads or a datasource mirror.
 - The Workflow must already exist in the workspace (`workflows_list`,
   `workflows_create`). Jobs reference it by `workflow_id`; there is no
   inline-spec option.
-- API key: the inference-cli reads `ROBOFLOW_API_KEY` from the environment,
-  and every command also accepts `--api-key=<key>`. A key stored by
-  `roboflow login` (`~/.config/roboflow/config.json`) is NOT picked up by
-  the inference-cli: export it or pass `--api-key` explicitly. Mint one with
-  the `api_keys_create` MCP tool. Never have the user paste a private key
-  into chat.
+- API key: the inference-cli reads `ROBOFLOW_API_KEY` from the environment.
+  A key stored by `roboflow login` (`~/.config/roboflow/config.json`) is not
+  picked up by the inference-cli; set the environment variable locally. Mint
+  a key with `api_keys_create` only when the user requests one. Never put a
+  private key in a URL, command argument, or chat.
 
 ## Where each step runs, and why
 
@@ -85,7 +84,7 @@ write the user's disk:
   with the user's cloud credentials (bucket sources).
 - **Exporting results** (`export-batch`) downloads into a local directory.
 
-Everything in between needs only an API key, so it works either way: the MCP
+The other steps use scoped credentials in the connected workspace: the MCP
 tools (`batch_processing_run`, `batch_processing_staged_job_start`,
 `batch_processing_job_get`, `batch_processing_jobs_list`,
 `batch_processing_job_logs`, `batch_processing_job_abort`,
@@ -106,8 +105,10 @@ drive the flow over a staging batch you name (for Asset Library selections,
 use `batch_processing_asset_library_job_create` instead). Each call reads
 current state, advances what it can, and returns immediately with a status:
 
-- `staging_required` — no batch yet; the response contains the CLI commands
-  for the whole run plus cloud-credential guidance. Run them, then call again.
+- `staging_required` — the initial batch lookup returned 404. This may mean
+  absent or inaccessible staging data. Verify the exact batch ID and access
+  in the connected workspace before staging; the response contains CLI
+  commands and cloud-credential guidance for a genuinely absent batch.
 - `ingest_in_progress` — files still registering.
 - `ingest_failed` — ingest failed or returned an unknown shard state; no paid
   job was started.
@@ -117,9 +118,11 @@ current state, advances what it can, and returns immediately with a status:
 - `failed` — includes logs and a restart hint. Before diagnosing this attempt,
   compare the logs with the current job metadata as described in section 4.
 
-**The server never waits on your behalf.** Non-terminal responses carry
-`retryAfterSeconds`; sleep that long on your side, then call again with the
-returned `job_id` and the same `batch_id` to resume. Omit optional creation
+**The server never waits on your behalf.** `ingest_in_progress` and `running`
+responses carry `retryAfterSeconds`; wait that long, then call again with the
+same `batch_id`. A `running` response returns `jobId`: pass its exact value as
+`job_id` to resume. `staging_required` and `ingest_failed` have no retry
+interval or `jobId`; resolve access or ingest first. Omit optional creation
 settings, including execution backend, compute backend, and shard size, on a
 read-only resume: the paid job's stored definition is authoritative. If you
 explicitly supply a setting that conflicts with the stored definition, the
@@ -129,11 +132,12 @@ The job is started under an id derived from (workspace, batch, workflow), so
 retrying after a lost response re-registers the same job instead of paying for
 a second run. (The platform checks credits before that idempotency comparison,
 so a retry can still see a 429 first.) A 409 means that id already exists with
-different batch/Workflow identity or conflicts with an optional setting you
-explicitly supplied. Inspect the job, omit optional settings to monitor it as
-stored, or pass a new explicit `job_id` for a separate run.
+  different batch/Workflow identity or conflicts with an optional setting you
+  explicitly supplied. Inspect the job and omit optional settings to monitor
+  it as stored. A new explicit `job_id` starts a separate paid run; identify
+  its input, Workflow, execution and billing choices before user confirmation.
 
-Calling `batch_processing_run` again with the returned `job_id` monitors or
+Calling `batch_processing_run` again with the returned `jobId` as `job_id` monitors or
 advances the same job; it does not authorize a paid restart of a failed run.
 Review recovery state and use `batch_processing_job_restart` for that decision.
 For a new recoverable job, `batch_processing_run` also accepts
@@ -171,7 +175,8 @@ pip install 'inference-cli[cloud-storage]'
 ```
 
 Every `inference rf-cloud` command below authenticates via `ROBOFLOW_API_KEY`
-from the environment, or `--api-key=<key>` on the command itself.
+from the local environment. Keep the key out of command arguments,
+transcripts, and logs.
 
 Cloud credentials are picked up from the standard env chains on the machine
 running the CLI: AWS via the default credential chain (`AWS_PROFILE` honored;
@@ -185,7 +190,7 @@ secrets never leave the machine.
 
 ## 2. Stage a batch
 
-Batch ids: lowercase letters, digits, `-` or `_`. Staged batches expire
+Batch ids: 1–64 lowercase letters, digits, `-` or `_`. Staged batches expire
 after ~7 days.
 
 ```bash
@@ -257,26 +262,81 @@ Read [Monitor and recover](monitoring-and-recovery.md) for status, pagination, c
 
 Results land in Data Staging as platform-generated batches:
 `<job-id>-processing` (raw per-shard outputs) and `<job-id>-export`
-(packaged, downloadable archives).
+(packaged, downloadable archives; some exports use `<job-id>-export-<8 hex>`).
+Use `batch_processing_job_get(job_id)` first; it requires
+`batch-processing:read` in the connected workspace. Check `job.isTerminal`,
+`job.error`, and each stage's `outputBatches`. Use the batch ID returned by
+the relevant stage rather than guessing an export ID. A terminal failed job
+may have partial processing outputs; a running job may have no export yet. If
+the stages do not identify a result batch, report its location as unverified.
+For an `-export-<8 hex>` batch, use the stage ID directly: the current
+`batch_processing_run` export fallback recognizes only IDs ending in `-export`.
 
-Downloading writes to disk, so this step is CLI only:
+**Access depends on the surface.** In the Cloud Jobs browser, View Cloud Jobs
+(`batch_processing_view_job`) permits status viewing, but the UI hides
+downloads without Download Cloud Job Data (`batch_processing_download_data`).
+Its session routes for expiry, parts, and signed files require both permissions
+for reserved processing and export output IDs. A verified non-multipart user
+upload with an output-like suffix remains readable after job-read
+authorization. For the inference-cli and MCP, external Data Staging reads use
+a workspace-bound API key with `data-staging:read`, or an OAuth token whose
+`data-staging:read` grant is filtered by the member's Download Cloud Job Data
+permission. The MCP uses its connected workspace; its external reads do not
+use the browser session authorization route. External reads also require the
+Data Staging feature in that workspace; a feature denial needs feature access,
+not another job ID. A refused read (including 403 or
+404) does not prove there are zero results. Ask for a credential with access
+to the intended workspace and authorized scope (`batch-processing:read` if
+job metadata is denied, or `data-staging:read` if a later read is denied);
+do not retry against another workspace or a guessed job ID.
+If `batch_processing_run` encounters a result-read denial after starting a
+job, use a confirmed `jobId` from an earlier response or the explicit job ID
+to inspect that job with `batch_processing_job_get(job_id)`. If no ID was
+returned, use paginated `batch_processing_jobs_list` and then
+`batch_processing_job_get` to
+identify the existing job; ask the user if candidates remain ambiguous.
+Request result access rather than submitting a new paid run.
+
+Exporting directly to a local directory is CLI only:
 
 ```bash
 inference rf-cloud data-staging export-batch \
-  --batch-id my-job-export --target-dir ./results
+  --batch-id OUTPUT_BATCH_ID --target-dir ./results
 ```
 
 It is resumable; add `--override-existing` to re-pull content already
 exported, and `--part-name <part>` to fetch one part of a multipart batch.
 
-The MCP tool `batch_processing_staging_batch_files_list(batch_id="<job-id>-export")`
-lists the same files with signed `downloadURL`s (~24h expiry) so a host with no
-shell can still fetch them. Export batches are multipart: the tool selects the
-part automatically when there is exactly one, and otherwise asks you to pass
-`part_name` (the parts are in `batch_processing_staging_batch_get`). Archives
-(`.tar` / `.tar.gz`) must be unpacked after download, and listings are capped
-at 10,000 entries per call — past that scale keep paginating with
-`nextPageToken` and per-part `part_name` listings, or pull everything with the
-resumable `export-batch`.
+Use `batch_processing_staging_batch_get(batch_id)` to inspect the selected
+batch and its multipart `parts`, then
+`batch_processing_staging_batch_files_list(batch_id=batch_id,
+part_name=part_name, limit=limit, next_page_token=next_page_token)`
+for signed `downloadURL`s. Neither call takes a workspace
+argument. A batch ID is 1–64 lowercase letters, digits, `-`, or `_`; use the
+exact returned ID, including numeric and hashed output IDs. The file tool
+selects a sole part automatically; select `part_name`
+explicitly when there are several. Omit `next_page_token` for the first page;
+omitting `limit` requests about 1,000 entries (whole pages may exceed it).
+Download from the returned signed URLs before they expire (~24h); refresh an
+expired URL with an authorized listing.
+Unpack `.tar` / `.tar.gz` archives after download. Listings contain whole
+pages, capped at 10,000 entries per call. Continue each part with its returned
+`nextPageToken` as `next_page_token`, or pull everything with resumable
+`export-batch`.
+If `batch.expiryDate` shows the batch has expired, explain that its stored files
+are unavailable. A replacement run can create a new job and result batches and
+incur charges; identify its input batch, Workflow, job ID, and execution and
+billing choices before asking the user to confirm it.
+
+An empty `files` list, including one in a completed `batch_processing_run`
+response, does not by itself prove the job produced nothing. Check the job's
+status and stage outputs,
+compare the batch or part `count`, finish pagination, and confirm authorized
+visibility of any Asset Library Sources. External file listings omit staged
+Source files hidden by media
+restrictions; uploaded staging files remain visible. If access is uncertain,
+request authorized access. For browser review, link to
+`/{workspaceSlug}/cloud/jobs?jobId={jobId}` using the actual workspace slug and
+job ID; viewing that page does not grant result downloads.
 
 Do this within 7 days: staged inputs and results expire.
