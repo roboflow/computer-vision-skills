@@ -115,8 +115,20 @@ Base URL: `https://app.roboflow.com`
 
 For a new project, use `folders_list` to choose a visible destination and `projects_create(folder_id=...)` when needed. A scoped key with one root defaults there; several roots require an explicit folder. A 403 can mean denied folder or root placement; a 409 means an unusable folder. See `skill://roboflow/roboflow-data-management/project-folder-placement.md` for the full flow and annotation-group check.
 
+### Creating a workspace on the signed-in website
+
+Use **Create Workspace** in the workspace switcher, or **Or, Create a Workspace** on `/join` (and `/join/{token}`) when shown. This is a website action; MCP has no workspace-create tool. Before the user creates one, identify the intended workspace and plan choice: creation adds a workspace and membership, and setup can change its plan, visibility, limits, name, and URL slug or lead to paid checkout.
+
+Creation is account-level. Every workspace the user currently belongs to must permit `create_workspace`; ownership of a personal workspace does not override a denial elsewhere. Legacy `editor` and `viewer` roles alone grant no actions and deny creation only when their effective custom-role result denies `create_workspace`. Roboflow admins bypass this check. The switcher hides **Create Workspace** unless that check passes and, when the current workspace is personal, its setup is complete. The Join page also gates its button by the account-wide check. The server independently checks all memberships on `POST /query/workspace/create` and returns 403 on denial. If the personal workspace is unfinished, complete its setup first. For a permission denial, ask an administrator to review the denying membership; do not repeat the same create request. An empty or unavailable client workspace list is not proof that the server will permit creation.
+
+On success, the create response contains the new workspace **ID**. The website refreshes sign-in claims, waits up to 10 seconds for that ID in the signed-in workspace list, then navigates through `/workspaces/{id}` to the workspace. If it does not appear after that wait, the workspace **was created** but may be hidden by SSO visibility rules. Do not create another one as recovery; ask the administrator to check workspace visibility. A 403 POST refusal created nothing; a transport failure or lost or unusable response does not establish success or failure. In that ambiguous case, inspect the signed-in workspace list and ask an administrator to verify the intended workspace before retrying, since creation may have committed. Use the current workspace URL slug from the app for later links, especially after a setup rename.
+
+For a pending plan, use the in-app plan chooser; for billing use **Usage & Plan** at `/{ws}/settings/plan`. Public pricing alone cannot establish eligibility or an active plan. See `skill://roboflow/roboflow-plans-and-pricing/SKILL.md` for free Core, trial, Public, legacy Starter, checkout, and refusal guidance.
+
 | Intent | Web URL | Alternatives |
 |--------|---------|-------------|
+| Create a workspace | Workspace switcher -> **Create Workspace**, or `/join` -> **Or, Create a Workspace** | Signed-in website only; both check account-wide permission, and the switcher also requires personal-workspace setup. No MCP create tool. |
+| Choose a pending workspace plan | Current personal workspace -> in-app plan chooser | Check current plan state and eligible choices; paid Core opens checkout, not an active plan. No MCP setup tool. |
 | Invite team member | Account menu -> **Invite Members**, or `/{ws}/settings/members` -> Invite | -- |
 | Open workspace settings or usage | Account menu -> **Settings** or **Usage & Plan** (the workspace name only switches workspaces) | -- |
 | Manage access tags for restricted media | `/{ws}/settings/members` -> **Access Groups** (needs `manage_access_tags`) | -- |

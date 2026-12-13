@@ -19,6 +19,7 @@ Use an available MCP app when the person wants to interact in chat. They do not 
 | Connect/watch a cloud phone, webcam or network camera; try a Workflow live on a Cloud Stream source | `streams_connect`, then `streams_preview` on that session | Reuse an open cloud camera card for Workflow changes or playback problems. Read `skill://roboflow-apps/stream-preview/SKILL.md`. |
 | Inspect an existing edge device camera or feed | Edge device page and `devices_list`, `devices_streams_list` or `devices_streams_get` | Resolve the device and stream first. Use supported device operations; an edge feed is not a Cloud Stream preview source. See `skill://roboflow/roboflow-inference/devices.md`. |
 | Find or view a published Custom App; create or edit a draft | Workspace Apps directory; Apps authoring tools when available | `view_apps` allows published-app viewing; `manage_apps` allows draft authoring. Read `skill://roboflow/roboflow-custom-apps/SKILL.md` for access, source, save and private preview guidance. |
+| Create a workspace or choose its setup plan | Signed-in workspace switcher or `/join` for creation; current personal workspace for a pending plan | The website gates creation by every current workspace membership; the server also enforces it. An unfinished personal workspace can hide Create Workspace until setup completes. No MCP workspace-create or plan-setup tool exists. See [features by page](./features-by-page.md) and `skill://roboflow/roboflow-plans-and-pricing/SKILL.md`. |
 | Publish a Cloud App | Signed-in Apps builder, from the matching draft preview | Requires `publish_apps` and explicit user authorization. Agent and OAuth publish calls are disabled; see `skill://roboflow/roboflow-custom-apps/SKILL.md`. |
 | Just view the original photo or recorded video | The host’s media viewer or the relevant Roboflow media page | Do not run paid inference, create labels or start a live stream merely to display media. |
 | Run an ongoing camera deployment, capture a managed-device frame, or query existing Vision Events and event feedback | The matching Cloud Stream, device or Vision Events tools/pages | These are separate operations, not features implied by opening a camera preview. Recording a clip requires a separately supported recording path. |
@@ -62,7 +63,7 @@ For project creation, use `folders_list` to find a visible destination, then `pr
 
 | Page | URL Pattern | What's There |
 |------|-------------|--------------|
-| Plan & Billing | `/{workspace}/settings/plan` | Plan, credit usage, invoices, payment method |
+| Usage & Plan | `/{workspace}/settings/plan` | Plan, credit usage, invoices, payment method; requires billing access |
 | Usage | `/{workspace}/settings/usage` | API call history, credit consumption |
 | Team members | `/{workspace}/settings/members` | Invite, remove, change roles (RBAC) |
 | API keys | `/{workspace}/settings/api` | Workspace API keys |
