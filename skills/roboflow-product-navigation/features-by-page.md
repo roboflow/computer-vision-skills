@@ -73,6 +73,8 @@ Base URL: `https://app.roboflow.com`
 | Get API snippet for model | `/{ws}/{proj}/deploy` | -- |
 | Run inference on image | `/{ws}/{proj}/deploy` -> Try tab | MCP: `models_infer` |
 | Set up dedicated deployment | `/{ws}/deployments?tab=dedicated` | API |
+| Find cloud cameras and ongoing Cloud Stream jobs | `/{ws}/deployments?tab=cloud-streaming` | This is the signed-in Cloud Streaming tab; `/{ws}/video-sources` is an old redirect. MCP: `cloud_streams_sources_list`, then `cloud_streams_jobs_list` for own-workspace sources and jobs. |
+| View a cloud camera and choose a Workflow or trained workspace model | `/{ws}/cloud-streaming/streams/{sourceId}` -> Run on This Camera | Use the selected source's ID. The signed-in Agent stream card can temporarily preview either choice; the source page's Start Processing can start an ongoing job. MCP `streams_connect` plus `streams_preview` tests a saved Workflow only, so use the browser picker for a temporary model preview. Check camera access, run permissions, model eligibility and cost first. |
 | View edge devices and their camera feeds | `/{ws}/deployment-manager/devices` | MCP: `devices_list`, then `devices_streams_list` for the selected device; Cloud Stream preview and recording require a separate cloud source. |
 | Batch processing | `/{ws}/deployments?tab=batch` | -- |
 | Monitor Vision Events by use case, site or station | `/{ws}/vision-events` | Site/station boards appear when admins configure their metadata keys. Counts cover the workspace lookback; trends compare its recent and earlier halves. MCP event search: `vision_events_query` with a use case ID. The leaderboard route requires a Firebase web session. |
