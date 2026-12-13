@@ -1,6 +1,6 @@
 ---
 name: roboflow-batch-processing
-description: Use when running a Roboflow Workflow over many images or videos with batch processing — Asset Library jobs (the platform stages workspace images for you) or staged jobs (you stage external local/cloud files with the inference-cli), plus monitoring jobs, downloading results, and routing imports to datasources (bucket mirror) instead.
+description: Use when running a Roboflow Workflow over many images or videos with batch processing — Asset Library jobs (the platform stages workspace images for you) or staged jobs (you stage external local/cloud files with the inference-cli), plus monitoring jobs, inspecting or downloading results, and routing imports to datasources (bucket mirror) instead.
 ---
 
 > **For agents:** This skill is authored in [`roboflow/computer-vision-skills`](https://github.com/roboflow/computer-vision-skills). If your client already has it loaded as a skill (for example from a Roboflow plugin), use that copy. The `skill://roboflow/<name>/SKILL.md` MCP resources serve the same skills for clients that don't have them loaded.
@@ -30,8 +30,8 @@ batch; the two input paths differ only in **who fills that batch**:
 2. **Files outside Roboflow, and you only want the outputs?** Stage them
    yourself and drive the run with `batch_processing_guide` +
    `batch_processing_run` as described below (the classic ETL shape: nothing
-   lands in the workspace). Staging and result export must run on the machine
-   that can access the files.
+   lands in the workspace). Stage on the machine that can access the input;
+   a bulk local result export needs a machine that can write the download.
 3. **Files outside Roboflow that you want INSIDE it** (labeling, curation,
    training)? That is an import, not a batch processing job: mirror the
    bucket with a datasource (`connect_cloud_storage`, see the `cloud-storage`
@@ -78,22 +78,25 @@ already happened, via uploads or a datasource mirror.
 
 ## Where each step runs, and why
 
-Two steps are inference-cli only, because the MCP server can neither read nor
-write the user's disk:
+Two local disk operations require the inference-cli, because the MCP server
+can neither read nor write the user's disk:
 
 - **Staging** runs on the machine that can reach the files (local disk) or
   with the user's cloud credentials (bucket sources).
-- **Exporting results** (`export-batch`) downloads into a local directory.
+- **Bulk local export** (`export-batch`) downloads into a local directory.
 
-Everything in between needs only an API key, so it works either way: the MCP
-tools (`batch_processing_run`, `batch_processing_staged_job_start`,
+Job setup, launch, and monitoring between those local disk steps work with an
+API key through the MCP tools (`batch_processing_run`,
+`batch_processing_staged_job_start`,
 `batch_processing_job_get`, `batch_processing_jobs_list`,
 `batch_processing_job_logs`, `batch_processing_job_abort`,
 `batch_processing_job_restart`, `batch_processing_job_recovery_get`, plus the
 `batch_processing_asset_library_*` and `batch_processing_staging_*`
-families) or the equivalent CLI commands. Prefer the MCP tools when the host has no shell or the user has
-no local `inference-cli`; prefer the CLI when the user is already in a
-terminal. The full command set for both content types is in sections 1-5.
+families) or the equivalent CLI commands. The signed-in website result reader
+has separate user permissions described below. Prefer the MCP tools when the
+host has no shell or the user has no local `inference-cli`; prefer the CLI when
+the user already has a terminal. The full command set for both content types
+is in sections 1-5.
 
 The `batch_processing_guide` MCP tool routes a request: it settles the batch
 id, picks the staging source, and returns the exact ordered commands. It
@@ -253,13 +256,19 @@ Before starting a paid job, read [Start the job](starting-jobs.md) for execution
 
 Read [Monitor and recover](monitoring-and-recovery.md) for status, pagination, current-attempt diagnosis, and safe recovery. Monitoring an existing job does not start another run.
 
-## 5. Download results
+## 5. Inspect or download results
 
 Results land in Data Staging as platform-generated batches:
 `<job-id>-processing` (raw per-shard outputs) and `<job-id>-export`
 (packaged, downloadable archives).
 
-Downloading writes to disk, so this step is CLI only:
+For a terminal job, the signed-in website Agent can list and read retained
+Workflow result text, failed inputs, and optional Asset Library source mapping
+without downloading archives. Read [retained Cloud Job results](reading-results.md)
+for the exact selectors, pagination, byte ranges, access gate, and recovery
+guidance. This reader is not available through MCP `agent_chat`.
+
+For a resumable bulk download to a local directory, use the CLI:
 
 ```bash
 inference rf-cloud data-staging export-batch \
@@ -271,7 +280,8 @@ exported, and `--part-name <part>` to fetch one part of a multipart batch.
 
 The MCP tool `batch_processing_staging_batch_files_list(batch_id="<job-id>-export")`
 lists the same files with signed `downloadURL`s (~24h expiry) so a host with no
-shell can still fetch them. Export batches are multipart: the tool selects the
+shell can still fetch them. These links do not return readable result text to
+the agent. Export batches are multipart: the tool selects the
 part automatically when there is exactly one, and otherwise asks you to pass
 `part_name` (the parts are in `batch_processing_staging_batch_get`). Archives
 (`.tar` / `.tar.gz`) must be unpacked after download, and listings are capped

@@ -74,7 +74,7 @@ Base URL: `https://app.roboflow.com`
 | Run inference on image | `/{ws}/{proj}/deploy` -> Try tab | MCP: `models_infer` |
 | Set up dedicated deployment | `/{ws}/deployments?tab=dedicated` | API |
 | View edge devices and their camera feeds | `/{ws}/deployment-manager/devices` | MCP: `devices_list`, then `devices_streams_list` for the selected device; Cloud Stream preview and recording require a separate cloud source. |
-| Batch processing | `/{ws}/deployments?tab=batch` | -- |
+| Batch processing | `/{ws}/cloud/jobs` or `/{ws}/cloud/jobs?jobId={jobId}` | Signed-in Cloud Jobs view; known job link requires Batch Processing entitlement and `batch_processing_view_job`. Result content also requires `batch_processing_download_data` and unrestricted media access. |
 | Monitor Vision Events by use case, site or station | `/{ws}/vision-events` | Site/station boards appear when admins configure their metadata keys. Counts cover the workspace lookback; trends compare its recent and earlier halves. MCP event search: `vision_events_query` with a use case ID. The leaderboard route requires a Firebase web session. |
 | Upload custom model weights | `/{ws}/{proj}/deploy` -> Upload | Python SDK: `version.deploy(model_type, path)` |
 

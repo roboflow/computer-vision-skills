@@ -111,7 +111,11 @@ Mitigation strategies:
 
 **Pick it when** the data is stored (not live), per-file cost matters more than per-file latency, and minutes-to-hours per job is acceptable. **Pick something else when** you need real-time per-request results (use Serverless or Dedicated) or air-gapped/on-prem processing (use Self-hosted).
 
-Surfaces: Roboflow web UI, `inference rf-cloud` CLI, and REST API.
+Surfaces: Roboflow web UI and its signed-in Agent, MCP staging-file links,
+`inference rf-cloud` CLI, and REST API. The website Agent can read retained
+text for a terminal job under the access rules in the
+[`roboflow-batch-processing` result guide](../roboflow-batch-processing/reading-results.md);
+MCP `agent_chat` does not expose that reader.
 
 ### Flow
 
@@ -119,7 +123,11 @@ Surfaces: Roboflow web UI, `inference rf-cloud` CLI, and REST API.
 2. Provide inputs: an Asset Library selection (the platform stages it for you), or stage external files yourself as a Data Staging batch (local directory, JSONL of signed URLs, or cloud-storage path on S3 / GCS / Azure).
 3. Submit a job referencing the Workflow + input batch; choose CPU or GPU.
 4. Monitor — poll job status or register a webhook.
-5. Export the output batch as JSON.
+5. Inspect retained results through the signed-in website Agent when
+   authorized, or use permitted Cloud Jobs viewing and Data Staging export.
+   A listing or saved image-part name alone does not establish findings;
+   report only files and ranges actually read. Failed jobs may have partial
+   output, and expired parts cannot be recovered by rerunning a paid job.
 
 ### CLI
 
