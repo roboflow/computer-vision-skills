@@ -151,6 +151,72 @@ before making a direct config change. Do not describe a rejected patch as
 applied. A manifest lock is separate from production approval and maintenance
 window scheduling below.
 
+### Deleting a saved manifest
+
+Manifest deletion has no MCP tool. For a signed-in user with access to Device
+Manifests, open `/{ws}/deployment-manager/deployments`, select the saved
+manifest, then use `/{ws}/deployment-manager/manifests/{manifestId}`. Use the
+workspace's app URL slug and the selected manifest's ID, not its display name,
+version, or the internal `workspace_id` in a device config. If the target is
+unclear or absent from the board, identify the exact manifest before suggesting
+Delete; an empty device list alone does not prove that a saved manifest is gone.
+This app flow covers edge, AI1 and Secure Gateway manifests.
+If Device Manifests is unavailable for the workspace, the route may show
+Devices instead; report that the delete flow is unavailable.
+For a known device, `devices_get_config(device_id)` shows its active `manifest`
+and any queued manifest in `pendingUpdates`, but cannot list or delete saved
+manifests. The browser route requires a signed-in session, `manage_devices`,
+and write access to the folders of the devices the manifest was saved from and
+every affected device. Ask an authorized workspace member to resolve a denied
+or inaccessible folder; an inaccessible manifest can appear missing.
+
+Before asking for confirmation, identify the exact manifest and all its saved
+versions, the devices that run or have queued that manifest, and their current
+configs. The manifest page's device count reflects the devices loaded and
+visible to that user; check active and queued references before presenting it
+as the full affected fleet. If you cannot establish the full scope, say so
+and have an authorized member inspect the fleet before seeking consent.
+
+Deletion removes the manifest and its versions and releases its Workflow
+version retention pins. On completion it also attempts to remove this
+manifest's conditions from workspace alerts; alert cleanup can fail without
+changing `success:true`, so check relevant alerts afterward. **Detach and
+Delete** changes every affected device's active or queued configuration to
+remove the manifest and its pins, with config audit and manifest activity
+events. Inspect those configs afterward before describing their effective
+settings. Ask for explicit authorization to detach *every* affected device,
+including ones outside the currently displayed folder, before recommending
+**Detach and Delete**. Deleting a manifest with no assigned devices still needs
+authorization because it removes the saved versions and alert conditions.
+
+The delete request defaults to `detachAll=false`. Assigned devices then cause
+409: detach them through an authorized app flow first, or obtain the explicit
+all-device authorization for **Detach and Delete** (`detachAll=true`). A device
+switching between manifests or held by unapproved production updates also
+causes 409, even with `detachAll=true`. Resolve the stated switch or have an
+eligible person approve or reject the pending change, then inspect the configs
+again. Missing `manage_devices` or source/target folder write access is an
+access refusal, not progress. Do not blindly retry a 409 or use
+`devices_update_config`, `force_apply`, or a different manifest deletion to get
+around these checks.
+
+Deletion detaches devices and deletes versions in bounded batches. A response
+of `success:false` with `remainingDevices` and `remainingVersions` means work
+remains; a deletion marker blocks new assignments to that manifest. The browser
+repeats the **same manifest's** DELETE with the same detach choice while the
+sum of those counts decreases, stops if it makes no progress, and reports
+completion only after `success:true`. If a request times out or fails, inspect
+the manifest page and known affected `devices_get_config(device_id)` results
+before continuing. An untouched marker may be cleared after a failed first
+batch; partial deletion persists and can be resumed by retrying that same
+manifest deletion. A failed request or 409 is not proof of completion. If
+progress stalls, report the remaining state and blocker for an authorized
+person to resolve. After
+`success:true`, inspect affected device configs before proposing further edits;
+do not repeat the completed destructive action or treat a later missing
+manifest as permission to delete a different one. If the app's final result is
+unavailable, report completion as unverified.
+
 ## Approval and maintenance windows
 
 Read `devices_get_config` before changing a device. A `devices_update_config`
