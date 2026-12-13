@@ -1,6 +1,6 @@
 ---
 name: roboflow-data-management
-description: Upload images or videos; manually annotate, correct or review image labels and Auto Label results; organize Roboflow projects, batches, datasets, tags, splits and versions; search with RoboQL.
+description: Upload images or videos; manually annotate, correct or review image labels and Auto Label results; organize Roboflow projects, batches, datasets, tags, splits and versions; search with RoboQL or vector collections.
 ---
 
 # Data Management on Roboflow
@@ -78,6 +78,8 @@ The selection must contain one media type; mixed images/videos or a target of an
 ## Dataset Search (RoboQL)
 
 Read [Dataset Search](dataset-search.md) for RoboQL filters, video segment labels, and restricted-media results.
+
+For persistent similarity collections with explicit sync and hot storage, read `skill://roboflow/roboflow-vector-collections/SKILL.md`. Confirm the target and possible embedding costs before creating or syncing; treat a vector hit as a candidate until current source membership and media access are verified.
 
 ## Splits (Train / Valid / Test)
 
