@@ -30,6 +30,14 @@ Call `apps_preview(app_id, commit, idempotency_key)` for the exact saved draft c
 
 Native preview-update routes require a builder session grant and are not a substitute for `apps_preview`.
 
+## Hand off a saved app in the signed-in Agent
+
+After a confirmed Custom App build or edit is saved, briefly describe the user-visible change and call the in-product `apps.open({appId})` silently, using the saved result's `appId`. A background task receipt is not a saved result; wait for its completion before this handoff. Do not announce a card, give click instructions, or ask the user to open or reopen the app before the browser returns a result.
+
+`app_updated` is possible only after a verified saved edit to an existing app in the current handoff context, when its matching Apps tab is active and visible in the same workspace and conversation. It means the edited app is already visible and no card was shown. A later explicit open with no new saved edit returns `open_offered` after a separate user request, even if the app edited earlier is still the active visible tab. A new app, hidden panel, unrelated active tab, or other workspace or conversation also falls back to `open_offered`: a card the user may click to open the app. Do not repeat the card's directions or say the tab opened. Neither result opens a tab automatically, proves the updated draft mounted or rendered, or proves the app was published. An `open_offered` result alone does not prove a write saved. Check the write result, available mounted preview evidence and publication state before making those claims. If the browser result is missing, refused, or unrecognized, report only the verified saved state; do not assume a card or tab appeared or retry the open blindly.
+
+This is a signed-in browser handoff. MCP exposes no `apps.open` tool, so an MCP-only client must not call it or promise either browser result. Report the verified saved draft and use the available app reads or preview preparation for its next step.
+
 ## Publish a Cloud App
 
 Publication is an explicit action in the signed-in Roboflow Apps builder at `/{workspace}/apps/preview/{appId}`, from a ready, matching draft preview, for a member with `publish_apps`. Ask for the user's authorization before making the app live. The UI queues a build for the exact saved and previewed commit; a queued or completed build is not proof that it is currently live. Check the publication status and app summary for matching `publishedBuildId` and `publishedCommit`. A stale draft, preview, or live build pointer requires reviewing current state before another attempt. Edge Apps use a separate device deployment flow and cannot publish to the Cloud runtime.
