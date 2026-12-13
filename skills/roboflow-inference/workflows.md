@@ -332,6 +332,85 @@ For requests such as "try this Workflow on my local video" or "show what this pr
 
 ### Managed Cloud Streams
 
+#### Public Streams: browser page and MCP operations
+
+Find **Public Streams** in a separate card at `/{ws}/deployments?tab=cloud-streaming`,
+outside the workspace source list and its filters; there is no Public filter. **Hide**
+persists in that browser, and **Show Public Streams** restores the card. The card
+shows only the first three catalog sources in API order, then fills unused slots
+with noninteractive **Coming Soon** placeholders. It does not search beyond three
+offline entries for an online stream. Only sources with status `connected`, `ready`,
+or `live` have enabled tiles. Do not recommend opening an offline tile or a
+placeholder. The agent's Public Stream picker separately pages its catalog and
+disables unavailable sources.
+
+For a complete choice when the card has no enabled tile, call
+`cloud_streams_shared_sources_list()` if available. It returns `sources` for the
+connected workspace; use a selected source's actual `id` as `{sourceId}` in
+`/{ws}/cloud-streaming/streams/{sourceId}` (URL-encode the ID), with `{ws}` set to
+the viewing workspace. Use only a source with a nonempty `id` and `status` of
+`connected`, `ready`, or `live`; a listed source can later go offline or be
+withdrawn. If a successful list has no usable source, say so and
+offer to select or add one of the user's own cloud sources. If the catalog read
+fails or the tool is unavailable, report that uncertainty and offer the app's
+Retry action or an own source; do not call the catalog empty. If several usable
+sources remain and the user has not selected one, show the choices and ask which
+to open instead of guessing an ID.
+
+The Cloud Streaming environment must be enabled, and the viewer needs
+`viewStreamProcessing` or `view_project_videos` to use the tab or stream page.
+`manageSourceVideo` alone does not grant viewing access. If the link redirects
+or shows **Access Restricted**, explain the access or environment requirement
+and direct the user to a workspace admin; do not infer that the stream is absent.
+
+Before recommending that browser link, explain that opening an eligible public
+stream from another workspace attempts to start a default detection preview
+using an inline Workflow and **the viewer workspace's credits**. The page holds
+the preview job and cancels it when the page closes; it neither saves that
+Workflow nor adds the shared source to the workspace. It attempts the preset at
+most once per page visit; stopping it does not restart it during that visit, but
+reloading is a new visit and can start another paid preview. The preset requires
+`manageSourceVideo`, no active job on that stream, and the standalone stream page.
+It does not start for a specific job link (`?job=...`), a `?run=1` link that opens
+the user's Workflow or model setup, or the embedded agent Streams tab. Starting
+or restarting the user's own run stops the preset. Opening the page alone does
+not prove the preview started: a refused start appears as an error on the page,
+with **Manage Credits** for credit errors, and is not automatically retried in
+that visit. Report a failed or unverified start accordingly; resolve the error
+before choosing whether to revisit the page. Without `manageSourceVideo`, explain
+that the viewer can inspect available runs but cannot start a preview; an active
+job or specific job link can be inspected without claiming a new preset started.
+If opening the page on the user's behalf, confirm the viewer workspace and
+possible credit spending first.
+
+This browser preset differs from MCP operations. `cloud_streams_shared_source_preview(source_id)`
+requests a raw playback grant, not a detection job; its WHEP URL is short-lived
+and must not be repeated in chat. A refusal or missing `whepUrl` is not playback;
+check whether the source is still available, and request a fresh grant when
+needed rather than reusing an expired one. `cloud_streams_shared_job_create(source_id,
+workflow_url, idempotency_key, recovery_policy="always")` explicitly runs a
+saved Workflow from the connected workspace on a shared source. Its required
+`workflow_url` is the saved Workflow's URL slug, and the default `always` policy
+is persistent; use `none` for a one-run job. The job, results, and charges belong
+to the connected workspace. It needs an API-key connection, so an OAuth refusal
+is not a reason to retry unchanged. Confirm the source, Workflow, credits,
+recovery policy, and any Workflow side effects before starting. Reuse the same
+8–128 character `idempotency_key` for an uncertain retry of that request, then
+inspect the returned `job.id` with `cloud_streams_job_get`. If the create response
+has no usable `job.id`, check `cloud_streams_jobs_list()` and retry only with the
+same key and unchanged request; do not claim a job started from a missing ID.
+For a credit or permission refusal, report the reason and ask the user to resolve
+it before another attempt; do not switch workspaces or retry unchanged.
+If the source is no longer available, relist shared sources rather than retrying
+the stale ID. A
+withdrawn public source cannot be previewed or used for new runs, but the
+consumer workspace's past jobs and results remain readable. Use an existing
+`?job={jobId}` stream page link, or `cloud_streams_jobs_list()` and
+`cloud_streams_job_get(job_id)` with the returned job `id`, to inspect that
+history. Match `sharedSource` and `sourceId` in the job list to the known stream;
+if the match is unclear, ask which run the user means. A failed catalog read
+does not establish withdrawal.
+
 When a user wants an ongoing camera deployment, first resolve the selected
 source and processing location. For an existing edge feed, inspect it with
 `devices_list` and `devices_streams_list` as needed and follow [device guidance](./devices.md);

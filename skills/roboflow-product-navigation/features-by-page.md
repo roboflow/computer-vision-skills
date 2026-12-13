@@ -74,9 +74,50 @@ Base URL: `https://app.roboflow.com`
 | Run inference on image | `/{ws}/{proj}/deploy` -> Try tab | MCP: `models_infer` |
 | Set up dedicated deployment | `/{ws}/deployments?tab=dedicated` | API |
 | View edge devices and their camera feeds | `/{ws}/deployment-manager/devices` | MCP: `devices_list`, then `devices_streams_list` for the selected device; Cloud Stream preview and recording require a separate cloud source. |
+| Discover Public Streams | `/{ws}/deployments?tab=cloud-streaming` -> **Public Streams** card | Separate from workspace sources; there is no Public filter. **Hide** persists in this browser; **Show Public Streams** restores it. MCP: `cloud_streams_shared_sources_list()` returns the full shared catalog for the connected workspace. |
+| Open a usable public stream | `/{ws}/cloud-streaming/streams/{sourceId}` | Use the selected shared source's actual `id` for `{sourceId}` and the viewing workspace for `{ws}`. Explain the browser's possible credit spending before recommending the link; see [Public Streams](skill://roboflow/roboflow-inference/workflows.md#public-streams-browser-page-and-mcp-operations). |
 | Batch processing | `/{ws}/deployments?tab=batch` | -- |
 | Monitor Vision Events by use case, site or station | `/{ws}/vision-events` | Site/station boards appear when admins configure their metadata keys. Counts cover the workspace lookback; trends compare its recent and earlier halves. MCP event search: `vision_events_query` with a use case ID. The leaderboard route requires a Firebase web session. |
 | Upload custom model weights | `/{ws}/{proj}/deploy` -> Upload | Python SDK: `version.deploy(model_type, path)` |
+
+The Public Streams card shows only the first three catalog sources in API order,
+then noninteractive **Coming Soon** placeholders. Offline tiles are disabled;
+the card does not seek later online entries. The agent's picker pages its own
+catalog and disables unavailable streams. If the card has no enabled tile, check
+`cloud_streams_shared_sources_list()` when available before calling all shared
+streams unusable. Recommend only `connected`, `ready`, or `live` sources. After a
+successful empty or unusable list, offer an own source or **Add Video Source**;
+after a catalog error, report uncertainty and offer Retry instead of claiming
+there are no public streams. Require a nonempty source `id` from the selected
+catalog result before making a page link; if several usable sources match an
+unclear request, ask which one the user means.
+
+The Cloud Streaming environment must be enabled, and a viewer needs
+`viewStreamProcessing` or `view_project_videos` to open the tab or stream page;
+`manageSourceVideo` alone is insufficient. A redirect or **Access Restricted**
+means to ask a workspace admin about access or availability, not to conclude
+that the stream is absent.
+
+An eligible other-workspace stream page attempts an inline default detection
+preview using the viewing workspace's credits. It requires `manageSourceVideo`,
+no active job, and an ordinary page visit; a specific `?job=...` link, `?run=1`
+for the user's Workflow or model, or the embedded agent Streams tab skips it.
+The page holds and cancels the preview on close. Stopping it does not restart it
+in the same visit; reload is a new visit. Starting the user's run stops it. A
+refused start shows an error, including **Manage Credits** for credit errors,
+with no automatic retry that visit, so opening the page does not verify a run.
+For explicit MCP work, `cloud_streams_shared_source_preview(source_id)` gives a
+raw playback grant; `cloud_streams_shared_job_create` runs a saved Workflow,
+charges the connected workspace, and requires an API key and a stable
+`idempotency_key` for retries. Confirm its source, Workflow, default persistent
+`recovery_policy="always"` (or `none` for one run), credits, and side effects
+before creating it. See [Public Streams](skill://roboflow/roboflow-inference/workflows.md#public-streams-browser-page-and-mcp-operations).
+
+If a publisher withdraws a public stream after this workspace ran a job, live
+previews and new runs are unavailable, but its past jobs and results stay
+readable. Open an existing `?job={jobId}` link or use
+`cloud_streams_jobs_list()` and `cloud_streams_job_get(job_id)` with the listed
+job `id`. A failed catalog read does not establish withdrawal.
 
 ## Workflows
 
