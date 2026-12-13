@@ -78,7 +78,7 @@ For pretrained human body keypoints, start with RF-DETR Pose (`roboflow/rfdetr-p
 | `trainings_describe_recipe` | Get a model-specific recipe template and tuning limits before customizing `trainings_create(..., train_recipe=...)` |
 | `trainings_list` | Find runs and their `trainingId` for a project and version |
 | `trainings_get` | Check a known run with `project_id`, `version_number`, and `training_id`; for NAS model details use the paginated path in the training skill |
-| **`workflows_run`** | Run the published Workflow by `workflow_id` (URL slug); workspace comes from the connection. Optional `parameters`. |
+| **`workflows_run`** | Run the published Workflow by `workflow_id` (URL slug) with required `images` keyed by image input name; workspace comes from the connection. Optional `parameters`. |
 | `workflow_specs_validate` | Validate an inline workflow spec without running it — use before any inline run. |
 
 ### Custom RF-DETR training recipes

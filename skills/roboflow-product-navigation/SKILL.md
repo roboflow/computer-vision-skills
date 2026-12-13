@@ -112,7 +112,8 @@ For project creation, use `folders_list` to find a visible destination, then `pr
 | Page | URL Pattern | What's There |
 |------|-------------|--------------|
 | Workflows list | `/{workspace}/workflows` | All workflows, create new |
-| Workflow editor | `/{workspace}/workflows/{workflow-id}` | Visual block editor, JSON editor, preview, test |
+| Workflow editor and preview | `/{workspace}/solutions/chat?workflowUrl={workflow-slug}` | Agent conversation with the selected Workflow; visual editor, JSON editor, preview, test. Legacy `/{workspace}/workflows/{workflow-slug}` redirects here. |
+| Signed-in Agent result history | `/{workspace}/solutions/chat` or an existing `/{workspace}/solutions/chat/{conversation-id}` link | Conversation run cards; reopen the conversation that contains the result. |
 
 ### Universe (separate domain)
 

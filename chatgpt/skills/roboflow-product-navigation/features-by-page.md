@@ -85,11 +85,12 @@ Base URL: `https://app.roboflow.com`
 | Intent | Web URL | Alternatives |
 |--------|---------|-------------|
 | Create workflow | `/{ws}/workflows` -> Create | -- |
-| Edit workflow (visual) | `/{ws}/workflows/{id}` | -- |
-| Edit workflow JSON | `/{ws}/workflows/{id}` -> JSON tab | MCP: `workflow_specs_validate` |
-| Test workflow | `/{ws}/workflows/{id}` -> Preview/Test | MCP: `workflows_run` (published version) |
-| Deploy workflow | `/{ws}/workflows/{id}` -> Deploy | Inference SDK, REST API |
-| List available blocks | `/{ws}/workflows/{id}` -> block palette | MCP resource: `roboflow://workflows/blocks` |
+| Edit workflow (visual) | `/{ws}/solutions/chat?workflowUrl={workflow-slug}` | -- |
+| Edit workflow JSON | `/{ws}/solutions/chat?workflowUrl={workflow-slug}` -> JSON tab | MCP: `workflow_specs_validate` |
+| Test workflow | `/{ws}/solutions/chat?workflowUrl={workflow-slug}` -> Preview/Test | MCP: `workflows_run` (published serverless run, without website history) |
+| Read signed-in Agent run history | `/{ws}/solutions/chat` or an existing `/{ws}/solutions/chat/{conversation-id}` link | Open the conversation containing the result card; a newer failed or unsaved run does not reveal an older success as its result. |
+| Deploy workflow | `/{ws}/solutions/chat?workflowUrl={workflow-slug}` -> Deploy | Inference SDK, REST API |
+| List available blocks | `/{ws}/solutions/chat?workflowUrl={workflow-slug}` -> block palette | MCP resource: `roboflow://workflows/blocks` |
 
 ## Custom Apps
 
