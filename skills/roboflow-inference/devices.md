@@ -151,6 +151,144 @@ before making a direct config change. Do not describe a rejected patch as
 applied. A manifest lock is separate from production approval and maintenance
 window scheduling below.
 
+### Save a version from staging
+
+Use the signed-in Deployment Board at
+`https://app.roboflow.com/{ws}/deployment-manager/deployments` and the manifest
+detail at `https://app.roboflow.com/{ws}/deployment-manager/manifests/{manifestId}`.
+Use the actual workspace and manifest ID; preserve the app origin outside
+production. These routes require the Device Manifests feature and an app
+session for preview, save, deploy and detach; there is no MCP manifest save or
+deploy tool. A source device stays editable until it is deployed itself, while
+a deployed production device is locked as described above.
+If a manifest detail is missing, verify the ID and folder visibility: the app
+may hide a manifest saved from source devices in folders the user cannot see.
+
+The signed-in user needs `view_device_monitoring` to preview a source or read
+manifest status, and `manage_devices` to publish, deploy or detach. Publishing
+needs write access to the staging device's folder and the source folders of an
+existing manifest; deployment needs write access to each target device's
+folder. Deploying saved cameras or replacing streams also needs access to the
+saved version's source device folder. A version that introduces scripts or
+enables Vision Events backup can require the corresponding script or Vision
+Events ingest permission when deployed. If access or the feature is missing,
+ask an authorized user to use the app; do not describe the operation as
+completed.
+
+To save a new version, choose a writable, compatible **staging device** that
+runs the desired changes and is not running a manifest. The manifest page can
+offer its previous source device if it is still eligible. If there is no
+eligible staging device, ask an authorized user to detach a production device
+or add another compatible device of the manifest's type. Before proposing a
+production detach, explain that it keeps the device's current saved
+configuration and the Workflow versions its streams run, but removes the
+manifest lock, lets device managers edit it, resumes automatic device-agent
+updates, and discards unsaved edits. Pending unapproved changes can refuse the
+detach. Ask for authorization with these effects understood, then verify the
+detach response and refreshed config no longer show an active or queued
+manifest before treating the device as staging. If it is refused, resolve the
+approval blocker or add a compatible staging device. Do not try to save from a
+locked production device.
+
+Before asking to save, inspect the staging device's saved configuration and
+the app's manifest preview: its included settings, Workflows, models, service
+images and software, the changes from the latest version, and every omitted
+Workflow with its reason. Unsaved local device edits are absent; save them
+first if they should be included. An unpinned Workflow can be omitted when
+it has no published version or conflicting stream pins; an unchanged version
+cannot be saved. If the preview omits a required Workflow or other intended
+content, fix its pin or publish state and refresh the preview before saving.
+Check **Save To** before confirmation: the app may select an existing
+same-name manifest automatically. Confirm whether to create a new workspace
+manifest or add a version to the selected manifest, and show its name, actual
+ID when existing, previewed version and contents. Saving does not deploy that
+version. If names or destinations are ambiguous, ask which manifest to use.
+The displayed version bump is a suggestion: swapping a pinned model while
+changing an existing Workflow suggests minor; removing a model when the only
+Workflow change is an addition suggests major.
+Removing a Workflow or service also suggests major. After saving, use the
+manifest ID and version returned by publish, not the previewed number, before
+offering deploy. If either identifier is unusable, reload the manifest in the
+app and resolve its saved version before proceeding. If preview is unavailable,
+no save is ready to confirm. If saving is refused or the result is unclear,
+reload the device and manifest versions and preview before attempting another
+save.
+
+### Deploy or roll back a saved version
+
+On the Deployment Board or manifest detail, select the **actual saved version**
+(an older version is a rollback), then inspect the modal's eligible devices.
+With no explicit device selection, it preselects only visible devices already
+running a *different version of the same manifest* in the current folder view,
+then removes disabled choices. A selection after saving or comparing may have
+a different starting set. The preselection is not the full eligible set: a
+compatible new device can be chosen, and folders expand only to fitting
+devices. Confirm the exact version and expanded target device IDs and names,
+not just a folder label, before deploying. The modal reads effective device
+config, which can include queued changes; a version shown there is not proof
+that installation finished.
+
+A target needs Deployment Manager v2 support, the same manifest device type
+(edge, AI1 or Secure Gateway), compatible architecture, JetPack and accelerator
+where specified, and write access to its folder. A Secure Gateway must also
+have the manifest's storage volumes and size. The modal excludes a device
+already on that version when its status is **not `drifted`**, streams are not
+being replaced, and the saved version has no cameras. An in-sync device meets
+that condition, but `updating`, `offline`, `unverified` or missing status may
+also be excluded; exclusion does not prove sync. A drifted device, requested
+stream replacement or saved cameras can still need redeployment. Explain the
+specific exclusion or refusal, including read-only folders, mismatched hardware
+or type, and existing version. If no eligible target remains, Deploy is disabled:
+ask the user to choose or prepare an eligible device, and report no deployment.
+
+Before confirmation, show which devices will change and explain the effects
+of this version's settings, Workflow and model pins, services and software.
+Deployment can discard unsaved device changes; it can replace streams when
+**Deploy Streams** is chosen (off by default, and unavailable when the version
+has no saved streams), or remove streams whose Workflows are absent from the
+target version even when that option is off. It adds saved cameras and
+overwrites same-name cameras. Included scripts may start on a target and
+Vision Events backup settings may need separate permission. Offline devices
+install after reconnecting; maintenance windows can defer installation, while
+existing unapproved device changes can block deployment. Show stream removals,
+camera overwrites, offline targets and any switch from a different manifest
+before asking the user to confirm.
+
+The device page's **Make This a Production Device** and **Change Version**
+actions use a single-device modal instead of the board's bulk picker. It may
+suggest another version of the current manifest, or the current version when
+drifted. Check the displayed manifest and version, even when the action was
+opened for a known device. Its accepted response contains `config` and
+`deferred`; treat either result as pending until status confirms the version.
+
+Read each device's `deployed` entry and `deferred` flag and every `failed`
+entry from the board's bulk result. "Deploying" means writes were accepted;
+it does not establish that the requested version is running. Report queued or
+deferred devices as pending until a fresh Deployment Board or manifest detail
+status shows the device in sync on that version. An offline, updating, drifted
+or unverified status is not confirmation of installation. For a failed device,
+report its error and address its access, config or compatibility reason before
+another attempt. If the result is empty, unusable or ambiguous, do not blindly
+repeat the deployment: inspect the per-device result,
+`devices_get_config(device_id)` for active `manifest` and `pendingUpdates`, and
+the app's per-device deployment status. A config that names the requested
+version can still be pending installation. If status cannot be verified, tell
+the user that installation remains unverified.
+
+### Diagnose device issues after deployment
+
+`devices_get_events(device_id, entity_type="stream", entity_id=..., dedupe=false)`
+can read raw events for a known stream; the issue cards and alerts use a
+different error predicate. A stream `INFERENCE_ERROR` whose description starts
+with `HTTPCallErrorError(description='5xx Server Error: ... for url: https://`
+and a hosted subdomain of `roboflow.com`, `roboflow.one` or `roboflow.eu` is
+excluded from latest issue, issue count, fleet trend, activity and device-error
+alert queries. A localhost or wrapped upstream 5xx, another host, or another
+error shape remains eligible. An excluded hosted call alone does not prove a
+device deployment fault, and its absence from issue views does not prove the
+device healthy or its manifest installed. Inspect raw events and device state
+when diagnosing; check the manifest status separately for deployment success.
+
 ## Approval and maintenance windows
 
 Read `devices_get_config` before changing a device. A `devices_update_config`
