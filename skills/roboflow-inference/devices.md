@@ -151,6 +151,70 @@ before making a direct config change. Do not describe a rejected patch as
 applied. A manifest lock is separate from production approval and maintenance
 window scheduling below.
 
+## Deleting a saved manifest
+
+Use the signed-in Roboflow app at `/{ws}/deployment-manager/deployments`, then
+open the **selected manifest** at
+`/{ws}/deployment-manager/manifests/{manifestId}` and choose **Delete Manifest**.
+Take `manifestId` from that manifest's page, not a device ID or version. If the
+name or ID could identify several manifests, confirm the intended one first.
+This flow applies to saved edge, AI1 and Secure Gateway manifests. If the
+Deployment Board falls back to the device list, manifests are unavailable in
+that workspace; an empty board or a manifest page that fails to load supplies
+no deletion target. Check feature access and the selected workspace with an
+authorized owner rather than guessing an ID.
+The current MCP device tools have no manifest-delete operation;
+`devices_get_config(device_id)` can inspect a known device's active `manifest`,
+queued `pendingUpdates` and approval `configProposal`.
+
+Before asking for deletion confirmation, identify the selected manifest, all
+its versions and affected devices, including devices in other folders or with
+queued assignments. Deletion permanently removes the manifest and its versions,
+releases their retained Workflow-version references, and attempts to remove
+associated manifest alert subscriptions on completion.
+**Detach and Delete** also changes every affected device's configuration: it
+removes the manifest reference and RFDM pin, records config revisions and
+device/manifest audit activity, and leaves its current workload configuration
+in place. Obtain explicit authorization for detaching **every** affected device
+before choosing it; confirmation to delete an unused manifest alone does not
+authorize detachment. If the affected fleet or access is unclear, ask an
+authorized owner to review it before acting.
+
+The delete route requires `manage_devices` and write access to the folders of
+the devices the manifest was saved from and every affected device folder.
+Folder access is rechecked during deletion. A 403 is a refusal, even if an
+earlier batch made progress: request the required access or have an authorized
+person inspect and resume the operation. A missing
+or inaccessible manifest can appear as 404; it does not prove deletion finished.
+An omitted `detachAll` defaults to `false`. If any device still uses the
+manifest, deletion without explicit detach returns 409. A device switching
+between manifests or held by unapproved updates also causes 409, even with
+`detachAll: true`. Resolve the stated conflict or approval with the appropriate
+owner, inspect current configs, then reconsider deletion; do not retry a 409
+blindly. `devices_update_config`, including `force_apply`, cannot bypass a
+manifest lock or production approval.
+
+Deletion detaches devices and removes versions in bounded batches. An HTTP 200
+response with `success: false`, `remainingDevices` and `remainingVersions` is
+partial progress, not completion. A deletion marker blocks new assignments
+while work remains. The browser repeats the **same manifest's** DELETE with the
+same `detachAll` choice while the sum of remaining counts decreases, stops if
+it stalls, and reports completion only at `success: true`. Do not start another
+manifest deletion as a way to recover this one.
+
+After a timeout, error or stalled count, reload that manifest and inspect the
+known affected devices with `devices_get_config(device_id)` before proposing
+more changes. An untouched deletion marker can be cleared after a failure;
+partial detachment or version removal persists for a same-manifest retry. If
+the manifest still shows deletion in progress and the remaining work is known,
+resume **that** deletion with its previously authorized detach choice. If the
+manifest is gone, verify the affected configs and deletion result before
+describing it as complete; a 404 alone is inconclusive. A new manifest or an
+already completed destructive deletion needs a new, explicit decision. If the
+manifest, device IDs or remaining state cannot be read, report the outcome as
+unverified and ask an authorized person to inspect it; never claim completion
+from an empty list, a stale page, or a repeated button press.
+
 ## Approval and maintenance windows
 
 Read `devices_get_config` before changing a device. A `devices_update_config`

@@ -76,6 +76,7 @@ Base URL: `https://app.roboflow.com`
 | Run inference on image | `/{ws}/{proj}/deploy` -> Try tab | MCP: `models_infer` |
 | Set up dedicated deployment | `/{ws}/deployments?tab=dedicated` | API |
 | View edge devices and their camera feeds | `/{ws}/deployment-manager/devices` | MCP: `devices_list`, then `devices_streams_list` for the selected device; Cloud Stream preview and recording require a separate cloud source. |
+| Delete a saved device manifest | `/{ws}/deployment-manager/deployments` -> selected manifest at `/{ws}/deployment-manager/manifests/{manifestId}` -> **Delete Manifest** | Signed-in app flow; requires `manage_devices`, folder write access and explicit authorization for any device detachment. Read `skill://roboflow/roboflow-inference/devices.md`, section **Deleting a saved manifest**, for conflicts and partial-deletion recovery. MCP has no manifest-delete tool. |
 | Batch processing | `/{ws}/deployments?tab=batch` | -- |
 | Monitor Vision Events by use case, site or station | `/{ws}/vision-events` | Site/station boards appear when admins configure their metadata keys. Counts cover the workspace lookback; trends compare its recent and earlier halves. MCP event search: `vision_events_query` with a use case ID. The leaderboard route requires a Firebase web session. |
 | Upload custom model weights | `/{ws}/{proj}/deploy` -> Upload | Python SDK: `version.deploy(model_type, path)` |
