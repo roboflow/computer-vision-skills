@@ -3,9 +3,9 @@
 ### Billing for new jobs
 
 Where per-call Batch billing has been enabled and the job qualifies, newly
-admitted image and video jobs charge standard model calls at 0.50 times the
-applicable Serverless model rate for image jobs and 0.45 times that rate for
-video jobs. These are launch multipliers, not fixed credit prices. The model
+admitted image and video jobs at the current cutover charge standard model
+calls at 0.50 times the applicable Serverless model rate for either media
+type. This is a launch multiplier, not a fixed credit price. The model
 rate depends on the model and current pricing, and eligible volume discounts
 and workspace credit conversion still apply. Worker compute time is not
 charged on these per-call jobs. Custom Python and vision-language model (VLM)
@@ -24,6 +24,79 @@ expose its frozen multiplier. If the stored policy cannot be verified, avoid
 a definitive restart quote. Replayed hosted calls on an unfinished shard can
 be charged again. For a cost estimate, use the `roboflow-plans-and-pricing`
 skill to verify current rates and the workspace's applicable terms.
+
+Before requesting authorization for a paid run, identify the Workflow and
+input selection, the temporary Data Staging batch (created by the platform for
+an Asset Library job or supplied by the user for a staged job), the durable
+job and result export it will create, potential metered inference and Workflow
+external effects, and the chosen execution and replay policies. Starting the
+job does not change the orchestrator's SAM3 flag or workspace billing settings.
+
+### SAM3 routing, results, and charges
+
+Starting a Batch job with `batch_processing_run` or
+`batch_processing_staged_job_start` does not select the SAM3 inference route.
+The worker sends SAM3 through `POST /inferenceproxy/batch-model-inference`
+only when the orchestrator's `BATCH_SERVERLESS_SAM3_ENABLED` flag is on; it is
+off by default. The Batch rate applies to SAM3 only when that route receives
+the job's Batch billing context. The MCP job tools do not expose a switch for
+this flag or a `perImageResults` argument, so do not promise a Batch SAM3 rate
+just because the job was accepted.
+
+For discounted segmentation, a concept call must use
+`task="sam3_concept_segment"`, a `sam3/<model>` other than
+`sam3/sam3_interactive`, and 1–16 prompts. A concept prompt of type `visual`
+needs boxes; if `box_labels` is supplied, it must have one label per box. An
+interactive visual call must use `task="sam3_visual_segment"` with
+`model_id="sam3/sam3_interactive"`; it accepts at most 256 prompt entries and
+256 points in each entry. Both tasks allow at most eight images per call. An
+omitted task or `task="model"` is the ordinary model request, not a SAM3
+routing choice. Inputs rejected by these rules are not discounted merely
+because the image count fits; correct invalid inputs and verify the route.
+
+For supported concept or interactive segmentation, fine-tuned SAM3, images
+that need downscaling to fit, and interactive prompts with more than 256 points
+use the hosted SAM3 proxy at the full Serverless rate. The same fallback
+applies when the flag is off. These charges are outside the job's charge
+readout: do not infer total SAM3 spend from it. The `sam3_video` Workflow block
+is a different video task, not a concept or interactive per-image fallback;
+use verified video pricing or state that this Batch per-image estimate cannot
+price it. Verify live rates and workspace terms, and use the workspace's Credit
+Usage page for overall usage.
+
+The app's pre-run Batch estimate checks admission and prices configured runs
+in the published Workflow. It does not check the SAM3 flag or actual call
+route, so it cannot establish a discounted SAM3 rate or total SAM3 spend.
+Verify the flag and route before recommending a Batch total. If they are
+unknown, show separate Batch and full-Serverless fallback scenarios, with the
+assumptions for each. If no calls qualify for the proxy, do not recommend the
+app's Batch figure as the total.
+
+Each image sent through the batch proxy is metered separately. With the
+worker's `perImageResults=true`, its response has one ordered entry per image:
+`{ results: [{ prediction } | { error: { status, retryable } }] }`. Successful
+predictions remain available to the worker and their images stay charged when
+a sibling fails; the worker can resend only failed images. An empty prediction
+is still a successful, metered response; report that it contains no usable
+segmentation result rather than calling it an unbilled failure. If every image
+fails, the call fails as a whole. Older calls without `perImageResults` fail as a whole when any
+image fails, so a failed call does not prove that no image was charged. The
+proxy retries only HTTP 429, 500, 502, 503, and 504 within its retry budget.
+If per-image errors are available, inspect each `error.status` and
+`error.retryable`. A nonretryable 4xx calls for input or eligibility correction,
+not an automatic resend. A 429/5xx or unknown failure may justify a bounded
+retry of failed images only after checking saved results and repeated-charge
+risk. Never resend successful siblings or suggest a whole-job retry for one
+failed image. MCP job tools expose job and recovery summaries, not the proxy's
+per-image entries; do not infer individual successes from those summaries.
+If the per-image response is missing entries or cannot be interpreted, report
+which images succeeded as unknown and do not select retry inputs by guesswork.
+For an all-failed, legacy, missing-result, unusable, or otherwise unclear
+response, read
+`batch_processing_job_get(job_id)` and every page of
+`batch_processing_job_recovery_get(job_id, cursor?)` before suggesting a
+whole-job retry. Explain possible repeat charges and get the user's consent
+for a paid restart as described in [Monitor and recover](monitoring-and-recovery.md).
 
 CLI, images:
 

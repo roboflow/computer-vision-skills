@@ -29,8 +29,9 @@ batch; the two input paths differ only in **who fills that batch**:
    and exactly one selection: `image_ids`, `query`, or `all_images=true`. The
    platform performs access checks, selects the files, stages them, verifies
    Workflow compatibility, bills, and registers the durable job. Poll the
-   returned `taskId` with `batch_processing_asset_library_task_get` until the
-   task is terminal; then monitor its `jobId` with `batch_processing_job_get`.
+   returned `taskId` as `task_id` to `batch_processing_asset_library_task_get`
+   until the task is terminal; then pass its `jobId` as `job_id` to
+   `batch_processing_job_get`.
 2. **Files outside Roboflow, and you only want the outputs?** Stage them
    yourself and drive the run with `batch_processing_guide` +
    `batch_processing_run` as described below (the classic ETL shape: nothing
@@ -122,9 +123,11 @@ current state, advances what it can, and returns immediately with a status:
 - `failed` — includes logs and a restart hint. Before diagnosing this attempt,
   compare the logs with the current job metadata as described in section 4.
 
-**The server never waits on your behalf.** Non-terminal responses carry
-`retryAfterSeconds`; sleep that long on your side, then call again with the
-returned `job_id` and the same `batch_id` to resume. Omit optional creation
+**The server never waits on your behalf.** `running` and
+`ingest_in_progress` responses carry `retryAfterSeconds`; wait that long, then
+call again with the same `batch_id` and, when present, pass the returned
+`jobId` as the `job_id` argument. `staging_required` needs client-side staging
+and `ingest_failed` needs ingest repair before another call. Omit optional creation
 settings, including execution backend, compute backend, and shard size, on a
 read-only resume: the paid job's stored definition is authoritative. If you
 explicitly supply a setting that conflicts with the stored definition, the
@@ -138,7 +141,7 @@ different batch/Workflow identity or conflicts with an optional setting you
 explicitly supplied. Inspect the job, omit optional settings to monitor it as
 stored, or pass a new explicit `job_id` for a separate run.
 
-Calling `batch_processing_run` again with the returned `job_id` monitors or
+Calling `batch_processing_run` again with the returned `jobId` as `job_id` monitors or
 advances the same job; it does not authorize a paid restart of a failed run.
 Review recovery state and use `batch_processing_job_restart` for that decision.
 For a new recoverable job, `batch_processing_run` also accepts
@@ -151,6 +154,18 @@ monitoring a job already registered.
 For the advanced knobs (`max_runtime_seconds`, `max_parallel_tasks`,
 `max_image_failure_rate`, `image_outputs_to_save`) use
 `batch_processing_staged_job_start` directly.
+
+For SAM3 jobs, read [Start the job](starting-jobs.md) before quoting cost or
+advising a retry. The Batch rate applies to supported concept or interactive
+segmentation only when the worker sends it through
+`POST /inferenceproxy/batch-model-inference` with the job's Batch billing
+context. The orchestrator's `BATCH_SERVERLESS_SAM3_ENABLED` is off by default;
+the MCP job tools do not control it. Supported segmentation that falls back to
+the hosted SAM3 proxy uses the full Serverless rate outside the job charge
+readout. The app's pre-run Batch estimate does not prove the SAM3 route or total
+spend, and `sam3_video` needs separate video pricing. Inspect
+[Monitor and recover](monitoring-and-recovery.md) for saved work before
+proposing a paid restart.
 
 ## Webhooks
 
@@ -263,28 +278,36 @@ Read [Monitor and recover](monitoring-and-recovery.md) for status, pagination, c
 
 ## 5. Download results
 
-Results land in Data Staging as platform-generated batches:
-`<job-id>-processing` (raw per-shard outputs) and `<job-id>-export`
-(packaged, downloadable archives).
+Results land in Data Staging. For a completed `batch_processing_run`, use its
+`exportBatchId`; for `batch_processing_job_get`, use the export stage's
+`outputBatches`. The usual `<job-id>-export` name is only a fallback convention
+when no export batch is announced. Processing stages may also announce raw
+per-shard output batches.
 
 Downloading writes to disk, so this step is CLI only:
 
 ```bash
+# Replace RETURNED_EXPORT_BATCH_ID with the reported batch id.
 inference rf-cloud data-staging export-batch \
-  --batch-id my-job-export --target-dir ./results
+  --batch-id RETURNED_EXPORT_BATCH_ID --target-dir ./results
 ```
 
 It is resumable; add `--override-existing` to re-pull content already
 exported, and `--part-name <part>` to fetch one part of a multipart batch.
 
-The MCP tool `batch_processing_staging_batch_files_list(batch_id="<job-id>-export")`
+The MCP tool `batch_processing_staging_batch_files_list(batch_id=exportBatchId)`
 lists the same files with signed `downloadURL`s (~24h expiry) so a host with no
-shell can still fetch them. Export batches are multipart: the tool selects the
-part automatically when there is exactly one, and otherwise asks you to pass
+shell can still fetch them. Follow each returned `downloadURL`, rather than
+constructing one from a batch or file name. Export batches are multipart: the
+tool selects the part automatically when there is exactly one, and otherwise asks you to pass
 `part_name` (the parts are in `batch_processing_staging_batch_get`). Archives
 (`.tar` / `.tar.gz`) must be unpacked after download, and listings are capped
 at 10,000 entries per call — past that scale keep paginating with
 `nextPageToken` and per-part `part_name` listings, or pull everything with the
 resumable `export-batch`.
+
+If a completed response has no files, inspect its `parts`, the export batch's
+file listing, and the job's stages before telling the user that outputs exist.
+An empty listing does not establish zero inference calls or zero charges.
 
 Do this within 7 days: staged inputs and results expire.
