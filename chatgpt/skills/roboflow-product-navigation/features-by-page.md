@@ -105,10 +105,10 @@ Base URL: `https://app.roboflow.com`
 | Intent | Web URL | Alternatives |
 |--------|---------|-------------|
 | Search for datasets | `universe.roboflow.com` -> search | MCP: `universe_search` |
-| Search for models | `universe.roboflow.com` -> search (filter: has model) | MCP: `universe_search` |
-| Read an exact public project or version link | `universe.roboflow.com/{user}/{proj}` (optionally `/dataset/{version}` or `/model/{version}`) | MCP: `projects_get(project_id="{user}/{proj}")`; for a named version, `versions_get(project_id="{user}/{proj}", version_number={version})`. Report an unavailable exact link; do not substitute a search result. |
+| Search for models | `universe.roboflow.com` -> search (filter: has model) | MCP: `universe_search(query="<description>", result_type="model")`; choose a listed `modelVersions[].model_id`, not `latestVersion`. See `skill://roboflow/roboflow-universe/SKILL.md`. |
+| Read an exact public project or version link | `universe.roboflow.com/{user}/{proj}` (optionally `/dataset/{version}` or `/model/{version}`) | MCP: `projects_get(project_id="{user}/{proj}")`; `versions_get(project_id="{user}/{proj}", version_number={version})` checks a named dataset version. For a model link also use `universe_search(query="{user}/{proj}", result_type="model")`, verify exact `result.url` and matching `modelVersions[].version`. If `{proj}` is numeric, use the three-part search query `{user}/{proj}/{version}` (or `{user}/{proj}/1` for a project-only link) to avoid legacy ID ambiguity; that suffix does not verify a version. Distinguish an unmatched inventory from a missing project or nondeployable model. See `skill://roboflow/roboflow-universe/SKILL.md`. |
 | Fork dataset to workspace | `universe.roboflow.com/{user}/{proj}` -> Fork | -- |
-| Try a pretrained model | `universe.roboflow.com/{user}/{proj}/model` | MCP: `models_infer` with universe model ID |
+| Try a pretrained model | Project `result.url`; `{result.url}/model/{verified version}` redirects there | For an image-compatible model, MCP: `models_infer(model_id="<exact modelVersions[].model_id>", image="<sample HTTPS URL or base64>")`. For temporal models, use a task-compatible video path in `skill://roboflow/roboflow-universe/SKILL.md`. The browser route does not retain a selected version. |
 | Download dataset | `universe.roboflow.com/{user}/{proj}` -> Download | Python SDK: `rf.universe(user, proj).version(v).download(fmt)` |
 
 ## Team & Workspace Management

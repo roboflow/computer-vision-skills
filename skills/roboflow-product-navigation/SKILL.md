@@ -120,7 +120,7 @@ For project creation, use `folders_list` to find a visible destination, then `pr
 |------|-------------|--------------|
 | Universe home | `universe.roboflow.com` | Search datasets/models, trending projects |
 | Dataset page | `universe.roboflow.com/{user}/{project}` | Overview, images, classes, download, fork |
-| Model page | `universe.roboflow.com/{user}/{project}/model` | Try model, API snippet, deploy |
+| Model version reference | `{result.url}/model/{version}` | Derive from a verified `universe_search(result_type="model")` result and matching `modelVersions[].version`. The current route redirects to the project page; use the entry's exact `model_id` for inference. See `skill://roboflow/roboflow-universe/SKILL.md`. |
 | Dataset browse | `universe.roboflow.com/{user}/{project}/browse` | Explore images with annotations |
 
 ### Other Pages
