@@ -33,13 +33,20 @@ _*Polygons/masks auto-converted to bounding boxes for object detection._
 
 ### Multi-Select & Context Menu
 
-Hold `Shift` + click or drag-select multiple annotations. Right-click for bulk actions:
+Before directing a website merge, identify the intended image and annotations and check whether its annotation group is shared with other projects. Tell the user that a successful merge replaces the selected originals with one annotation and can update the same image in every project sharing that group; confirm that this is the intended scope. Then hold `Shift` + click or drag-select the annotations. In the new editor, use the selected annotation's **Options** menu or right-click; in the legacy image editor, right-click. The mask merge control depends on the editor:
 
-| Action | Description |
-|--------|-------------|
-| Convert to Box / Polygon / Mask / Smart Mask | Change annotation type |
-| Merge Masks | Combine selected masks into one (all must be masks) |
-| Bring to Front / Send to Back | Reorder annotation layering |
+| Editor | Mask merge control | Eligible selection |
+|--------|--------------------|--------------------|
+| New website editor | **Merge objects → Mask** | Two or more unlocked boxes, polygons, or masks of one class; mixed shapes are allowed. |
+| Legacy website image editor | **Merge Masks**, when shown | Two or more selected masks of one class. The current legacy menu hides this item when its broader **Merge objects → Mask** control is available. |
+
+In the new editor, merging needs at least two unlocked box, polygon, or mask annotations of one class and enabled interaction. **Merge objects → Box** may work even without image dimensions; **Mask** and **Polygon** require positive image width and height. If **Mask** is absent, correct the selection or wait for valid image dimensions. Do not substitute **Box** without checking that the user wants a box.
+
+Even when **Mask** appears, a shape that cannot be represented as pixels at the image's resolution makes the merge return no result; the originals remain unchanged. If no merged mask appears, correct the selection or edit manually. If a mask appears, wait for the new editor's **All changes saved** status, then reopen or reload the image and confirm that one mask replaced the selected originals before reporting success. In the legacy editor, also confirm the save and reopen the image before reporting success.
+
+If the website reports **Changes not saved**, the visible merge is not proof of a saved change. Read the new editor's refusal toast or the legacy editor's save error and use its reason: correct invalid annotation data or a locked class for validation, resolve a credit refusal with the workspace owner, reduce an oversized annotation or edit it separately for a size refusal, and have an authorized owner resume a paused folder or clear a lock for a lock refusal. Retry only after the stated cause is fixed. For a temporary connection, session, rate-limit, or server failure, restore access or wait and then use **Retry save** in the new editor. If the result is ambiguous, check the saved annotation before retrying and report it as unconfirmed until verified. On **Save conflict**, refresh and reapply the merge to the current annotations; if the image was deleted, find the correct current image instead of retrying its save. After any recovery, wait for a successful save and reopen the image to verify persistence.
+
+Other right-click actions include converting an annotation to a box, polygon, mask, or smart mask, and bringing it to the front or sending it to the back.
 
 ### Other Controls
 
