@@ -22,6 +22,8 @@ batch; the two input paths differ only in **who fills that batch**:
   your machine and credentials can reach them. Nothing is imported into the
   workspace, and staged data expires after ~7 days.
 
+In the browser, open **Cloud Jobs** at `/{workspace}/cloud/jobs`. Use the returned job link when available. Confirm the launch estimate and inspect [SAM3 billing and fallback](starting-jobs.md#billing-for-new-jobs) before starting a paid job. Check [registered inputs and recovery](monitoring-and-recovery.md) before retrying.
+
 ## Which path? Three questions
 
 1. **Are the files already in Roboflow (Asset Library)?** Call
@@ -110,15 +112,13 @@ drive the flow over a staging batch you name (for Asset Library selections,
 use `batch_processing_asset_library_job_create` instead). Each call reads
 current state, advances what it can, and returns immediately with a status:
 
-- `staging_required` — no batch yet; the response contains suggested CLI
-  commands and cloud-credential guidance. Check them against the authorized
-  source and destination before running them, then call again.
+- `staging_required` means the batch was not found. A 404 can also reflect missing access. Check the workspace, batch ID and permission before staging again.
 - `ingest_in_progress` — files still registering.
 - `ingest_failed` — ingest failed or returned an unknown shard state; no paid
   job was started.
 - `running` — the job was started or is still working; includes stage progress.
-- `completed` — includes the export batch id and the first result files with
-  signed download URLs.
+- `completed` means the attempt finished. Verify the export batch and any
+  preview files against the reported stage outputs before downloading.
 - `failed` — includes logs and a restart hint. Before diagnosing this attempt,
   compare the logs with the current job metadata as described in section 4.
 
@@ -193,7 +193,7 @@ URL leaves the machine. Do not print or share signed URLs in chat or logs.
 
 ## 2. Stage a batch
 
-Batch ids: lowercase letters, digits, `-` or `_`. Staged batches expire
+Batch IDs accept 1–64 lowercase letters, digits, `-` or `_`. Staged batches expire
 after ~7 days.
 
 ```bash
@@ -263,28 +263,13 @@ Read [Monitor and recover](monitoring-and-recovery.md) for status, pagination, c
 
 ## 5. Download results
 
-Results land in Data Staging as platform-generated batches:
-`<job-id>-processing` (raw per-shard outputs) and `<job-id>-export`
-(packaged, downloadable archives).
-
-Downloading writes to disk, so this step is CLI only:
+1. Read `batch_processing_job_get(job_id)`. Match the attempt and use the exact `stages[].outputBatches` IDs, including export suffixes. If none are reported, leave the location unverified. A stopped job may retain partial results from committed shards in its processing batch.
+2. Inspect parts and expiration with `batch_processing_staging_batch_get`. Check aggregated or individual image results and failures, or video structured results and preview media. Record missing parts and partial coverage.
+3. List files with `batch_processing_staging_batch_files_list` using the returned `batch_id`. Supply `part_name` for each part and page with `next_page_token` until exhausted. Use returned `downloadURL` values privately. Refresh expired links (typically after 24 hours) by listing again while the batch is retained. In the signed-in Agent, continue through text pages and byte ranges before treating a preview as the whole result.
+4. For a local archive download, use the verified export ID. The CLI resumes existing downloads. Use `--part-name` for a single part and unpack downloaded archives.
 
 ```bash
-inference rf-cloud data-staging export-batch \
-  --batch-id my-job-export --target-dir ./results
+inference rf-cloud data-staging export-batch --batch-id "$EXPORT_BATCH_ID" --target-dir ./results
 ```
 
-It is resumable; add `--override-existing` to re-pull content already
-exported, and `--part-name <part>` to fetch one part of a multipart batch.
-
-The MCP tool `batch_processing_staging_batch_files_list(batch_id="<job-id>-export")`
-lists the same files with signed `downloadURL`s (~24h expiry) so a host with no
-shell can still fetch them. Export batches are multipart: the tool selects the
-part automatically when there is exactly one, and otherwise asks you to pass
-`part_name` (the parts are in `batch_processing_staging_batch_get`). Archives
-(`.tar` / `.tar.gz`) must be unpacked after download, and listings are capped
-at 10,000 entries per call — past that scale keep paginating with
-`nextPageToken` and per-part `part_name` listings, or pull everything with the
-resumable `export-batch`.
-
-Do this within 7 days: staged inputs and results expire.
+Browser job viewing and data download require separate permissions. MCP uses the connected workspace's Data Staging access. A denied read, an expired batch or an empty preview leaves output uncertain. Check access, `expiryDate` and media visibility before proposing a paid rerun. For `not_ready`, poll the current job. For `unavailable`, check retention and permissions. If a file changes between reads, discard partial content and restart the read.

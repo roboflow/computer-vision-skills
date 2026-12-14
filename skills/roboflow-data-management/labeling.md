@@ -17,7 +17,7 @@ For manual image labeling or correction in a chat that supports MCP apps, use `a
 | Brush (Mask) | `U` | Paint pixel-precise mask regions (add/subtract modes) |
 | Smart Polygon | `S` | SAM-powered single-click segmentation (green=include, red=exclude) |
 | Label Assist | Magic wand icon | Model-assisted auto-labeling per image |
-| Mark Null | `N` | Mark image as background / clear all annotations |
+| Mark Null | `N` | Mark No Objects and clear the annotations |
 
 ### Annotation Type Compatibility
 
@@ -38,19 +38,30 @@ Hold `Shift` + click or drag-select multiple annotations. Right-click for bulk a
 | Action | Description |
 |--------|-------------|
 | Convert to Box / Polygon / Mask / Smart Mask | Change annotation type |
-| Merge Masks | Combine selected masks into one (all must be masks) |
+| Merge objects → Mask | Combine two or more unlocked boxes, polygons or masks of one class. The legacy **Merge Masks** action requires masks of the same class. |
 | Bring to Front / Send to Back | Reorder annotation layering |
+
+A merge replaces the originals. Confirm its scope first, especially when the annotation group is shared across projects. Check the saved result before repeating an uncertain edit.
 
 ### Other Controls
 
-- **Undo / Redo** — standard undo/redo while in B, P, or S mode
+- **Undo / Redo** restores geometry and the No Objects mark together. An empty image can still be unlabeled.
 - **Repeat Previous** — reapply last annotations in same positions
 - **Zoom** — bottom-left zoom tool, supports zoom lock
-- **Class Selector** — appears on annotation; type to filter/create classes
+- **Class Selector** shows available classes. With class creation locked, even an unmatched query can leave unrelated choices visible. Check the selected name before saving.
+
+## Website image editor
+
+Open a project image at `/{workspace}/{project}/images/{imageId}` or follow its job link to `/{workspace}/{project}/annotate/image/{imageId}?annotationJob={jobId}`. Keep the job context for review, Auto Label progress and the **Label All Images** feedback card. The card appears on eligible job images after the run finishes. Check the saved state before leaving an image after an edit.
+
+- **Classification.** Read the displayed number beside each class. Clearing a label can move **Unlabeled** into the sorted list and renumber shortcuts. Confirm before creating a shared class. In the docked single-label picker, Esc restores an unsaved draft to the saved class, then a second Esc releases focus. In multi-label mode, Esc removes a highlighted selected class and keeps focus. Move focus out of the picker before using review shortcuts.
+- **Saving.** The new editor can roll failed changes back to the last confirmed labels. Check the header for **All changes saved**. Reopen the image and compare persisted labels before using **Retry** after a lost response. For an uncertain review decision, check job status separately.
+- **AI controls.** An active run locks a pending image. Labeled and failed images may still allow Label Assist or prompting. Check this image's state, edit permission and enabled tools. Wait for the run to finish and confirm cost and scope before retrying failed images.
+- **Returning work.** In an assigned job, a reviewer can use **Send to Unannotated** on an annotated or completed image after saves finish. For MCP, confirm the assigned job and Source ID with `annotation_jobs_get` and `annotation_jobs_images_list` before `annotation_jobs_review_image(project_id, job_id, image_id, status="unannotated")`. This changes that item's status while retaining labels and job membership. After a lost response, labels alone cannot confirm the change.
 
 ## AI Labeling Features
 
-AI labeling jobs can consume credits. Check `autolabel_models_list` for current image Auto Label pricing. Image previews through `autolabel_preview` spend no credits; website video previews have separate costs. See `roboflow.com/credits` for other rates.
+AI labeling jobs can consume credits. Check `autolabel_models_list` for current image Auto Label pricing. Image previews use no Auto Label credits, but a provider may bill the workspace directly. Ask before a potentially billable preview. Website video previews are paid separately. See `roboflow.com/credits` for other rates.
 
 | Feature | Trigger | What It Does | Best For |
 |---------|---------|--------------|----------|
@@ -91,9 +102,11 @@ For an image batch, call `autolabel_models_list()` first. Select an entry that i
 
 When no model was chosen, object detection starts with GPT-6.1 Terra (`gpt-6-1-terra-boxes`) on free or trial workspaces and GPT-6.2 Sol (`gpt-6-2-sol-boxes`) on paid workspaces or when usage is unknown. Instance segmentation starts with the corresponding `gpt-6-1-terra-sam3-masks` or `gpt-6-2-sol-sam3-masks` when available; otherwise the API can fall back to `sam3-rle`. Single-label and multi-label classification start with `gpt-6-1-terra-classification` and `gpt-6-1-terra-multi-label-classification`, respectively. These are starting candidates: check the returned catalog and preview representative data before choosing.
 
+For Nano Banana 3 instance segmentation, check `gemini-nano-banana-3-masks` and `gemini-nano-banana-3-polygons` in the current catalog. Respect `maxClasses` and fixed confidence. Masks preserve pixel regions. Polygons trace separate parts and fill holes. Each class can incur a separate drawing request. If the synchronous preview times out, verify provider usage before retrying or use the longer preview on the batch's **Auto Label** page.
+
 For classification, GPT-6 Luna offers `gpt-6-luna-classification` for one class per image and `gpt-6-luna-multi-label-classification` for multiple classes. The single-label model requires 2 to 255 classes; the multi-label model permits up to 400. Both use class names or saved descriptions and report a probability per class. Set `confidence_thresholds` by output class when the acceptance threshold matters; `default_confidence` applies to all classes unless overridden. Compare previews with GPT-6.1 Terra when accuracy matters, particularly for fine-grained or similar classes. Check `available` and the catalog's limits before selecting Luna.
 
-Preview a representative image with `autolabel_preview(project_id, model, image, ontology)` and inspect missing classes, detection counts, and block errors. The preview creates no job and spends no credits, but is rate limited. Map prompts to output classes in `ontology`, for example `{"a city bus": "bus"}`; a class-name list also works. For entries with `ontologyFormat="classes"`, only class names are used. SAM 3 entries send all of a run's prompts in one request and accept at most 16; with more, every image fails and the API answers 400 naming the limit. Split the classes across runs or pick another model. Start the chosen model with `autolabel_start(project_id, batch_id, model, model_type="foundational", ontology=..., size_filter=...)` using the same ontology. `size_filter` optionally sets inclusive pixel bounds such as `{"minWidth": 20, "maxHeight": 400}` on each label's box; classification ignores it. Review the batch cost and ask before starting the paid job. On instance segmentation, an entry labels in its own format unless `model_options={"outputFormat": "polygon"}` (or `"rle"` for masks) asks for the other one.
+Preview a representative image with `autolabel_preview(project_id, model, image, ontology)` and inspect missing classes, detection counts, and block errors. The preview is rate limited and creates no job. Map prompts to output classes in `ontology`, for example `{"a city bus": "bus"}`; a class-name list also works. For entries with `ontologyFormat="classes"`, only class names are used. SAM 3 entries send all of a run's prompts in one request and accept at most 16; with more, every image fails and the API answers 400 naming the limit. Split the classes across runs or pick another model. Start the chosen model with `autolabel_start(project_id, batch_id, model, model_type="foundational", ontology=..., size_filter=...)` using the same ontology. `size_filter` optionally sets inclusive pixel bounds such as `{"minWidth": 20, "maxHeight": 400}` on each label's box; classification ignores it. Review the batch cost and ask before starting the paid job. On instance segmentation, an entry labels in its own format unless `model_options={"outputFormat": "polygon"}` (or `"rle"` for masks) asks for the other one.
 
 The website's Auto Label preview on object detection projects has **Compare models**: it previews each picked model on the project's labeled Dataset images and scores them against those labels. MCP has no matching tool, so send the user there for a scored comparison; one MCP preview per model is not a ranking.
 
@@ -101,7 +114,7 @@ Quote `creditsPerImage` as the workspace Auto Label charge and `providerCreditsP
 
 For keypoint projects, choose a catalog entry whose `projectTypes` includes `keypoint-detection` (such as `gemini-4-argon-keypoints`, when available), or use a trained keypoint model with `model_type="roboflow"`. The target classes need project skeletons. Preview retains each predicted keypoint's name, coordinates, and confidence. `keypoint_confidence_threshold` applies to trained keypoint models, not catalog keypoint models.
 
-For Action Recognition, use a batch of uploaded videos and call `autolabel_start(project_id, batch_id, model="video-segment", model_type="foundational", ontology={"a person jumps": "jump"})`. Skip the image catalog and image preview. The ontology's values must be existing project classes; `model_options={"sampleFps": 4}` can set the sampling rate (0.5 to 12, default 8). A job labels every video in the batch, at most 50 videos of at most 30 minutes each. It replaces existing segments, while videos with frame annotations keep those annotations and receive no segments. Only `ontology`, `model_options`, `reviewer_email`, and `business_context` apply to video jobs.
+For Action Recognition, use a batch of up to 50 videos of at most 30 minutes each. Follow [Video Auto Label](#video-auto-label) for model selection and per-video checks.
 
 For Label by Example, first check `takesReferenceExamples` in the catalog. Only supported models accept `reference_examples` on `autolabel_preview` and `autolabel_start`: supply up to 10 image IDs from the same project's Dataset, each already labeled with boxes for the target classes. Find candidates with `images_search(project_id, in_dataset=true, class_name=...)`. With examples, use one prompt per class. Preview with the same examples before starting. A batch or review image does not qualify; the API can return `REFERENCE_EXAMPLE_NOT_FOUND` or `INVALID_REFERENCE_EXAMPLES`.
 
@@ -131,9 +144,18 @@ For an Action Recognition project, select at least one action from its project c
 
 The website's video preview runs on a selected interval of one video, up to 30 seconds, and shows predicted segments in action lanes on the timeline. It is a paid preview that saves no labels, so ask before running it. Select the actions and Sample FPS first; changing either makes the preview out of date. The site can start without a preview if no video has a known duration. MCP `autolabel_preview(project_id, model, image, ontology)` is image-only and cannot run this video preview; do not pass it a video or treat an image preview as evidence of segment quality.
 
-For MCP, call `autolabel_start(project_id, batch_id, model="video-segment", model_type="foundational", ontology={"a person jumps": "jump"}, model_options={"sampleFps": 4})` with descriptions mapped to existing project classes. Omitting the ontology uses all project classes and their saved descriptions; include only the intended actions to limit this run. Sample FPS accepts 0.5 to 12 and defaults to 8. Higher FPS can catch faster actions, but samples more frames, takes longer, and costs more; the website applies the same rate to its preview and job. Sampling uses a grid from the start of each video, so overlapping preview intervals and the job select the same frame times. The job writes time segments for every video in the batch and replaces existing segments; videos with frame annotations retain those annotations and receive no segments. Inspect each video's result with `autolabel_job_get` before reporting completion.
+Get a current website estimate for the selected batch and model. Check eligibility, available credits and folder status. A workspace provider key can incur separate charges. Recheck the quote and preview after changing models. If the workspace requires its own OpenAI key, only Terra is available for this video language model path.
+
+Use `autolabel_start` with `model="video-segment"` and `model_type="foundational"` for both paths.
+
+- For a video language model, map descriptions to existing actions in `ontology`. Omitting it selects all project classes. Set `model_options={"sampleFps": 4, "vlm": "gpt-6-2-sol"}`, for example. The default is `gpt-6-1-terra` at 8 FPS. Ask before substituting a model when workspace policy blocks the selected one. Other options include `gpt-6-2-astra`, `gemini-4-neon` and `gemini-4-carbon` where eligible. Sampling accepts 0.5 to 12 FPS. Higher rates catch shorter actions and increase cost.
+- For a trained Action Recognition model, use its exact two-part `modelId` from the picker, such as `project_url/version` or `workspace_url/model_id`, in `model_options`. Verify project and class compatibility. Omit `vlm`, `sampleFps` and `ontology`.
+
+Confirm the cost, batch and replacement of existing segments before starting. Zero predicted segments can clear old ones. A video with frame annotations keeps those annotations and receives no new segments. Check each video in `autolabel_job_get` for preserved labels, failed windows, truncation and unanalyzed intervals even when the job says `done`. Check for an existing job before retrying a lost start.
 
 ## Annotation Workflow
+
+When the website offers List and Board views, a solo workspace may have Board locked. Check review mode, membership and pending email invitations. Copying an invitation link alone does not unlock Board. A different person must join through it. Confirm before inviting anyone.
 
 ```
 Upload -> Batch (Unassigned) -> Assign Job -> Annotating -> Review -> Dataset
@@ -213,4 +235,4 @@ For a connected server whose `annotations_save` accepts COCO OBB, the file-based
 | `annotation_batches_get` | Get details of a specific batch |
 | `annotation_jobs_create` | Create a labeling job (assign batch to team members) |
 | `annotation_jobs_images_list` | Page through job item IDs; Action Recognition job items are video Source IDs |
-| `annotation_jobs_review_image` | Approve, reject or undo one job item by setting its review status |
+| `annotation_jobs_review_image` | Return an assigned image to labeling or set a job review status |

@@ -17,13 +17,13 @@ Open repository of 1M+ computer vision datasets and 50K+ pre-trained models at `
 | Project | `universe.roboflow.com/{owner}/{project}` | Overview, classes, metrics, license, fork |
 | Images | `universe.roboflow.com/{owner}/{project}/browse` | Browse images with annotations |
 | Dataset version | `universe.roboflow.com/{owner}/{project}/dataset/{version}` | Version details, splits, download |
-| Model | `universe.roboflow.com/{owner}/{project}/model/{version}` | Try model, metrics, deploy snippet |
+| Model version | `universe.roboflow.com/{owner}/{project}/model/{version}` | Can redirect to the project. Verify the model ID in the returned inventory. |
 
 ## Searching Universe
 
 ### MCP Tool
 
-When the user supplies a Universe project link such as `https://universe.roboflow.com/{owner}/{project}`, keep that exact owner and project. Call `projects_get(project_id="{owner}/{project}")` to read the public project. For a link naming a version, such as `/dataset/{version}` or `/model/{version}`, also call `versions_get(project_id="{owner}/{project}", version_number={version})`. If the exact project or version is unavailable, say that the supplied link could not be resolved and ask the user to check it. Do not replace it with a similarly named result from search.
+Keep the exact owner and project from `https://universe.roboflow.com/{owner}/{project}`, including numeric slugs. Read `projects_get(project_id="{owner}/{project}")` and verify the returned identity. For `/dataset/{version}` check `versions_get`. For `/model/{version}` also match a runnable entry in [the model inventory](#using-a-universe-model). If the link cannot be verified, ask before substituting a similar project or version.
 
 Use `universe_search` to discover datasets/models when the user asks for alternatives or describes a topic without an exact project link. Pass a descriptive query (e.g. "hard hat detection construction site").
 
@@ -96,6 +96,10 @@ Fork = copy a Universe dataset into your workspace (no download/re-upload needed
 3. Choose **Train a model with this dataset** (full fork) or **Train from a portion of this dataset** (partial clone)
 4. Wait for the fork to finish before using the dataset in your workspace
 
+For a subset, select images at `https://universe.roboflow.com/{owner}/{project}/browse?clone=true` and choose **Clone Images → Clone Selected**. Confirm the selection, license and an existing destination with upload permission and room for the images. Preserving annotations requires matching task types and classification modes. Raw import can keep existing destination labels. Oriented detection destinations and cross-workspace direct clones into screened destinations are unsupported.
+
+Check the result by source ID. Workspace duplicates added to the project count as imports, project duplicates were skipped and failures may coexist with successes. Verify destination labels separately. For keypoints, check skeleton compatibility before an Agent clone. For classification, inspect saved image-level labels. Missing labels provide no evidence of visual absence. MCP `projects_fork` copies a whole project.
+
 After forking you can: rename classes, add/remove images, generate versions, train models.
 
 **Requires:** Logged-in Roboflow account.
@@ -143,7 +147,7 @@ When exporting a public version through `versions_export(project_id, version_num
 4. Paste the model ID from the Universe model page (copy icon at top)
 5. Click **Use model ID**
 
-Model ID format: `{owner}/{project}/{version}` (shown on Universe model page).
+Use `universe_search(query=..., result_type="model")` and copy the exact `modelVersions[].model_id` for the matching project and version. A registered model may use `workspace/model-slug` and a version model may use `project/version`. The latest dataset version can lack a model. Verify the owner, project, task and class list, especially for numeric slugs or truncated results. A model link can redirect to the project page. Keep the requested version and ask before substituting another.
 
 ### Checkpoint Training
 
@@ -172,7 +176,7 @@ Fork the dataset, then train your own model using the forked data. Use a Univers
 | `limit` | int | 12 | Max results per page |
 | `page` | int | 1 | Page number (1-indexed) |
 
-Returns: name, url, type, classes, classCount, images, description, tags, license, stars, views, downloads, modelCount, latestVersion.
+Check the result URL, task, class count and license. If the class list is truncated, inspect the exact project. For model searches, inspect `modelVersions` and `latestModelVersion` independently of `latestVersion`.
 
 ## Related Skills
 

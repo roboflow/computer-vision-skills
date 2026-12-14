@@ -7,13 +7,15 @@ description: Upload images or videos; manually annotate, correct or review image
 
 ## Auto Label batches
 
-For image batches, use `autolabel_models_list` to check compatible, available models and current per-image charges. Preview a representative image with `autolabel_preview(project_id, model, image, ontology)`, then start the chosen model with `autolabel_start` after approval for the paid job. Keypoint projects need a keypoint-compatible catalog entry or trained model and project skeletons. Supported catalog models can take labeled Dataset image IDs in `reference_examples`. A saved Workflow job uses `model_type="workflow"`, its URL slug, `workflow_output`, and `class_mapping`; inspect its published version and try a sample with `workflows_run`.
+For image batches, use `autolabel_models_list` to check compatible, available models and current per-image charges. Check for provider charges before previewing. Use `autolabel_preview` on a representative image or the website’s longer preview for Nano Banana 3, then start the chosen model with `autolabel_start` after approval for the paid job. Keypoint projects need a keypoint-compatible catalog entry or trained model and project skeletons. Supported catalog models can take labeled Dataset image IDs in `reference_examples`. A saved Workflow job uses `model_type="workflow"`, its URL slug, `workflow_output`, and `class_mapping`; inspect its published version and try a sample with `workflows_run`.
 
 Action Recognition instead starts video segments with `model="video-segment"` and `model_type="foundational"`; the image catalog and image preview do not apply. Poll `autolabel_job_get` and report confirmed labeled, failed, and unresolved images, or each video's partial outcome. See [labeling guidance](labeling.md#auto-label-details) for model defaults, GPT-6 Luna classification limits, per-class thresholds, `size_filter`, pricing, reference examples, and outcome checks.
 
 ## Video Auto Label
 
-For an Action Recognition batch, choose the actions to label and their descriptions before starting `autolabel_start` with `model="video-segment"`, `model_type="foundational"`, and an ontology mapping each action description to an existing project class. Set `model_options={"sampleFps": n}` when a different sampling rate is needed; the rate applies to the whole job. The Roboflow website can preview segments for a selected video interval, but MCP `autolabel_preview(project_id, model, image, ontology)` accepts one image only and cannot preview video. See [video Auto Label guidance](labeling.md#video-auto-label) for action selection, website preview costs, and sampling.
+For Action Recognition, use `autolabel_start` with `model="video-segment"` and `model_type="foundational"`. Choose either a video language model (`model_options.vlm`, Terra by default) or an eligible trained model (`model_options.modelId`). Check the [video estimate and replacement rules](labeling.md#video-auto-label) and get approval before a paid website preview or job. MCP previews accept images only.
+
+See [website editing and review](labeling.md#website-image-editor) for job links, classification shortcuts, save recovery and returning a single image to labeling.
 
 ## Manual annotation in chat
 
@@ -53,6 +55,8 @@ For rotated labels, use `projects_create(project_type="oriented-object-detection
 
 ## Uploading Data
 
+Confirm the files, destination and permission to upload in bulk. Check for partial imports and [ZIP errors](uploading-data.md) before retrying.
+
 Read [Uploading Data](uploading-data.md) for image and video transfers, screening, supported archives, and completion checks.
 
 ## Tags
@@ -76,6 +80,8 @@ Use `annotation_batches_move_images` with `project_id`, exactly one selector (`i
 The selection must contain one media type; mixed images/videos or a target of another type fail. Sources in an annotation job, the Dataset, or target batch are skipped. Check returned `batchId`, `batchName`, `moved`, and `skipped` before reporting what moved.
 
 ## Dataset Search (RoboQL)
+
+For [persistent vector collections](dataset-search.md#vector-collections), check both sync and search readiness. Use `images_search` for ordinary project search.
 
 Read [Dataset Search](dataset-search.md) for RoboQL filters, video segment labels, and restricted-media results.
 

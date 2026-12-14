@@ -49,14 +49,16 @@ For project creation, use `folders_list` to find a visible destination, then `pr
 |------|-------------|--------------|
 | Workspace projects | `/{workspace}` | Project list, asset library tab, create new project |
 | Home | `/{workspace}/home` | Dashboard, recent activity, quick actions |
-| Asset Library | `/{workspace}?tab=asset-library` | Cross-project image library (tab on projects page) |
+| Asset Library | `/{workspace}/asset-library` | Search workspace images and videos. Confirm recording ingestion before sharing a link. |
 | Browse images | `/{workspace}/browse` | Browse all workspace images |
 | Models | `/{workspace}/models` | All models in workspace |
 | Workflows list | `/{workspace}/workflows` | All workflows in workspace, create/manage |
 | Vision Events | `/{workspace}/vision-events` | Use cases and site/station leaderboards when workspace admins configure their metadata keys; counts and trends use the workspace lookback window. For MCP event searches, use `vision_events_query` (the leaderboard route requires a Firebase web session). |
-| Deployments | `/{workspace}/deployments` | Dedicated deployments, batch processing, edge devices (tabs) |
+| Deployments | `/{workspace}/deployments` | Dedicated deployments |
+| Cloud Jobs | `/{workspace}/cloud/jobs` | Use `?jobId={jobId}` for a confirmed job |
+| Organization workspaces | `/organizations/{organizationId}/workspaces` | [Check ownership and billing before attaching](../roboflow-plans-and-pricing/SKILL.md#workspace-setup-and-billing) |
 | Edge Devices | `/{workspace}/deployment-manager/devices` | Edge device management |
-| Custom Apps | `/{workspace}/apps`; draft preview at `/{workspace}/apps/preview/{appId}` | Published apps, drafts, builder and Cloud App publication according to `view_apps`, `manage_apps` and `publish_apps` |
+| Custom Apps | `/{workspace}/apps` | Use **Edit in Agent** for publication or device deployment. `/{workspace}/apps/preview/{appId}` opens a standalone preview. |
 
 #### Workspace Settings (`/{workspace}/settings/...`)
 
@@ -112,7 +114,7 @@ For project creation, use `folders_list` to find a visible destination, then `pr
 | Page | URL Pattern | What's There |
 |------|-------------|--------------|
 | Workflows list | `/{workspace}/workflows` | All workflows, create new |
-| Workflow editor | `/{workspace}/workflows/{workflow-id}` | Visual block editor, JSON editor, preview, test |
+| Workflow editor | `/{workspace}/workflows/{workflowUrl}` | Opens the editor with the Workflow URL slug. Copy Workflow ID gives this slug. |
 
 ### Universe (separate domain)
 

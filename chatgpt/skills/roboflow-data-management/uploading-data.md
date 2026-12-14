@@ -10,7 +10,7 @@
 | MCP signed-URL upload (`image_upload`) | Fallback when you would have to invent `download_url` or `file_id`, or the upload exceeds 1 GB, and the client can ZIP and PUT files, up to 2 GB / 10,000 files per ZIP | Images plus annotations, or MP4/MOV for video-only projects |
 | Cloud storage bucket mirror | Extensive or continuously-growing data already in S3 / GCS | See `skill://roboflow/roboflow-cloud-storage/SKILL.md` |
 | Dataset Upload Workflow Block | Collecting from production Workflows | Programmatic |
-| Universe fork | Starting from a public dataset | Any Universe dataset |
+| Universe fork | Copy a supported public dataset to a new project | For a subset, use [Clone Selected](../roboflow-universe/SKILL.md#forking-a-dataset) in the browser |
 
 **Project image import limits:** Up to 30 MiB per image, at most 16,384 pixels on either side, and at most 178,956,970 decoded pixels. Batch-processing staging has a separate 20 MiB image limit; follow the limits returned for the chosen upload method. Duplicate images are skipped automatically.
 
@@ -24,6 +24,10 @@ images than the source; a `failed` task may also have copied some images.
 Inspect the task result and use `projects_get` to compare the destination image
 count with the expected source count before calling the fork a full copy. If
 the counts cannot be verified, say so.
+
+### Still frames from a video
+
+In the signed-in Agent, sample a ready video by count (one to eight, default three) or provide up to eight distinct timestamps in seconds. Check actual timestamps and partial coverage. For a larger extraction into the Asset Library or an image project, confirm the destination and amount first. Choose a frame count or a rate capped at native FPS. The start is inclusive and the end exclusive. A range can yield at most 1,000 frames. If it contains no frames, adjust the interval with the user. Check the task, saved count and screening before opening the results. Keep the original video for temporal labels.
 
 ### Video Upload
 
@@ -82,7 +86,8 @@ Both flows use the same image and annotation import behavior:
 - **Folders set splits.** A `train/`, `valid/` or `test/` folder (also `training/`, `validation/`, `val/`, `testing/`) anywhere in an image or video's path sets its split. Other files use the `split` argument.
 - **Without upload screening, annotated images go straight into the Dataset.** There is no annotation job to accept, unless the workspace has annotation review turned on (then they wait in a review job). Images without annotations land in a batch (`batch_name`, default "Uploaded via API"). For manual labeling, resolve the imported image IDs and open `annotation_editor_open`; use the task's supported annotation save tool for programmatic labels. Do not add images to the Dataset merely to open or save in the editor.
 - **Duplicates still get their annotations.** An image already in the project is not stored again, but its annotation from the zip is saved. If it already has an annotation, that one is kept and the image is listed in `annotationErrors` as "Image was already annotated"; pass `annotation_overwrite=true` to replace it. Classification labels are always replaced.
-- **A failed chunk is safe to retry.** The zip is processed in chunks. If the status is `failed` with an `uploadErrors` entry like `chunk-0`, that chunk's images may be stored without their annotations. Upload the same zip again: stored images come back as duplicates and their missing annotations are saved. "Image was already annotated" for images that made it the first time is expected.
+- **Inspect `result.uploadErrors[].error` before retrying.** An `Invalid ZIP archive` error requires repairing and rebuilding the ZIP. For an unsafe path, replace absolute entry names or parent-directory segments with relative paths inside the archive. A chunk name such as `chunk-0` alone does not identify a temporary failure.
+- **Reconcile partial uploads.** A failed chunk can leave images stored without labels. Check existing images, labels and staged videos. For a confirmed transient failure, get approval before uploading again. Duplicates can gain missing annotations and classification labels can be replaced. Screening counts are already included in uploaded totals.
 
 ### Hugging Face Parquet in a dataset ZIP
 

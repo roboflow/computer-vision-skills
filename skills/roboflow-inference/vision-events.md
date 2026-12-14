@@ -4,6 +4,12 @@ Events are production inference records grouped into use cases. Discover a use
 case with `vision_events_use_cases_list`, then query with `vision_events_query`.
 These tools read and manage existing events; devices and Workflows produce them.
 
+## Saved date filters
+
+Keep `startDate` and `endDate` in the flat `filters` list. For a fixed instant include `Z` or the intended UTC offset, for example `2026-06-15T09:00:00-07:00`. A date alone can reopen at local midnight and shift when saved in another timezone. Search displays minute precision. For a moving window use a relative value such as `now-7d`.
+
+Filters are shared. Read the current chips and group, confirm what will change and preserve other conditions. After an uncertain save, look up the filter again. Use the returned `savedFilter.id` for the same use case. Empty query results can reflect the workspace lookback limit.
+
 ## Use case folders and access
 
 Use `vision_events_use_cases_list` to find a use case and read its `folderIds`

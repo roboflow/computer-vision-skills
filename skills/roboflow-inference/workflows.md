@@ -46,6 +46,12 @@ only from final, available results. See
 [`workflow-from-eval/search.md`](skill://roboflow/workflow-from-eval/search.md)
 for the Eval decision flow.
 
+### Interpret a saved Eval Run
+
+Use `/{workspace}/workflows/evals/{evalUrl}/runs/{runId}`. Check the saved ranking, selected Check, scored Cases and skipped or failed Executions before naming a winner. A chart can omit candidates without positive cost or timing data. Treat tied or provisional leaders as unresolved.
+
+Compare warm inference on the same server and inputs. The warm-up image is scored but untimed. **Benchmark Request Time** includes the network round trip. Compare credits per Case separately. Running a live comparison incurs fresh inference costs. Confirm the selected candidates and estimate first. If all are skipped, inspect the reasons. Replay requires retained Case inputs.
+
 ### Instant comparisons in the app
 
 In the Roboflow app, compare model candidates or Workflow edits on the same ten labeled images from a project. The app scores their predictions against those labels so you can inspect the ranking and individual images before choosing a candidate. Each candidate runs inference and uses Workflow credits; the comparison disables Workflow sinks so preview runs do not send outputs to external destinations. Results stay in the session unless you choose to keep the comparison as an Eval. Treat this as a quick check on ten images, then validate a choice on more representative cases when needed.
@@ -160,6 +166,8 @@ No explicit edges. Connections are selector strings in step input properties:
 Step names: derive from block type, strip `roboflow_core/` and `@vX`, lowercase with underscores.
 
 ## Authoring & Deployment
+
+**Copy Workflow ID** in the website copies the `url` slug. Use it in `/{workspace}/workflows/{workflowUrl}` and `workflows_run`. Resolve the document `id` separately with `workflows_list` or `workflows_get` for edits. For a display name change, use **Rename Workflow** on the Workflows list. Renaming keeps the slug and does not publish a version.
 
 ### Two ways to author reusable Workflows
 
@@ -315,6 +323,8 @@ The response includes a `workspace` field whose `url` (slug) is what you pass as
 
 ### Preview images and videos
 
+For a saved website Agent run, identify the Workflow and the newest relevant response in that conversation. A refused start can hide an older success. Saved image results retain at most six output images. Check omitted outputs separately and distinguish an unreadable result from an empty prediction. For video, verify the selected interval, processed timestamps and end reason before claiming complete coverage. A warming stream has no confirmed frames yet. Project previews use their configured endpoint. MCP `agent_chat_result` retrieves the API Agent reply, not the browser's saved frames.
+
 For requests such as "try this Workflow on my local video" or "show what this project's endpoint finds," prefer the interactive preview web app over SDK code or a WebRTC session:
 
 | Target | Tool | Target argument |
@@ -331,6 +341,13 @@ For requests such as "try this Workflow on my local video" or "show what this pr
 - Check the tools exposed by the current connection. If the relevant preview tool is unavailable, or the client cannot display the app, use the appropriate Roboflow UI link from `roboflow-product-navigation`. Do not treat a missing preview tool or the image-only `workflows_run` API as a reason to start WebRTC. Use the SDK when the user asks for integration code, and WebRTC for requested streaming integration code or explicit file replay.
 
 ### Managed Cloud Streams
+
+Open `/{workspace}/deployments?tab=cloud-streaming`. Resolve a cloud source separately from any similarly named edge camera.
+
+- **Public Streams.** This card is separate from the workspace source list. Check the catalog if the visible tiles are offline. Opening a shared camera can start a detection preview billed to the viewer's workspace. Explain this and confirm first. An explicit shared-source job needs its own authorization. Verify job history if a source is withdrawn.
+- **Run on This Camera.** In the signed-in Agent, choose a saved Workflow or an eligible trained workspace model and exact version. If both lists are empty, review the [starter cards](workflow-templates.md#cloud-stream-starters). If either list failed, retry that read. The MCP camera preview accepts a saved Workflow. Confirm separately before starting a persistent job.
+- **Cloudflare Stream.** Choose **Add Stream → Cloudflare Stream** if enabled and authorized. Check existing connections before adding one. The workspace limit is ten across providers. Enter provider details only in the setup form. Verify automatic recording and a signing key where required. An idle live input can pass setup before a broadcast. Verify live frames before diagnosing latency.
+- **Recordings.** Check the returned video asset ID, ingestion and indexing. A Data link alone cannot establish that the video is searchable. Recheck the same recording before starting another.
 
 When a user wants an ongoing camera deployment, first resolve the selected
 source and processing location. For an existing edge feed, inspect it with
