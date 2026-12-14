@@ -52,12 +52,14 @@ When helping users estimate costs:
 For Batch Processing, first establish whether the job is newly admitted under
 per-call billing or already has a stored billing policy. Where per-call pricing
 is active and the new image or video job qualifies, standard model calls use
-the current model-specific Serverless rate multiplied by 0.50 for image jobs
-or 0.45 for video jobs, then applicable volume discounts and workspace credit
+the current model-specific Serverless rate multiplied by the applicable
+Batch factor for that job, then volume discounts and workspace credit
 conversion. Worker compute time is not charged on those jobs. Custom Python
 and VLM duration usage retains its ordinary rate without that multiplier; a
 VLM with frames but no duration uses the ordinary per-image fallback rate.
-These multipliers do not establish a fixed credit or dollar estimate: verify
+For SAM3, verify the actual route. Hosted fallback calls may incur the full
+Serverless rate outside the Batch summary. Check video pricing separately.
+For a credit or dollar estimate, verify
 current published model rates, job usage assumptions, rollout eligibility, and
 the workspace's actual billing terms. A new job incompatible with per-call
 billing can receive HTTP 400, while missing regional readiness can produce
@@ -66,6 +68,12 @@ including legacy compute-time billing or an earlier multiplier. The job
 metadata's billing summary does not expose its frozen multiplier, so avoid a
 definitive existing-job quote if the stored policy cannot be verified.
 Replayed hosted calls on unfinished shards can incur additional usage.
+
+## Workspace setup and billing
+
+- **Create a workspace.** Check account permission and whether personal workspace setup is pending. Use the choices offered in the signed-in plan selector. Free Core and trials depend on eligibility. Confirm public visibility before choosing Public. A checkout page alone cannot confirm paid activation. Verify the plan and current workspace slug in **Usage & Plan** before retrying setup.
+- **Attach an existing workspace.** An Organization admin can use `/organizations/{organizationId}/workspaces` → **Add Workspace** for an unattached workspace they own with Manage Billing. Confirm both names and the billing change first. An active, past-due or trialing subscription generally keeps the workspace as payer. Otherwise the Organization pays. Verify the payer and membership before reporting success or retrying.
+- **Read Enterprise usage.** Open `/{workspace}/settings/usage`. For eligible credit contracts, Breakdown includes metered usage from contract start through today or contract end, even across a subscription change. Compare Historical with **Plan Cycle** selected and filters cleared. Other views may show a billing cycle, a filtered interval or a projection. Distinguish a loaded zero from unavailable data. Above-allowance usage alone cannot establish the invoice amount.
 
 ## Where to Check
 

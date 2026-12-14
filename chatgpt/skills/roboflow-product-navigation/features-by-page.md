@@ -13,7 +13,7 @@ Base URL: `https://app.roboflow.com`
 | Upload images/videos from your computer (local files) | `/{ws}/{proj}/upload` | Python SDK: `project.upload(path)`. MCP: prefer `image_upload_files` with host-provided files (images, or MP4/MOV for video-only projects). Fallback: `image_upload` + client ZIP/PUT, or `video_upload` + raw video PUT. Poll `image_upload_status` for ZIPs, then `video_upload_status` for every returned video ID; inspect warnings for skipped media. |
 | Import from S3/GCS/Azure | `/{ws}/{proj}/upload` -> Cloud Import tab | Python SDK with cloud URLs |
 | Import images from cloud storage (S3 / GCS bucket mirror) | `/{ws}/settings/datasources` | MCP: `connect_cloud_storage`; see `skill://roboflow/roboflow-cloud-storage/SKILL.md` |
-| Import from Universe | `/{ws}/{proj}/upload` -> Universe tab | MCP: `universe_search` then fork |
+| Import from Universe | `universe.roboflow.com/{owner}/{project}/browse?clone=true` → **Clone Images → Clone Selected** | Choose a compatible destination. Use `projects_fork` for a whole project. |
 | Upload pre-annotated data | `/{ws}/{proj}/upload` (drag folder with annotations) | Python SDK: `project.upload(path)` auto-detects annotations, MCP: prefer `image_upload_files` with images and annotations (or one ZIP); use `image_upload` + client ZIP/PUT when the host does not supply the files in the `files` input |
 
 ## Annotate
@@ -23,7 +23,7 @@ Base URL: `https://app.roboflow.com`
 | Draw bounding boxes | `/{ws}/{proj}/annotate` | -- |
 | Draw polygons/masks | `/{ws}/{proj}/annotate` (select polygon/mask tool) | -- |
 | Annotate keypoints | `/{ws}/{proj}/annotate` (keypoint project) | -- |
-| Use AI auto-label | `/{ws}/{proj}/annotate/batch/{batchId}/autoLabel` | MCP: `annotations_save` with model predictions |
+| Use AI auto-label | `/{ws}/{proj}/annotate/batch/{batchId}/autoLabel` or `/{ws}/{proj}/annotate/batch/{batchId}/autoLabelVideo` | [Check model eligibility, preview and costs](../roboflow-data-management/labeling.md#auto-label-details) |
 | Use Label Assist (model-assisted) | `/{ws}/{proj}/annotate` -> toggle Label Assist | -- |
 | Use Smart Polygon (SAM) | `/{ws}/{proj}/annotate` -> Smart Polygon tool | -- |
 | Assign labeling to team | `/{ws}/{proj}/annotate/batch/{batchId}/createJob` | MCP: `annotation_jobs_create` |
@@ -76,7 +76,10 @@ Base URL: `https://app.roboflow.com`
 | Run inference on image | `/{ws}/{proj}/deploy` -> Try tab | MCP: `models_infer` |
 | Set up dedicated deployment | `/{ws}/deployments?tab=dedicated` | API |
 | View edge devices and their camera feeds | `/{ws}/deployment-manager/devices` | MCP: `devices_list`, then `devices_streams_list` for the selected device; Cloud Stream preview and recording require a separate cloud source. |
-| Batch processing | `/{ws}/deployments?tab=batch` | -- |
+| Cloud Jobs | `/{ws}/cloud/jobs` or `/{ws}/cloud/jobs?jobId={jobId}` | [Launch, monitor and retrieve results](../roboflow-batch-processing/SKILL.md) |
+| Cloud Streaming | `/{ws}/deployments?tab=cloud-streaming` | [Cloudflare setup, public previews and recordings](../roboflow-inference/workflows.md#managed-cloud-streams) |
+| Device manifests | `/{ws}/deployment-manager/deployments` | [Versions, rollback and offline bundles](../roboflow-inference/devices.md#stage-roll-back-or-remove-a-manifest) |
+| Eval Run results | `/{ws}/workflows/evals/{evalUrl}/runs/{runId}` | [Compare quality, time and cost](../roboflow-inference/workflows.md#interpret-a-saved-eval-run) |
 | Monitor Vision Events by use case, site or station | `/{ws}/vision-events` | Site/station boards appear when admins configure their metadata keys. Counts cover the workspace lookback; trends compare its recent and earlier halves. MCP event search: `vision_events_query` with a use case ID. The leaderboard route requires a Firebase web session. |
 | Upload custom model weights | `/{ws}/{proj}/deploy` -> Upload | Python SDK: `version.deploy(model_type, path)` |
 
@@ -84,12 +87,13 @@ Base URL: `https://app.roboflow.com`
 
 | Intent | Web URL | Alternatives |
 |--------|---------|-------------|
+| Rename a Workflow | `/{ws}/workflows` → Workflow menu → **Rename Workflow** | **Copy Workflow ID** gives the URL slug. Resolve the document ID separately for edits. |
 | Create workflow | `/{ws}/workflows` -> Create | -- |
-| Edit workflow (visual) | `/{ws}/workflows/{id}` | -- |
-| Edit workflow JSON | `/{ws}/workflows/{id}` -> JSON tab | MCP: `workflow_specs_validate` |
-| Test workflow | `/{ws}/workflows/{id}` -> Preview/Test | MCP: `workflows_run` (published version) |
-| Deploy workflow | `/{ws}/workflows/{id}` -> Deploy | Inference SDK, REST API |
-| List available blocks | `/{ws}/workflows/{id}` -> block palette | MCP resource: `roboflow://workflows/blocks` |
+| Edit workflow (visual) | `/{ws}/workflows/{workflowUrl}` | -- |
+| Edit workflow JSON | `/{ws}/workflows/{workflowUrl}` -> JSON tab | MCP: `workflow_specs_validate` |
+| Test workflow | `/{ws}/workflows/{workflowUrl}` -> Preview/Test | MCP: `workflows_run` (published version) |
+| Deploy workflow | `/{ws}/workflows/{workflowUrl}` -> Deploy | Inference SDK, REST API |
+| List available blocks | `/{ws}/workflows/{workflowUrl}` -> block palette | MCP resource: `roboflow://workflows/blocks` |
 
 ## Custom Apps
 
@@ -97,8 +101,10 @@ Base URL: `https://app.roboflow.com`
 |--------|---------|-------------|
 | Find or view a published Custom App | `/{ws}/apps`; published app at `/{ws}/apps/run/{appId}` | `view_apps` grants published-app viewing. MCP: `apps_list`, `apps_read` when available; see `skill://roboflow/roboflow-custom-apps/SKILL.md` |
 | Create or edit a Custom App draft | `/{ws}/apps` -> builder | `manage_apps` grants draft authoring. MCP: `apps_read_source`, `apps_read_contract`, `apps_create`, `apps_write_files` when available; see `skill://roboflow/roboflow-custom-apps/SKILL.md` |
-| Prepare a private draft preview | `/{ws}/apps/preview/{appId}` | `manage_apps` grants draft previews. MCP: `apps_preview` when available; see `skill://roboflow/roboflow-custom-apps/SKILL.md` |
-| Publish a Cloud App | `/{ws}/apps/preview/{appId}` -> Publish | Requires `publish_apps` and a matching ready preview; Agent and OAuth publish calls are disabled. See `skill://roboflow/roboflow-custom-apps/SKILL.md` |
+| Prepare a private draft preview | `/{ws}/apps/preview/{appId}` | Requires `manage_apps`. Use **Edit in Agent** for element selection and **Fix with agent**. |
+| Publish a Cloud App | Apps → Edit in Agent → Publish | Requires a matching ready draft preview, explicit approval and `publish_apps`. The standalone preview cannot publish. |
+| Deploy an Edge App | Apps → Edit in Agent → Deploy | [Check devices and pending approvals](../roboflow-custom-apps/SKILL.md#deploy-an-edge-app) |
+| Attach a workspace | `/organizations/{organizationId}/workspaces` → Add Workspace | [Check ownership and billing](../roboflow-plans-and-pricing/SKILL.md#workspace-setup-and-billing) |
 
 ## Universe (Pretrained Models & Datasets)
 
@@ -107,8 +113,8 @@ Base URL: `https://app.roboflow.com`
 | Search for datasets | `universe.roboflow.com` -> search | MCP: `universe_search` |
 | Search for models | `universe.roboflow.com` -> search (filter: has model) | MCP: `universe_search` |
 | Read an exact public project or version link | `universe.roboflow.com/{user}/{proj}` (optionally `/dataset/{version}` or `/model/{version}`) | MCP: `projects_get(project_id="{user}/{proj}")`; for a named version, `versions_get(project_id="{user}/{proj}", version_number={version})`. Report an unavailable exact link; do not substitute a search result. |
-| Fork dataset to workspace | `universe.roboflow.com/{user}/{proj}` -> Fork | -- |
-| Try a pretrained model | `universe.roboflow.com/{user}/{proj}/model` | MCP: `models_infer` with universe model ID |
+| Fork dataset to workspace | Universe → Download Dataset → Train a model with this dataset | [Check eligibility and copy results](../roboflow-universe/SKILL.md#forking-a-dataset) |
+| Try a pretrained model | Open the verified Universe model project | Copy the exact `modelVersions[].model_id` from `universe_search` with `result_type="model"`. |
 | Download dataset | `universe.roboflow.com/{user}/{proj}` -> Download | Python SDK: `rf.universe(user, proj).version(v).download(fmt)` |
 
 ## Team & Workspace Management

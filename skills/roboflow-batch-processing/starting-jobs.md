@@ -4,8 +4,8 @@
 
 Where per-call Batch billing has been enabled and the job qualifies, newly
 admitted image and video jobs charge standard model calls at 0.50 times the
-applicable Serverless model rate for image jobs and 0.45 times that rate for
-video jobs. These are launch multipliers, not fixed credit prices. The model
+applicable Serverless model rate at the current cutover for both media types.
+Confirm the actual multiplier on the quote for this job. A missing quote leaves cost unknown. The model
 rate depends on the model and current pricing, and eligible volume discounts
 and workspace credit conversion still apply. Worker compute time is not
 charged on these per-call jobs. Custom Python and vision-language model (VLM)
@@ -24,6 +24,10 @@ expose its frozen multiplier. If the stored policy cannot be verified, avoid
 a definitive restart quote. Replayed hosted calls on an unfinished shard can
 be charged again. For a cost estimate, use the `roboflow-plans-and-pricing`
 skill to verify current rates and the workspace's applicable terms.
+
+For **SAM3**, check the published Workflow and actual inference route before quoting the discount. Only eligible segmentation calls routed through Batch receive Batch pricing. Hosted fallback can bill full Serverless rates outside the job summary. Check `sam3_video` separately. Review per-image failures even when the job finishes.
+
+Get approval for the selected inputs, model calls, external writes and cost. After an interrupted upload, check the registered batch, parts and ingest failures. After a lost start response, look up the original job before resubmitting anything. Keep the original ID, Workflow, input name, settings and billing credential. If the published Workflow changed, recheck compatibility and the estimate before starting new work.
 
 CLI, images:
 

@@ -61,6 +61,12 @@ requested edge operation is unavailable, explain the limit and offer the
 device's Camera page when appropriate. Set up a separate cloud source only if
 the user chooses cloud processing.
 
+## USB cameras and triggered streams
+
+For a USB camera, check the reported RFDM version, effective inference settings and pending changes. A numeric index alone does not determine whether privileged inference is required. Check for a device allowlist that excludes cameras first. Otherwise OS Lite and RFDM 0.13.0 or newer normally need no privilege change. Older or unrecognized versions on other devices require privileged inference. Verify the version and settings with the device admin before proposing a change. Explain the effect on isolation and obtain approval for any shared change. Verify the effective settings and a fresh frame from the newly created stream.
+
+For PLC control, choose **Triggered** in the device stream editor and check **Configuration → PLC Relay** for the tag binding to that stream. Creating a triggered stream alone sets no PLC binding. The default mode is continuous. Check all streams sharing the tag and wait for pending configuration before testing. A manual trigger can execute external Workflow actions. Confirm the exact active stream and effects first. A command ID only proves queuing. Verify the matching event before firing again.
+
 ## Secure gateways
 
 `devices_create` accepts `runtime` and `secure_gateway_id`. Creating a device of
@@ -150,6 +156,15 @@ deploy it, or have an authorized user detach the device from its manifest
 before making a direct config change. Do not describe a rejected patch as
 applied. A manifest lock is separate from production approval and maintenance
 window scheduling below.
+
+## Stage, roll back or remove a manifest
+
+Use the signed-in **Deployment Board** at `/{workspace}/deployment-manager/deployments`. Open `/{workspace}/deployment-manager/manifests/{manifestId}` with the saved manifest ID.
+
+- **Stage.** Check the source configuration, pinned Workflow versions and **Save To** destination. Saving a version leaves production devices unchanged. To roll back, select an earlier version. Confirm affected devices, streams and camera replacements before deploying. Check each device for failure, deferral or approval and verify its active version.
+- **Offline Bundle.** Choose a saved edge or AI1 version with device and software management permissions. Secure Gateway manifests are ineligible. Wait for the build and request a fresh link if needed. Jetson OS image downloads are separate.
+- **Detach.** Detaching keeps the current configuration and Workflow versions, removes the manifest lock and can resume automatic updates. Get explicit approval and check both active and pending settings.
+- **Delete Manifest.** Review all attached devices and retained versions. Deleting an unused manifest does not authorize **Detach and Delete**. Resolve conflicts or pending approvals first. A response with `success: false` and remaining counts indicates partial progress. Check the same manifest and approved device scope before continuing. Stop if counts stall. Report completion only on `success: true`.
 
 ## Approval and maintenance windows
 

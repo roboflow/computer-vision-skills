@@ -5,6 +5,12 @@ narrows. Every round is one Run that scores every live candidate on the whole su
 takes up to 400 Executions; keep live candidates at or below 60, and fewer when most of them
 call the same heavy native model.
 
+## Compare saved evidence
+
+Use the same frozen Cases, Check and server for every candidate. Separate pass rate from average score. Read the metric selected on the Run page because large comparisons can open on a different measure. Compare only final results with a measured score and a positive cost on the chosen axis. A default **Improve** target can exist even without a winner.
+
+For credits per Case, divide total credits by completed plus failed Cases for each candidate. Exclude skipped and cancelled Cases. For timing, use `medianRoundTripMs` for request time and check `latencySource` before interpreting `medianLatencyMs` as server inference. Report missing measurements, limited sample sizes and ties.
+
 ## Bulk comparisons of existing candidates
 
 When a ready Eval already has approved Cases and checks, compare a project's finished

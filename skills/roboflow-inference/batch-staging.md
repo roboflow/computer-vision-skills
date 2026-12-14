@@ -11,7 +11,7 @@ A batch holds either images or videos. Two flavors:
 - **Input batches** — what you create with `create-batch-of-images` / `create-batch-of-videos`. Job inputs.
 - **Output batches** — produced automatically by jobs (one per job stage). Often *multipart* (e.g. predictions JSONL + persisted image outputs as separate parts).
 
-`--batch-id` must be lowercase letters with `-` / `_`. Batches expire (see `expiryDate` from `show-batch-details`).
+`--batch-id` accepts 1–64 lowercase letters, digits, `-` or `_`. Batches expire (see `expiryDate` from `show-batch-details`).
 
 > **Agent guidance.** For one-off demo or ad-hoc runs, invent a sensible `--batch-id` and `--batch-name` yourself (e.g. a short descriptor plus a timestamp). For real / production workloads, **ask the user** — they likely have naming conventions (project prefix, date, ticket ID) and/or need the batch findable in the web UI later.
 
@@ -47,6 +47,8 @@ URLs **must be signed URLs from trusted domains** (e.g. presigned S3 / GCS). Pub
 `--notifications-url` registers a webhook for ingest events. `--notification-category` filters categories (`ingest-status`, `files-status`); pass the flag multiple times to select more than one. Both options are **only meaningful for `references-file` and `cloud-storage` ingests** — not for local uploads. Use `--ingest-id` to label the ingest so events are correlatable.
 
 ## Multipart batches
+
+For completed or interrupted Cloud Jobs, [check the actual output batches and parts](../roboflow-batch-processing/SKILL.md#5-download-results). The browser's **Download Cloud Job Data** permission is separate from the MCP credential's `data-staging:read` scope. Job metadata can be visible even when files are unavailable.
 
 Output batches from jobs can have multiple *parts* (e.g. predictions JSONL, persisted image outputs). Filter operations to a part with `--part-name / -pn` on `list-batch-content` and `export-batch`. `list-batch-content` without `--part-name` returns metadata across all parts.
 

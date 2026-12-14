@@ -151,6 +151,16 @@ The version response includes model performance metrics (`map`, `precision`, `re
 | POST | `/{workspace}/createWorkflow` | Create a new workflow |
 | POST | `/{workspace}/updateWorkflow` | Update a workflow |
 
+## Workspace metrics
+
+Use `GET /{workspace}/metrics/catalog` to check the available metrics, dimensions and filters. Send `queries` with `metric`, optional `groupBy` and `filters`, and the chosen `startDate` and `endDate` to `POST /{workspace}/metrics/query`. Use `workspace-stats:read`. Queries require access across the workspace. An OAuth member also needs View Stats and access to every folder.
+
+- `inference.frames` counts Workflow and direct inference frames. `trainings.runs` counts successful runs.
+- `people.firstVisits` counts new visitors in the interval. `people.firstVisitsBefore` counts those who arrived earlier.
+- `people.activeBuilders` and `projects.active` count distinct people or projects in each group. Summing daily values can count the same entity twice.
+
+Check the period, filters and returned groups. A refused or incomplete read cannot establish zero activity. Use billing records for charges.
+
 ## Organization API
 
 The public Organization API at `https://api.roboflow.com/organizations` uses an **Organization API key** in `Authorization: Bearer <key>`. This key is separate from workspace and personal API keys and from MCP credentials. Do not send it as `?api_key=`, in a request body, or through the workspace MCP `api_keys_*` tools. An Organization admin creates the key in the Organization dashboard; its full `rf_org_...` value is shown only at creation. An Organization can have at most two active keys.

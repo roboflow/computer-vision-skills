@@ -125,6 +125,10 @@ imply a different rule ("possession on close-ups too"), update the Goal Card wor
 every example the rule touches, and show the affected answers for confirmation. Keep
 unconfirmed proposals `incomplete`; set `ground_truth_state: "complete"` after confirmation.
 
+## Mask Label Assist
+
+Open `/{workspace}/workflows/evals/{evalUrl}/label?mode=edit` and select the Case by ID. Confirm costs before **Auto-annotate**, including repeat requests. Check which model supplied each field in a mixed response. Invalid or empty masks may be filtered out even when another field succeeds. Inspect the class, image and existing draft before accepting an empty result or replacing prior work. Verify the saved Case after an interrupted edit.
+
 ## Slices
 
 Add a slice per answer value (for labels and booleans), one for "not applicable" examples

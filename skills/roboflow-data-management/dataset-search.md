@@ -6,6 +6,12 @@ The MCP `images_search` tool does not parse RoboQL. Its query is semantic text t
 
 For videos, pass `media_types=["video"]` to either search tool (both default to images only). `images_search(project_id, class_name="running", media_types=["video"])` can find videos with a segment labeled `running`. With `images_workspace_search`, use `project:<slug> class:running` or `project:<slug> min-annotations:2` and the same `media_types` argument. Class and annotation-count filters count labeled video segments, one annotation per segment; per-frame boxes are not indexed for search. A video without labeled segments does not match `class:null` or these annotation-count filters.
 
+### Vector collections
+
+Where available, a collection indexes a project, batch or annotation job for repeated similarity searches. Confirm the exact source and potential embedding costs before creating or syncing one. A completed sync updates membership. Loading the index is a separate step, even with automatic loading enabled. Check `hotState` for `hot` before searching. If it is cold or a load failed, inspect the task and confirm before reloading.
+
+Verify each hit against current source membership and the caller's media access before showing it. If none qualify, report that result for this search. Offer a fresh sync or a separate project search when appropriate.
+
 ### Restricted media in search and exports
 
 Media can be restricted to workspace auth groups. `images_search` and `images_workspace_search` return only media visible to the caller; an omitted result or a lower count does not prove that an image is absent from the project. A direct image read may return 404 for restricted media, just as it does for a missing image. A project-wide or version export, including `versions_export`, may return 403 if the project contains media the caller cannot see. Report the access limit and ask a workspace administrator to review the caller's group access when a complete result is needed. Do not try another API key to bypass the restriction. Changing media restrictions is an app-session action, not an MCP tool.

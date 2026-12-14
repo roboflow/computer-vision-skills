@@ -30,9 +30,19 @@ Call `apps_preview(app_id, commit, idempotency_key)` for the exact saved draft c
 
 Native preview-update routes require a builder session grant and are not a substitute for `apps_preview`.
 
+## Select elements and diagnose a preview
+
+In **Edit in Agent**, use **Select Elements** to identify the intended control. A queued message keeps the selection it was sent with. Recheck the current app, draft commit, source and unique target before editing. If the target moved or several match, ask for a fresh selection.
+
+Runtime errors stay in the browser until the user clicks **Fix with agent**. That sends a limited batch for the active app and commit. Check the current preview, relevant Workflow and inputs before proposing a repair. A missing error report cannot establish a successful render. Wait for any background edit to finish before opening the saved app. The signed-in Agent can show the existing tab or an open card. MCP provides no equivalent open action.
+
+## Simulate an Edge App
+
+In the Edge preview, choose **Device Simulator → Import from Vision Events**. Verify the use case and event access, then choose Append or Replace. Append deduplicates by event ID. The simulator retains up to 500 recent events, so inspect what was actually kept. An empty read leaves the store unchanged. Saving a shared scenario is a separate change and needs confirmation.
+
 ## Publish a Cloud App
 
-Publication is an explicit action in the signed-in Roboflow Apps builder at `/{workspace}/apps/preview/{appId}`, from a ready, matching draft preview, for a member with `publish_apps`. Ask for the user's authorization before making the app live. The UI queues a build for the exact saved and previewed commit; a queued or completed build is not proof that it is currently live. Check the publication status and app summary for matching `publishedBuildId` and `publishedCommit`. A stale draft, preview, or live build pointer requires reviewing current state before another attempt. Edge Apps use a separate device deployment flow and cannot publish to the Cloud runtime.
+Open `/{workspace}/apps` → **Edit in Agent**. A member with `publish_apps` can choose **Publish** from the ready preview of the matching draft in that conversation. The standalone `/{workspace}/apps/preview/{appId}` page is for preview only. Ask for the user's authorization before making the app live. The UI queues a build for the exact saved and previewed commit; a queued or completed build is not proof that it is currently live. Check the publication status and app summary for matching `publishedBuildId` and `publishedCommit`. A stale draft, preview, or live build pointer requires reviewing current state before another attempt. Edge Apps use a separate device deployment flow and cannot publish to the Cloud runtime.
 
 Agent and OAuth publish calls are disabled, even for a user with `publish_apps` and the corresponding OAuth scope: they return `publishing_disabled` after authorization. Do not attempt to publish through MCP or an OAuth route, and do not treat `manage_apps` as permission to publish. Direct the authorized user to the signed-in builder for the final publish action.
 
@@ -40,6 +50,10 @@ Agent and OAuth publish calls are disabled, even for a user with `publish_apps` 
 
 Edge apps go to devices from the signed-in builder's **Deploy** dialog; there is no MCP deploy tool. Deploy builds the saved draft (reusing the published build when it is current) and then updates the devices the user picks. A device marked **Update Available** runs an older build. Edge apps need Deployment Manager access.
 
+Use **Edit in Agent** and check that the saved commit has a ready preview. Review every selected device and the effect of replacing its running build before asking for approval. Check each device after dispatch. A built app or pending approval is insufficient evidence of installation. After an interrupted update or removal, inspect device status before retrying.
+
 ## Delete an app
 
 Deleting a Custom App is permanent: it unpublishes the app, stops its URL and removes its stored builds and device revisions. It needs `manage_apps`, and an OAuth client needs the separate `apps:delete` scope. There is no MCP tool for it. Confirm with the user that they mean to delete it; they delete it in the web app, typing a confirmation in the delete dialog.
+
+If workspace deletion reports `WORKSPACE_HAS_APPS`, review the remaining apps and device impact with the owner. Confirm each removal separately. Check the directory again after uncertain results. Ask support about inaccessible blockers instead of assuming an empty visible list clears the workspace.

@@ -1,5 +1,9 @@
 # 4. Monitor
 
+Open `/{workspace}/cloud/jobs` or use `?jobId={jobId}` for a confirmed registration. Follow job-list pagination even through empty pages. An upload receipt or task ID alone cannot identify a registered job.
+
+`inputItemCount` is a registration snapshot for the selected batch or part. Preserve a reported zero and leave missing counts unknown. Compare stage progress, failures and actual output batches to determine coverage. When recovery is pending or active, the previous attempt can still show a terminal status. Wait for recovery before interpreting results or restarting.
+
 ```bash
 inference rf-cloud batch-processing show-job-details --job-id my-job
 inference rf-cloud batch-processing fetch-logs --job-id my-job

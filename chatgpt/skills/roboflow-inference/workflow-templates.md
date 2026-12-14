@@ -9,7 +9,7 @@ Quick-reference catalog of built-in workflow templates. Use these as starting po
 | Template | Use Case | Key Blocks | Input -> Output |
 |----------|----------|------------|-----------------|
 | **detect-count-common-objects** | Count everyday objects (people, cars, trucks) with class filter | `[Object Detection Model]` `[Bounding Box Visualization]` `[Label Visualization]` `[Property Definition]` | Image -> annotated image, count, predictions |
-| **vehicle-detection** | Count and locate vehicles for traffic/parking monitoring | `[Object Detection Model]` `[Bounding Box Visualization]` `[Label Visualization]` `[Property Definition]` | Image -> annotated image, vehicle count, predictions |
+| **vehicle-detection** | Count cars, trucks, buses, motorcycles and bicycles with RF-DETR Medium | `[Object Detection Model]` `[Bounding Box Visualization]` `[Label Visualization]` | Annotated image and predictions |
 | **people-detection** | Detect and count people for security/retail analytics | `[Object Detection Model]` `[Bounding Box Visualization]` `[Label Visualization]` `[Property Definition]` | Image -> annotated image, people count, predictions |
 | **pothole-detection** | Detect road potholes for infrastructure monitoring | `[Object Detection Model]` `[Bounding Box Visualization]` `[Label Visualization]` `[Property Definition]` | Image -> annotated image, pothole count, predictions |
 | **detect-and-count-fish** | Count fish using zero-shot detection (no custom model needed) | `[YOLO-World Model]` `[Bounding Box Visualization]` `[Label Visualization]` `[Property Definition]` | Image -> annotated image, fish count, predictions |
@@ -55,8 +55,8 @@ Quick-reference catalog of built-in workflow templates. Use these as starting po
 
 | Template | Use Case | Key Blocks | Input -> Output |
 |----------|----------|------------|-----------------|
-| **blur-faces** | Anonymize faces for privacy compliance | `[Object Detection Model]` `[Blur Visualization]` `[Bounding Box Visualization]` | Image -> blurred image, bbox image (for review), predictions |
-| **fire-detection** | Detect fire/smoke using fine-tuned + zero-shot models in parallel | `[Object Detection Model]` `[YOLO-World Model]` `[Bounding Box Visualization]` `[Label Visualization]` | Image -> two annotated images (fine-tuned vs zero-shot), both predictions |
+| **blur-faces** | Blur faces with the SAM 3 prompt `face` | `[SAM 3]` `[Blur Visualization]` `[Bounding Box Visualization]` | Blurred image, review image and predictions |
+| **fire-detection** | Detect fire and smoke with two prompts | `[SAM 3]` `[Bounding Box Visualization]` `[Label Visualization]` | Annotated image and predictions |
 
 ## Data Collection
 
@@ -70,6 +70,10 @@ Quick-reference catalog of built-in workflow templates. Use these as starting po
 |----------|----------|------------|-----------------|
 | **animal-detection** | Compare COCO model vs YOLO World zero-shot on configurable species list | `[Object Detection Model]` `[YOLO-World Model]` `[Bounding Box Visualization]` `[Label Visualization]` `[Property Definition]` | Image + species list + confidence -> per-model annotated images, counts, predictions |
 
+## Cloud Stream starters
+
+The Workflow cards offer Blur Faces, Count Common Objects, Detect Vehicles and Detect Fire. The model starter cards create a Workflow using RF-DETR, YOLO26 or SAM 3. Time in Zone and Count Line Crossings require drawing a zone or line first. Check the saved Workflow and active camera jobs after an interrupted save. Opening a template alone does not start a job.
+
 ## Block Index
 
 All blocks referenced across templates:
@@ -80,7 +84,8 @@ All blocks referenced across templates:
 | `[Instance Segmentation Model]` | model | bg-removal, branching, animal-classifier |
 | `[Single-Label Classification Model]` | model | branching, animal-classifier, recognize-emotions |
 | `[Segment Anything 2 Model]` | model | sam2 |
-| `[YOLO-World Model]` | model | animal-detection, fire-detection, detect-and-count-fish |
+| `[YOLO-World Model]` | model | animal-detection, detect-and-count-fish |
+| `[SAM 3]` | model | blur-faces, fire-detection |
 | `[OpenAI]` | model | read-license-plates (OCR) |
 | `[Bounding Box Visualization]` | visualization | Most templates |
 | `[Label Visualization]` | visualization | Most templates |
