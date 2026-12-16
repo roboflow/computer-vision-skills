@@ -1,6 +1,6 @@
 ---
 name: roboflow-universe
-description: Use when searching for or using public datasets/models on Roboflow Universe (universe.roboflow.com), the open repository of 1M+ computer vision datasets and 50K+ pre-trained models.
+description: Search Roboflow Universe for public computer vision datasets and pretrained models. Compare object detectors by class coverage, available model versions and license. Use public project links to inspect, fork or export datasets.
 ---
 
 > **For agents:** This skill is authored in [`roboflow/computer-vision-skills`](https://github.com/roboflow/computer-vision-skills). If your client already has it loaded as a skill (for example from a Roboflow plugin), use that copy. The `skill://roboflow/<name>/SKILL.md` MCP resources serve the same skills for clients that don't have them loaded.
@@ -28,6 +28,8 @@ Keep the exact owner and project from `https://universe.roboflow.com/{owner}/{pr
 Use `universe_search` to discover datasets/models when the user asks for alternatives or describes a topic without an exact project link. Pass a descriptive query (e.g. "hard hat detection construction site").
 
 When someone must **choose a dataset after seeing it** (previews, classes, license, image counts), share the Universe links from the results so they can browse the listings before deciding.
+
+For “find a pretrained detector for people and forklifts,” try `universe_search(query="warehouse object detection class:person,forklift", result_type="model")`. Check both labels in each candidate and verify a runnable `model_id` in `modelVersions`. Compare the returned project links, classes and license information, flagging missing terms. If only partial matches are available, say which class is missing. A comparison alone requires no fork, training or endpoint change.
 
 ### Web Search
 

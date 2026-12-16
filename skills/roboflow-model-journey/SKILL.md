@@ -1,6 +1,6 @@
 ---
 name: roboflow-model-journey
-description: Use when a user wants a model that detects, segments, or classifies something without training first. Covers choosing the model, trying it, and putting it on a project's live endpoint (Project Deployment).
+description: Choose and try a model on a sample without training first. Use for object detection, segmentation or classification when the user wants to see what works on their images, or to configure a project’s live endpoint (Project Deployment).
 ---
 
 > **For agents:** This skill is authored in [`roboflow/computer-vision-skills`](https://github.com/roboflow/computer-vision-skills). If your client already has it loaded as a skill (for example from a Roboflow plugin), use that copy. The `skill://roboflow/<name>/SKILL.md` MCP resources serve the same skills for clients that don't have them loaded.
@@ -60,6 +60,8 @@ Ordinary model testing needs no endpoint configuration. Never set an endpoint mo
 
 - `models_infer`: a trained model id or pretrained alias on one image; returns JSON predictions.
 - `autolabel_preview`: a foundation model from `autolabel_models_list` on one image of a project.
+
+For “try an off-the-shelf forklift detector on this frame,” use [Universe](../roboflow-universe/SKILL.md#searching-universe) to find a requested public model. Check the forklift class and exact model ID. Test the selected frame with `models_infer` and report predictions and any obvious misses. A successful example says little about accuracy across cameras. Stop after the test unless the user requested another step.
 
 ## 4. Put it on the endpoint
 

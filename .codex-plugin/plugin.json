@@ -1,7 +1,7 @@
 {
   "name": "roboflow",
   "version": "1.0.22",
-  "description": "Roboflow computer vision skills and MCP tools for datasets, annotation, training, workflows, inference, and deployment.",
+  "description": "Find object detectors, label images, train and evaluate computer vision models, and build video workflows.",
   "author": {
     "name": "Roboflow",
     "url": "https://roboflow.com/"
@@ -12,6 +12,9 @@
   "keywords": [
     "roboflow",
     "computer-vision",
+    "object-detection",
+    "video-analysis",
+    "model-evaluation",
     "datasets",
     "annotation",
     "training",
@@ -23,8 +26,8 @@
   "mcpServers": "./.mcp.json",
   "interface": {
     "displayName": "Roboflow",
-    "shortDescription": "Build computer vision projects with Roboflow",
-    "longDescription": "Use Roboflow skills and MCP tools to create datasets, manage annotations, train and evaluate models, run Workflows, deploy inference, use Universe, and navigate Roboflow product APIs.",
+    "shortDescription": "Build computer vision models",
+    "longDescription": "Find pretrained object detectors, label images, train a custom computer vision model and test it on new photos. Compare classes and licenses on Roboflow Universe, preview annotations and review missed defects before retraining.\n\nBuild a video Workflow to count vehicles crossing a line. For sponsor logo exposure, test a detector on a sample clip first. Measuring screen time requires combining timestamped detections and checking the results against the footage.\n\nConnect a Roboflow account and select a workspace. Your existing permissions apply. Training, auto-labeling and deployment can use workspace credits.",
     "developerName": "Roboflow",
     "category": "Coding",
     "capabilities": [
@@ -35,9 +38,9 @@
     "privacyPolicyURL": "https://roboflow.com/privacy",
     "termsOfServiceURL": "https://roboflow.com/terms",
     "defaultPrompt": [
-      "Build a Roboflow project for my computer vision use case",
-      "Run inference or a Workflow with Roboflow MCP",
-      "Improve my model accuracy and data pipeline"
+      "Find a pretrained model that detects both people and forklifts. Compare its classes and license with one alternative.",
+      "Preview labels on one image from my project and let me review them before any batch job.",
+      "Help me count cars crossing a line in a video. Ask for a sample and the direction to count first."
     ],
     "brandColor": "#6A5CFF",
     "screenshots": []

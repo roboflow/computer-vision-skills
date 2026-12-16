@@ -1,8 +1,18 @@
 # Roboflow Agent Plugin
 
-Agent-ready Roboflow plugin that contains skills and MCP configuration for computer vision workflows: data management, training, evaluation, inference, model selection, Workflows, Universe, plans, and Roboflow platform APIs.
+Find a pretrained object detector, label images, train and evaluate computer vision models, or build a Workflow to analyze video. The plugin connects your assistant to Roboflow through MCP.
 
 Install the official Roboflow plugin for your client to connect your Workspace and use Roboflow's computer vision skills.
+
+## Try a computer vision task
+
+| Ask your assistant | What to check |
+|---|---|
+| Find a pretrained model that detects both people and forklifts. | [Compare the classes, license and available versions](skills/roboflow-universe/SKILL.md#searching-universe) before testing one frame. |
+| Preview labels on one conveyor image before I label the batch. | [Review the predictions](skills/roboflow-data-management/SKILL.md#auto-label-batches) for missed or duplicate boxes. Starting a batch requires separate approval. |
+| Which defects does my detector miss most often? | [Inspect the evaluation](skills/roboflow-training-and-evaluation/model-diagnosis.md#defect-detection) for missed scratches and dents, then review examples before retraining. |
+| Count trucks entering the yard in this clip. | [Test a line crossing](skills/roboflow-inference/video-measurement.md#count-vehicles-crossing-a-line) in the requested direction and compare it with a manual count. |
+| How long is each sponsor logo visible in a baseball game? | [Check logo detections on a short clip](skills/roboflow-inference/video-measurement.md#measure-sponsor-logo-exposure) and combine overlapping intervals for each sponsor. |
 
 ## Install as a plugin
 

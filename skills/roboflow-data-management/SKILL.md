@@ -1,6 +1,6 @@
 ---
 name: roboflow-data-management
-description: Upload images or videos; manually annotate, correct or review image labels and Auto Label results; organize Roboflow projects, batches, datasets, tags, splits and versions; search with RoboQL.
+description: Label images, preview automatic annotations on one image before a batch, or correct missed boxes and review Auto Label results. Upload images or videos, organize Roboflow projects, datasets, tags, splits and versions, and search with RoboQL.
 ---
 
 > **For agents:** This skill is authored in [`roboflow/computer-vision-skills`](https://github.com/roboflow/computer-vision-skills). If your client already has it loaded as a skill (for example from a Roboflow plugin), use that copy. The `skill://roboflow/<name>/SKILL.md` MCP resources serve the same skills for clients that don't have them loaded.
@@ -8,6 +8,8 @@ description: Upload images or videos; manually annotate, correct or review image
 # Data Management on Roboflow
 
 ## Auto Label batches
+
+For “preview one conveyor image before labeling the rest,” confirm the target classes and use one selected image. Report predicted labels, counts, missing classes and any errors. Ask the user to check for missed or duplicate boxes. Stop at the preview. A request to correct existing labels goes to [manual annotation](#manual-annotation-in-chat).
 
 For image batches, use `autolabel_models_list` to check compatible, available models and current per-image charges. Check for provider charges before previewing. Use `autolabel_preview` on a representative image or the website’s longer preview for Nano Banana 3, then start the chosen model with `autolabel_start` after approval for the paid job. Keypoint projects need a keypoint-compatible catalog entry or trained model and project skeletons. Supported catalog models can take labeled Dataset image IDs in `reference_examples`. A saved Workflow job uses `model_type="workflow"`, its URL slug, `workflow_output`, and `class_mapping`; inspect its published version and try a sample with `workflows_run`.
 

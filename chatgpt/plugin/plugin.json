@@ -2,7 +2,7 @@
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "roboflow-computer-vision",
   "version": "1.1.0",
-  "description": "Roboflow computer vision tools and workflow skills for datasets, annotation, training, inference, and deployment.",
+  "description": "Find object detectors, label images, train and evaluate computer vision models, and build video workflows.",
   "author": {
     "name": "Roboflow, Inc.",
     "url": "https://roboflow.com"
@@ -12,8 +12,8 @@
     "com.openai": {
       "interface": {
         "displayName": "Roboflow",
-        "shortDescription": "AI for the physical world",
-        "longDescription": "Roboflow turns images and videos into intelligence. Go from idea to production right from the conversation: find a ready-made model or train one on your images, build vision applications, and deploy them as an API or on your own devices. Roboflow is an end-to-end platform for vision AI.\n\nRoboflow works inside the workspaces your connected account can access, with the same permissions. Training, auto labeling, and deployments use your workspace credits. A Roboflow account is required.",
+        "shortDescription": "Build computer vision models",
+        "longDescription": "Find pretrained object detectors, label images, train a custom computer vision model and test it on new photos. Compare classes and licenses on Roboflow Universe, preview annotations and review missed defects before retraining.\n\nBuild a video Workflow to count vehicles crossing a line. For sponsor logo exposure, test a detector on a sample clip first. Measuring screen time requires combining timestamped detections and checking the results against the footage.\n\nConnect a Roboflow account and select a workspace. Your existing permissions apply. Training, auto-labeling and deployment can use workspace credits.",
         "developerName": "Roboflow, Inc.",
         "category": "Developer Tools",
         "capabilities": [],
@@ -24,9 +24,9 @@
         "logo": "./assets/roboflow-icon.png",
         "composerIcon": "./assets/roboflow-icon.png",
         "defaultPrompt": [
-          "Find a pretrained model to detect hard hats",
-          "Train a model to count cars in my parking lot video",
-          "Show my Roboflow projects and their image counts"
+          "Find a pretrained model that detects both people and forklifts. Compare its classes and license with one alternative.",
+          "Preview labels on one image from my project and let me review them before any batch job.",
+          "Help me count cars crossing a line in a video. Ask for a sample and the direction to count first."
         ],
         "brandColor": "#6706CE",
         "brandColorDark": "#8315F9"

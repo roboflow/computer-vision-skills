@@ -1,5 +1,13 @@
 # Releasing a ChatGPT plugin version
 
+## Check the published package before a listing update
+
+Compare the latest published ZIP and any pending draft in the OpenAI dashboard
+with this checkout. Check the version, MCP URL and whether the ZIP bundles
+skills. The local build includes skills. If the published package loads skills
+through MCP alone, confirm the intended layout before submitting a copy change.
+Verify the server's pinned skills separately and choose an unused release version.
+
 ## MCP endpoint migration
 
 The packaged connection now uses `https://mcp.roboflow.com/mcp`. Before publishing
@@ -18,13 +26,13 @@ connections have moved. See the server PR's migration guide for acceptance check
 
 ## When you need a new version
 
-The plugin ZIP bundles the skills and the listing. The tools come from the live MCP server.
+The repository build bundles the skills and the listing. The tools come from the live MCP server.
 
 | Change | New plugin version? |
 |---|---|
 | New tool, new MCP App, or a changed tool description in roboflow-mcp | No. Deploy roboflow-mcp; ChatGPT sees it after OpenAI's automated checks. |
 | A tool hidden on `/openai/mcp` (`surfaces.py`) | Only if a skill in the package names it. Once `chatgpt/tools.json` is updated from `surfaces.py` (step 1), the build fails until the text is fixed. |
-| A skill edited, added or removed in `skills/` | Yes. ChatGPT only gets skill text from the ZIP. |
+| A skill edited, added or removed in `skills/` | Yes for bundled skills. For MCP-only delivery, verify the deployed server revision. |
 | Listing changes: description, starter prompts, icon, test cases | Yes. |
 | Teaching the skills to use a new tool or App | Yes, since that's skill text. The tool itself already works without it. |
 

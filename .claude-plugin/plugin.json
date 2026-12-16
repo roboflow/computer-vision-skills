@@ -1,7 +1,7 @@
 {
   "name": "roboflow",
   "version": "1.0.22",
-  "description": "Roboflow computer vision skills and MCP tools for datasets, annotation, training, workflows, inference, and deployment.",
+  "description": "Find object detectors, label images, train and evaluate computer vision models, and build video workflows.",
   "author": {
     "name": "Roboflow",
     "url": "https://roboflow.com/"
@@ -12,6 +12,9 @@
   "keywords": [
     "roboflow",
     "computer-vision",
+    "object-detection",
+    "video-analysis",
+    "model-evaluation",
     "datasets",
     "annotation",
     "training",

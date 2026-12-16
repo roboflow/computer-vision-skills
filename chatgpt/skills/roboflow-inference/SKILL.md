@@ -1,6 +1,6 @@
 ---
 name: roboflow-inference
-description: Visually test models and Workflows on images or recorded video; connect and preview live cameras; choose inference or deployment tools; inspect devices and Vision Events. For raw API hosts, auth and response formats, see roboflow-api-reference.
+description: Test object detectors and Roboflow Workflows on images or video. Count vehicles crossing a line, track objects or estimate sponsor logo screen time from timestamped detections. Preview live cameras, deploy inference and inspect devices or Vision Events. For API formats, see roboflow-api-reference.
 ---
 
 > **Preview first for visual testing.** When the user wants to try a saved Workflow or a project's endpoint on an image or video, use the interactive web apps: **`workflows_preview`** for the Workflow, **`project_deployment_preview`** for the project endpoint. A local video file is not a request for streaming code. See [workflows](./workflows.md#preview-images-and-videos) for media upload, clip limits, and clients without the preview app.
@@ -28,6 +28,10 @@ has requested that action and the source and destination have been checked.
 > `workflows_run` executes the latest published version, not an unpublished draft. Draft testing does not require publishing. See [workflows](./workflows.md) "Authoring & Deployment" for the full flow.
 
 > **For live cameras:** resolve whether the selected feed runs on an edge device or is a Cloud Stream source before opening a camera app or starting processing. Use the current request, recent selection and device/stream state; a newer explicit selection takes precedence. RTSP or camera type alone does not identify the processing location. For an existing edge feed, use `devices_list` and `devices_streams_list` as needed, then the supported device tools; see [devices](./devices.md). For a cloud source, use `streams_connect` to connect or watch it, then `streams_preview` to test a Workflow on that session. Read `skill://roboflow-apps/stream-preview/SKILL.md`; reuse an open card for changes and playback diagnosis. Ongoing cloud deployments use [managed Cloud Streams](./workflows.md#managed-cloud-streams). If the target remains ambiguous, ask one focused edge-versus-cloud question before opening a connection flow or starting processing. A request to connect a new camera with no edge clues can use cloud setup. Use WebRTC/SDK code when integration code or explicit file replay is requested. Ordinary recorded-file tests use the image/video preview apps.
+
+## Measuring events in recorded video
+
+For “count trucks entering the yard” or “how long was each sponsor logo visible?”, use [video measurement](./video-measurement.md). Test a representative clip against a manual count or labeled intervals before processing the full recording.
 
 ## Devices and production events
 
