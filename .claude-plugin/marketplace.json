@@ -7,7 +7,7 @@
   "plugins": [
     {
       "name": "roboflow",
-      "description": "Roboflow computer vision skills and MCP tools for datasets, annotation, training, workflows, inference, and deployment.",
+      "description": "Find object detectors, label images, train and evaluate computer vision models, and build video workflows.",
       "author": {
         "name": "Roboflow"
       },

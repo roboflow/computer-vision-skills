@@ -14,6 +14,14 @@ Two rules:
 
 This page is the entry point when a user asks "why is my model bad" or "how do I improve it". The companion `skill://roboflow/roboflow-training-and-evaluation/improvement-playbook.md` is the compact version: a decision tree for a fast answer, the short tables for reading an evaluation, and the training-side fixes (Insufficient Data, Class Imbalance, Wrong Augmentation, Overfitting, Architecture Switching, Instant vs Full Training). This page is the long form behind each branch of that tree; sections below name the playbook section that holds the fix.
 
+## Defect detection
+
+For a new inspection project, agree on what counts as a scratch or dent and whether the user needs locations or just a pass/fail decision. For detection, label visible defects consistently and include verified defect-free parts. Keep every view of a given part in one split. Hold out examples from representative cameras and lighting.
+
+For “which defects does my detector miss most often?”, find the completed evaluation for the requested model and dataset version. State the split and threshold. Use the confusion matrix to distinguish missed detections from defects confused with another class. Check counts against the corresponding image predictions and flag partial results. Report miss rates alongside counts when denominators are available. A rare class can have the highest miss rate and few misses.
+
+Inspect examples with `model_evals_get_image_predictions` at the same split and threshold when available. Verify the labels and predictions before naming a cause. Report false rejects on good parts separately when part-level outcomes are available. If evaluation data is missing, explain what is needed. Ask before starting a paid evaluation or retraining.
+
 ## Comparing candidates
 
 The app's instant comparison scores model candidates on the same ten labeled project images and lets you inspect their predictions side by side. Each candidate consumes Workflow credits. Use the result to spot differences, then check whether they hold on more representative labeled images before selecting a model. The comparison runs in a browser session; it is not an MCP tool or a replacement for a full Model Evaluation.

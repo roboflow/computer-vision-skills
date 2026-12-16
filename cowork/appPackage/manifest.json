@@ -14,8 +14,8 @@
     "full": "Roboflow for Copilot Cowork"
   },
   "description": {
-    "short": "Build and operate computer vision projects with Roboflow.",
-    "full": "Roboflow skills and authenticated tools for managing computer vision datasets, annotations, models, training, Workflows, inference, and deployments in Copilot Cowork."
+    "short": "Label images, train object detectors and test computer vision models.",
+    "full": "Find pretrained models on Roboflow Universe, review annotations, train a defect detector or build a video Workflow to count vehicles crossing a line. Connect a Roboflow account to use your workspace. Training, auto-labeling and deployment can use workspace credits."
   },
   "icons": {
     "color": "color.png",

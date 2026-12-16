@@ -20,7 +20,7 @@ class BuildTests(unittest.TestCase):
         shutil.copytree(source / "chatgpt", self.root / "chatgpt",
                         ignore=shutil.ignore_patterns("build", "__pycache__"))
         shutil.copytree(source / "skills", self.root / "skills")
-        self.tools = json.loads((self.root / "chatgpt/tools.json").read_text())
+        self.tools = json.loads((self.root / "chatgpt/tools.json").read_text(encoding="utf-8"))
 
     def write(self, relative, text):
         path = self.root / relative
@@ -53,7 +53,7 @@ class BuildTests(unittest.TestCase):
 
     def test_legacy_or_incorrect_mcp_endpoint_is_rejected(self):
         path = self.root / "chatgpt/plugin/mcp.json"
-        configuration = json.loads(path.read_text())
+        configuration = json.loads(path.read_text(encoding="utf-8"))
         for url in (
             "https://mcp.roboflow.com/openai/mcp",
             "http://mcp.roboflow.com/mcp",
@@ -61,7 +61,7 @@ class BuildTests(unittest.TestCase):
         ):
             with self.subTest(url=url):
                 configuration["mcpServers"]["roboflow"]["url"] = url
-                path.write_text(json.dumps(configuration))
+                path.write_text(json.dumps(configuration), encoding="utf-8")
                 with self.assertRaisesRegex(ValueError, "one server at https://mcp.roboflow.com/mcp"):
                     build(self.root)
 
@@ -76,16 +76,17 @@ class BuildTests(unittest.TestCase):
 
     def test_old_skill_uri_fails(self):
         path = self.root / "skills/roboflow-universe/SKILL.md"
-        path.write_text(path.read_text() + "\nRead `roboflow://skills/roboflow-inference/SKILL`.\n")
+        text = path.read_text(encoding="utf-8")
+        path.write_text(text + "\nRead `roboflow://skills/roboflow-inference/SKILL`.\n", encoding="utf-8")
         with self.assertRaisesRegex(ValueError, "old skill address"):
             build(self.root)
 
     def test_canonical_uri_to_missing_or_excluded_file_fails(self):
         path = self.root / "skills/roboflow-universe/SKILL.md"
-        original = path.read_text()
+        original = path.read_text(encoding="utf-8")
         for target in ("does-not-exist/SKILL.md", "workflow-from-eval/SKILL.md"):
             with self.subTest(target=target):
-                path.write_text(original + f"\nRead `skill://roboflow/{target}`.\n")
+                path.write_text(original + f"\nRead `skill://roboflow/{target}`.\n", encoding="utf-8")
                 with self.assertRaisesRegex(ValueError, "not in the package"):
                     build(self.root)
 
@@ -97,7 +98,7 @@ class BuildTests(unittest.TestCase):
     def test_hidden_tool_name_fails(self):
         hidden = self.tools["hidden"][0]
         path = self.root / "skills/roboflow-universe/SKILL.md"
-        path.write_text(path.read_text() + f"\nCall `{hidden}` first.\n")
+        path.write_text(path.read_text(encoding="utf-8") + f"\nCall `{hidden}` first.\n", encoding="utf-8")
         with self.assertRaisesRegex(ValueError, f"names {hidden}"):
             build(self.root)
 
@@ -110,7 +111,8 @@ class BuildTests(unittest.TestCase):
     def test_hidden_name_inside_a_longer_identifier_is_not_flagged(self):
         hidden = self.tools["hidden"][0]
         path = self.root / "skills/roboflow-universe/SKILL.md"
-        path.write_text(path.read_text() + f"\nSee `my_{hidden}_helper`.\n")
+        text = path.read_text(encoding="utf-8")
+        path.write_text(text + f"\nSee `my_{hidden}_helper`.\n", encoding="utf-8")
         build(self.root)
 
     def test_orphan_override_fails(self):
@@ -130,41 +132,44 @@ class BuildTests(unittest.TestCase):
 
     def test_link_into_excluded_skill_fails(self):
         path = self.root / "skills/roboflow-universe/SKILL.md"
-        path.write_text(path.read_text() + "\nSee [evals](../workflow-from-eval/SKILL.md).\n")
+        text = path.read_text(encoding="utf-8")
+        path.write_text(text + "\nSee [evals](../workflow-from-eval/SKILL.md).\n", encoding="utf-8")
         with self.assertRaisesRegex(ValueError, "not in the package"):
             build(self.root)
 
     def test_reference_link_into_excluded_skill_fails(self):
         path = self.root / "skills/roboflow-universe/SKILL.md"
-        path.write_text(path.read_text() + "\nSee [evals][ref].\n\n[ref]: ../workflow-from-eval/SKILL.md\n")
+        text = path.read_text(encoding="utf-8")
+        path.write_text(text + "\nSee [evals][ref].\n\n[ref]: ../workflow-from-eval/SKILL.md\n", encoding="utf-8")
         with self.assertRaisesRegex(ValueError, "not in the package"):
             build(self.root)
 
     def test_malformed_frontmatter_fails(self):
         path = self.root / "skills/roboflow-universe/SKILL.md"
-        text = path.read_text()
+        text = path.read_text(encoding="utf-8")
         start = text.index("description:")
         end = text.index("\n", start)
         for invalid in ('"unterminated', "foo: bar", "- item", "# comment"):
             with self.subTest(invalid=invalid):
-                path.write_text(text[:start] + f"description: {invalid}" + text[end:])
+                path.write_text(text[:start] + f"description: {invalid}" + text[end:], encoding="utf-8")
                 with self.assertRaisesRegex(ValueError, "frontmatter"):
                     build(self.root)
 
     def test_skill_name_must_match_folder(self):
         path = self.root / "skills/roboflow-universe/SKILL.md"
-        path.write_text(path.read_text().replace("name: roboflow-universe", "name: universe", 1))
+        text = path.read_text(encoding="utf-8")
+        path.write_text(text.replace("name: roboflow-universe", "name: universe", 1), encoding="utf-8")
         with self.assertRaisesRegex(ValueError, "must match its folder"):
             build(self.root)
 
     def test_listing_limits_are_enforced(self):
         manifest_path = self.root / "chatgpt/plugin/plugin.json"
-        manifest = json.loads(manifest_path.read_text())
+        manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
         interface = manifest["extensions"]["com.openai"]["interface"]
         interface["shortDescription"] = "x" * 31
         interface["defaultPrompt"] = ["one", "two", "three", "four"]
         interface["brandColorDark"] = "#222222"
-        manifest_path.write_text(json.dumps(manifest))
+        manifest_path.write_text(json.dumps(manifest), encoding="utf-8")
         with self.assertRaises(ValueError) as raised:
             build(self.root)
         message = str(raised.exception)
@@ -174,10 +179,10 @@ class BuildTests(unittest.TestCase):
 
     def test_test_case_tools_must_not_be_hidden(self):
         manifest_path = self.root / "chatgpt/plugin/plugin.json"
-        manifest = json.loads(manifest_path.read_text())
+        manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
         cases = manifest["extensions"]["com.openai"]["review"]["test_cases"]["positive"]
         cases[0]["tools_triggered"] = self.tools["hidden"][0]
-        manifest_path.write_text(json.dumps(manifest))
+        manifest_path.write_text(json.dumps(manifest), encoding="utf-8")
         with self.assertRaisesRegex(ValueError, "hidden on /openai/mcp"):
             build(self.root)
 

@@ -1,6 +1,6 @@
 ---
 name: roboflow-training-and-evaluation
-description: Use when training Roboflow models, diagnosing why a model underperforms, improving accuracy, or setting up a production feedback loop — covers architecture selection, model IDs, checkpoints, Model Evaluation (confusion matrix, per-class metrics, MCP eval tools), the diagnosis-first improvement playbook, and Active Learning through the Project Model Workflow block.
+description: Train and evaluate Roboflow models for tasks such as defect detection. Diagnose missed objects and false positives with per-class metrics, confusion matrices and example images. Choose architectures, checkpoints and model IDs, improve accuracy and set up Active Learning.
 ---
 
 > **For agents:** This skill is authored in [`roboflow/computer-vision-skills`](https://github.com/roboflow/computer-vision-skills). If your client already has it loaded as a skill (for example from a Roboflow plugin), use that copy. The `skill://roboflow/<name>/SKILL.md` MCP resources serve the same skills for clients that don't have them loaded.
@@ -279,6 +279,6 @@ Project > Models lists trained and Instant models; Universe holds starred models
 - [`model-ids.md`](./model-ids.md) — exact training model IDs and COCO class coverage
 - `skill://roboflow/roboflow-training-and-evaluation/training-recipes.md` — ready-version reuse, model-specific recipes, and scheduling several paid runs
 - `skill://roboflow/roboflow-training-and-evaluation/training-curves.md` — recorded validation metrics and losses by epoch
-- `skill://roboflow/roboflow-training-and-evaluation/model-diagnosis.md` — start here for "why is my model bad / how do I improve it": run Model Evaluation, read each panel, map symptoms to root causes, decide which data to add
+- `skill://roboflow/roboflow-training-and-evaluation/model-diagnosis.md` — review missed defects, false positives and other failures with Model Evaluation before retraining
 - `skill://roboflow/roboflow-training-and-evaluation/improvement-playbook.md` — diagnostic decision tree, confusion matrix and per-class metric guide, recommendation types, architecture switching, augmentation, overfitting, iterative checklist
 - `skill://roboflow/roboflow-training-and-evaluation/active-learning.md` — production feedback loop: Project Model Workflow block, Active Learning, review, and retraining
