@@ -464,32 +464,34 @@ Change them with `cloud_streams_group_create(name, source_ids)`,
 key can read groups but not change them. `source_ids` lists the workspace's
 camera IDs in the order a job should see them, and added cameras go after the
 current ones. Grouping starts no job and costs nothing. A group can hold an
-uploaded-file source, but a multi-camera start on it is refused. Creating a
+uploaded-file source, but a start on it with any other source is refused, and
+removing every camera leaves an empty group. Creating a
 group has no idempotency key: after an uncertain response, list the groups
 before creating again. Deleting a group leaves jobs started on it running;
 stop those with `cloud_streams_job_cancel`.
 
 Start the job with `cloud_streams_job_create` and exactly one of `source_id`
 or `group_id`: name the cameras (`source_id` plus up to 15
-`additional_source_ids`), or name a group, whose live cameras become that same
-list in the group's order. `additional_source_ids` is never sent with
+`additional_source_ids`), or name a group, whose cameras that still exist all become
+that same list in the group's order, never fewer. `additional_source_ids` is never sent with
 `group_id`. Both run the same job start, rules and response. Order matters: it
 is the order the Workflow sees the cameras in. A multi-camera job runs in
 stream mode only. It cannot be auto-sized, be a preview or Workflow test, or
 replace deployments; choose a manual size and stop older jobs yourself.
 `batch_wait_ms` (1-1000) caps how long one Workflow pass waits for every
 camera's frame. One camera is an ordinary job: a `source_id` alone refuses
-`batch_wait_ms` and `move_cameras`, and a group with one live camera ignores
-both.
+`batch_wait_ms` and `move_cameras`, and a group with one remaining source of any
+kind ignores both.
 
 A connector camera streaming in another cell is refused with code
 `CAMERAS_NEED_MOVE`. Set `move_cameras=true` only after the user agrees to
 restart that camera's other Workflows in the job's cell. Start again shortly
-on `CAMERAS_MOVING` or `CAMERA_IN_PREVIEW`. A conflict with no `code` means
-the camera cannot be moved (the job holding it reads several cameras, is a
-preview, belongs to another workspace or runs an inline Workflow, or two such
-cameras sit in different cells): do not retry or set `move_cameras`; report it
-to the user.
+on `CAMERAS_MOVING`, and on `CAMERA_IN_PREVIEW` once that camera's preview or
+recording ends. A conflict with no `code` is not fixed by `move_cameras`:
+relay its message to the user instead of retrying. One cause is a camera that
+cannot be moved (the job holding it reads several cameras, is a preview,
+belongs to another workspace or runs an inline Workflow, or two such cameras
+sit in different cells).
 
 The job bills as one stream of its size for each camera and can run Workflow
 sinks, so confirm the camera list, order, size and charges before starting it.
