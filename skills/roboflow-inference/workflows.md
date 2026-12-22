@@ -494,8 +494,9 @@ on `CAMERAS_MOVING`, and on `CAMERA_IN_PREVIEW` once that camera's preview or
 recording ends. A conflict with no `code` is not fixed by `move_cameras`:
 relay its message to the user instead of retrying. One cause is a camera that
 cannot be moved (the job holding it reads several cameras, is a preview,
-belongs to another workspace or runs an inline Workflow, or two such cameras
-sit in different cells).
+belongs to another workspace or runs an inline Workflow). Another is two
+RTMP or public-stream cameras, which never move, publishing to different
+cells.
 
 The job bills as one stream of its size for each camera and can run Workflow
 sinks, so confirm the camera list, order, size and charges before starting it.
