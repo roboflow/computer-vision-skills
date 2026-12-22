@@ -178,6 +178,34 @@ Invitations are listed newest first, up to 100 per page. Follow `nextCursor` unt
 
 The email is normalized to lowercase. `credits` must be a positive integer within the Organization's `maxCreditsPerWorkspace` limit, which defaults to the free Core plan's included credits when unset. A new invitation expires after 14 days. Repeating a request for an email with an unexpired pending invitation returns that invitation rather than creating another; its existing credits are retained even if the repeat request specifies a different amount. If its email was already sent, the repeat sends no new email. If delivery failed or was never completed, the repeat may send a new link for the same invitation. Check both `created` and `emailSent` before reporting that a new invitation was created or delivered. The invited person must accept the email link to create the workspace.
 
+## Cloud Streams: stream groups and multi-camera jobs
+
+For when to use these and how to follow a job afterwards, see [managed Cloud Streams](../roboflow-inference/workflows.md#several-cameras-and-stream-groups). Send a workspace API key or OAuth token as `Authorization: Bearer $ROBOFLOW_API_KEY`; do not put it in the URL. Every group route needs the workspace's Multi-Camera Streams feature (403 otherwise).
+
+| Method | Endpoint | Scope | Body → response |
+|--------|----------|-------|-----------------|
+| GET | `/{workspace}/video-sources/v1/groups` | `video-inference-job:read` | → `{groups: [StreamGroup]}`, oldest first |
+| POST | `/{workspace}/video-sources/v1/groups` | `video-inference-job:create` | `{name, sourceIds}` → StreamGroup |
+| GET | `/{workspace}/video-sources/v1/groups/{groupId}` | `video-inference-job:read` | → StreamGroup |
+| PATCH | `/{workspace}/video-sources/v1/groups/{groupId}` | `video-inference-job:create` | `{name}` → StreamGroup |
+| DELETE | `/{workspace}/video-sources/v1/groups/{groupId}` | `video-inference-job:create` | → `{id, deleted: true}` |
+| POST | `/{workspace}/video-sources/v1/groups/{groupId}/sources` | `video-inference-job:create` | `{sourceIds}` → StreamGroup plus `added` |
+| POST | `/{workspace}/video-sources/v1/groups/{groupId}/sources/remove` | `video-inference-job:create` | `{sourceIds}` → StreamGroup plus `removed` |
+| POST | `/{workspace}/video-sources/v1/groups/{groupId}/jobs` | as a job start | job start body without `additionalSourceIds` → job |
+| POST | `/{workspace}/video-sources/v1/{sourceId}/jobs` | as a job start | job start body, optionally with `additionalSourceIds` → job |
+
+A StreamGroup is `{id, name, sourceIds, created_at, updated_at}`. `name` is trimmed to 1-80 characters. `sourceIds` lists 1-16 distinct cameras of the workspace that the caller can see; temporary browser or phone sessions are refused. Additions go after the existing cameras, a group holds at most 16 (409 past that), and a workspace holds at most 100 groups (409). Reads leave out deleted cameras and cameras in folders the caller cannot see. A folder-scoped key can read groups but not change them.
+
+Both job starts require an `Idempotency-Key` header and take exactly one of `workflowUrl`, `workflowSpecification` or `modelId`, plus the usual optional fields. On a source, `additionalSourceIds` lists 1-15 more cameras, distinct and different from `sourceId`. `batchWaitMs` (integer 1-1000) and `moveCameras` (boolean) are accepted only alongside it. On a group, the group's live cameras in its order become `sourceId` and `additionalSourceIds`; sending `additionalSourceIds` too is a 400. Every camera must be one the caller may start a job on.
+
+| Response | Cause |
+|----------|-------|
+| 400 | Multi-camera jobs are not available in this environment; a start with more than one camera that is not in stream mode, is a preview or Workflow test, sets `autoSize`, or sets `replaceDeployments`; a group with no live camera; `batchWaitMs` or `moveCameras` on a single camera |
+| 404 | Unknown group or camera |
+| 409 | `code` `CAMERAS_NEED_MOVE` (resend with `moveCameras: true` once the user agrees), `CAMERAS_MOVING` or `CAMERA_IN_PREVIEW` (start again shortly) |
+
+Read, list and stop the job with `GET /{workspace}/video-jobs/v1/{jobId}`, `GET /{workspace}/video-jobs/v1` and `POST /{workspace}/video-jobs/v1/{jobId}/cancel`. `POST /{workspace}/video-jobs/v1/{jobId}/watch` with `sourceIds` (cameras of that job) previews those cameras, and `POST /{workspace}/video-jobs/v1/{jobId}/results/subscribe` returns its live results feed.
+
 ## Common Patterns
 
 ### Full Pipeline: Upload, Version, Train
