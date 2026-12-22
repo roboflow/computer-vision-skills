@@ -200,8 +200,8 @@ Both job starts require an `Idempotency-Key` header and take exactly one of `wor
 
 | Response | Cause |
 |----------|-------|
-| 400 | Multi-camera jobs are not available in this environment; a start with more than one camera that is not in stream mode, is a preview or Workflow test, sets `autoSize`, or sets `replaceDeployments`; an uploaded-file source or temporary session among several cameras; a group with no live camera; `batchWaitMs` or `moveCameras` on a source start without `additionalSourceIds`; `batchWaitMs` on a group that resolves to one camera (`moveCameras` is ignored there) |
-| 404 | Unknown group or camera |
+| 400 | Multi-camera jobs are not available in this environment; a start with more than one camera that is not in stream mode, is a preview or Workflow test, sets `autoSize`, or sets `replaceDeployments`; an uploaded-file source or temporary session among several cameras; a group with no live camera; `batchWaitMs` or `moveCameras` on a source start without `additionalSourceIds`; a group that resolves to one camera ignores both instead |
+| 404 | Unknown group or camera; or, on a job start, a credential that lacks the required scopes or camera access (including a folder-limited OAuth token) |
 | 409 | `code` `CAMERAS_NEED_MOVE` (resend with `moveCameras: true` once the user agrees), `CAMERAS_MOVING` or `CAMERA_IN_PREVIEW` (start again shortly). With no `code`, a camera cannot be moved (the job holding it reads several cameras, is a preview, belongs to another workspace or runs an inline Workflow, or two such cameras sit in different cells): do not retry or resend `moveCameras`; report it to the user |
 
 Read, list and stop the job with `GET /{workspace}/video-jobs/v1/{jobId}`, `GET /{workspace}/video-jobs/v1` and `POST /{workspace}/video-jobs/v1/{jobId}/cancel`. `POST /{workspace}/video-jobs/v1/{jobId}/watch` with `sourceIds` (cameras of that job) previews those cameras, and `POST /{workspace}/video-jobs/v1/{jobId}/results/subscribe` returns its live results feed.

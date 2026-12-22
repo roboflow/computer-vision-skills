@@ -482,8 +482,9 @@ is the order the Workflow sees the cameras in. A multi-camera job runs in
 stream mode only. It cannot be auto-sized, be a preview or Workflow test, or
 replace deployments; choose a manual size and stop older jobs yourself.
 `batch_wait_ms` (1-1000) caps how long one Workflow pass waits for every
-camera's frame. A group or list of one camera is an ordinary job, which
-refuses `batch_wait_ms`.
+camera's frame. One camera is an ordinary job: a `source_id` alone refuses
+`batch_wait_ms` and `move_cameras`, and a group with one live camera ignores
+both.
 
 A connector camera streaming in another cell is refused with code
 `CAMERAS_NEED_MOVE`. Set `move_cameras=true` only after the user agrees to
