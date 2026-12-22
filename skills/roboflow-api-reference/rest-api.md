@@ -4,7 +4,7 @@
 
 Base URL: `https://api.roboflow.com`
 
-The workspace endpoints below use `?api_key=YOUR_KEY` as a query parameter. The Organization API uses a separate bearer credential in the `Authorization` header.
+Workspace endpoints accept the workspace API key as the `api_key` query parameter shown in the examples below, or as an `Authorization: Bearer` header. Prefer the header where the route supports it, as the Cloud Streams section does, because it keeps the key out of URLs. The Organization API uses its own separate bearer credential in the `Authorization` header.
 
 API keys can be managed programmatically for supported workspaces via the API Key Management endpoints; see [api-key-management.md](api-key-management.md). Users can also find theirs at **Workspace Settings > API Keys** in the Roboflow dashboard (`app.roboflow.com/{workspace}/settings/api`).
 
@@ -177,6 +177,34 @@ The Organization must have both the **Organization Dashboard** and **Invitations
 Invitations are listed newest first, up to 100 per page. Follow `nextCursor` until it is `null`; pass each cursor back unchanged with the same status filter. An invitation summary includes `id`, `email`, monthly `credits`, `status`, `createdAt`, `createdByEmail`, `emailSentAt`, `expiresAt`, `acceptedAt`, and `workspaceId`. `expired` is determined at read time. The workspace list reports monthly included credits, including monthly equivalents for annual plans; fields may be `null` when unavailable.
 
 The email is normalized to lowercase. `credits` must be a positive integer within the Organization's `maxCreditsPerWorkspace` limit, which defaults to the free Core plan's included credits when unset. A new invitation expires after 14 days. Repeating a request for an email with an unexpired pending invitation returns that invitation rather than creating another; its existing credits are retained even if the repeat request specifies a different amount. If its email was already sent, the repeat sends no new email. If delivery failed or was never completed, the repeat may send a new link for the same invitation. Check both `created` and `emailSent` before reporting that a new invitation was created or delivered. The invited person must accept the email link to create the workspace.
+
+## Cloud Streams: stream groups and multi-camera jobs
+
+For when to use these and how to follow a job afterwards, see [managed Cloud Streams](../roboflow-inference/workflows.md#several-cameras-and-stream-groups). Send a workspace API key or OAuth token as `Authorization: Bearer $ROBOFLOW_API_KEY`; do not put it in the URL. The group management routes accept either, but both job starts accept an OAuth access token only if it has no folder limit and carries all of `video-inference-job:create`, `workflow:read` and `model:infer`. An OAuth token acts for its member, who must also hold the workspace permission: `viewStreamProcessing` to read groups, `manageSourceVideo` to change them or start a job. Every group route needs the workspace's Multi-Camera Streams feature (403 otherwise, as for a member without the permission).
+
+| Method | Endpoint | Scope | Body → response |
+|--------|----------|-------|-----------------|
+| GET | `/{workspace}/video-sources/v1/groups` | `video-inference-job:read` | → `{groups: [StreamGroup]}`, oldest first |
+| POST | `/{workspace}/video-sources/v1/groups` | `video-inference-job:create` | `{name, sourceIds}` → StreamGroup |
+| GET | `/{workspace}/video-sources/v1/groups/{groupId}` | `video-inference-job:read` | → StreamGroup |
+| PATCH | `/{workspace}/video-sources/v1/groups/{groupId}` | `video-inference-job:create` | `{name}` → StreamGroup |
+| DELETE | `/{workspace}/video-sources/v1/groups/{groupId}` | `video-inference-job:create` | → `{id, deleted: true}` |
+| POST | `/{workspace}/video-sources/v1/groups/{groupId}/sources` | `video-inference-job:create` | `{sourceIds}` → StreamGroup plus `added` |
+| POST | `/{workspace}/video-sources/v1/groups/{groupId}/sources/remove` | `video-inference-job:create` | `{sourceIds}` → StreamGroup plus `removed` |
+| POST | `/{workspace}/video-sources/v1/groups/{groupId}/jobs` | as a job start | job start body without `additionalSourceIds` → job |
+| POST | `/{workspace}/video-sources/v1/{sourceId}/jobs` | as a job start | job start body, optionally with `additionalSourceIds` → job |
+
+A StreamGroup is `{id, name, sourceIds, created_at, updated_at}`. `name` is trimmed to 1-80 characters. A create, add or remove body lists 1-16 distinct `sourceIds`, cameras of the workspace that the caller can see; temporary browser or phone sessions are refused, and more than 16 is a 400. Removing every camera leaves an empty group. A group accepts uploaded-file sources, but a multi-camera job needs live cameras (URL, connector or RTMP) and refuses them. Additions go after the existing cameras, an add that would take a group past 16 is a 409, and a workspace holds at most 100 groups (409). Reads leave out deleted cameras and cameras in folders the caller cannot see. A folder-scoped key can read groups but not change them.
+
+Both job starts require an `Idempotency-Key` header and take exactly one of `workflowUrl`, `workflowSpecification` or `modelId`, plus the usual optional fields. On a source, `additionalSourceIds` lists 1-15 more cameras, distinct and different from `sourceId`. `batchWaitMs` (integer 1-1000) and `moveCameras` (boolean) are accepted only alongside it. On a group, all of the group's cameras that still exist (deleted ones are dropped), in its order, become `sourceId` and `additionalSourceIds`, never fewer, and a group left with one source of any kind starts an ordinary one-source job; sending `additionalSourceIds` too is a 400. Every camera must be one the caller may start a job on.
+
+| Response | Cause |
+|----------|-------|
+| 400 | Multi-camera jobs are not available in this environment; a start with more than one camera that is not in stream mode, is a preview or Workflow test, sets `autoSize`, or sets `replaceDeployments`; an uploaded-file source or temporary session among several cameras; a group with no remaining camera; `batchWaitMs` or `moveCameras` on a source start without `additionalSourceIds`; a group that resolves to one camera ignores both instead |
+| 404 | Unknown group or camera; a folder-scoped key or folder-limited OAuth token changing a group; or, on a job start, a credential that lacks the required scopes, member permission or camera access (including a folder-limited OAuth token) |
+| 409 | `code` `CAMERAS_NEED_MOVE` (resend with `moveCameras: true` once the user agrees), `CAMERAS_MOVING` (start again shortly) or `CAMERA_IN_PREVIEW` (start again once that camera's preview or recording ends). A 409 with no `code` is not fixed by `moveCameras`: relay its message to the user instead of retrying. One cause is a camera that cannot be moved (the job holding it reads several cameras, is a preview, belongs to another workspace or runs an inline Workflow). Another is two RTMP or public-stream cameras, which never move, publishing to different cells |
+
+Read, list and stop the job with `GET /{workspace}/video-jobs/v1/{jobId}`, `GET /{workspace}/video-jobs/v1` and `POST /{workspace}/video-jobs/v1/{jobId}/cancel`. `POST /{workspace}/video-jobs/v1/{jobId}/watch` with `sourceIds` (cameras of that job) previews those cameras, and `POST /{workspace}/video-jobs/v1/{jobId}/results/subscribe` returns its live results feed.
 
 ## Common Patterns
 

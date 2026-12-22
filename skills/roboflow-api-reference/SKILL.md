@@ -89,5 +89,5 @@ result = model.predict("image.jpg", confidence=40).json()
 ## Related Pages
 
 - `skill://roboflow/roboflow-api-reference/inference.md` — inference URL patterns, request/response formats
-- `skill://roboflow/roboflow-api-reference/rest-api.md` — platform REST API endpoints (CRUD, upload, training) and the separate Organization API (bearer authentication, workspace invitations, pagination)
+- `skill://roboflow/roboflow-api-reference/rest-api.md` — platform REST API endpoints (CRUD, upload, training, Cloud Streams stream groups and multi-camera jobs) and the separate Organization API (bearer authentication, workspace invitations, pagination)
 - `skill://roboflow/roboflow-api-reference/api-key-management.md` — creating and managing API keys via REST, MCP tools, and Python CLI. **When creating a key, scope it to least privilege** if the workspace has Advanced API Keys; if not, tell the user scoped keys are an Enterprise feature.
