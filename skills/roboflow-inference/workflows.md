@@ -451,8 +451,9 @@ idempotency key only for retries of the same request.
 
 #### Several cameras and stream groups
 
-One job can read up to 16 of the workspace's own live cameras in one runner,
-for a Workflow that compares or combines them. A **stream group** is a saved,
+One job can read up to 16 of the workspace's own live cameras (URL, connector
+or RTMP, not uploaded files or temporary sessions) in one runner, for a
+Workflow that compares or combines them. A **stream group** is a saved,
 ordered list of up to 16 cameras (100 groups per workspace) that names its
 cameras and nothing else: changing or deleting a group never touches the
 cameras or the jobs running on them, and a job started on a group records its
@@ -460,29 +461,45 @@ cameras, not the group. Groups need the workspace's Multi-Camera Streams
 feature, and multi-camera jobs run only in Roboflow's US production
 environment; relay a "not available" refusal instead of retrying.
 
-Start the job one of two ways, never both: name the cameras (the first camera
-plus up to 15 `additionalSourceIds`), or name a group, whose live cameras become
-that same list in the group's order. Both run the same job start, rules and
-response. Order matters: it is the order the Workflow sees the cameras in. A
-group or list of one camera is an ordinary job. A multi-camera job runs in
+Read groups with `cloud_streams_groups_list` and `cloud_streams_group_get`.
+Change them with `cloud_streams_group_create(name, source_ids)`,
+`cloud_streams_group_sources_add`, `cloud_streams_group_sources_remove`,
+`cloud_streams_group_rename` and `cloud_streams_group_delete`; a folder-scoped
+key can read groups but not change them. `source_ids` lists the workspace's
+camera IDs in the order a job should see them, and added cameras go after the
+current ones. Grouping starts no job and costs nothing. A group can hold an
+uploaded-file source, but a multi-camera start on it is refused. Creating a
+group has no idempotency key: after an uncertain response, list the groups
+before creating again. Deleting a group leaves jobs started on it running;
+stop those with `cloud_streams_job_cancel`.
+
+Start the job with `cloud_streams_job_create` and exactly one of `source_id`
+or `group_id`: name the cameras (`source_id` plus up to 15
+`additional_source_ids`), or name a group, whose live cameras become that same
+list in the group's order. `additional_source_ids` is never sent with
+`group_id`. Both run the same job start, rules and response. Order matters: it
+is the order the Workflow sees the cameras in. A multi-camera job runs in
 stream mode only. It cannot be auto-sized, be a preview or Workflow test, or
 replace deployments; choose a manual size and stop older jobs yourself.
-`batchWaitMs` (1-1000) caps how long one Workflow pass waits for every
-camera's frame. A connector camera streaming in another cell is refused with
-409 `CAMERAS_NEED_MOVE`. Send `moveCameras=true` only after the user agrees to
-restart that camera's other Workflows in the job's cell. Wait and retry on
-`CAMERAS_MOVING` or `CAMERA_IN_PREVIEW`.
+`batch_wait_ms` (1-1000) caps how long one Workflow pass waits for every
+camera's frame. A group or list of one camera is an ordinary job, which
+refuses `batch_wait_ms`.
+
+A connector camera streaming in another cell is refused with code
+`CAMERAS_NEED_MOVE`. Set `move_cameras=true` only after the user agrees to
+restart that camera's other Workflows in the job's cell. Start again shortly
+on `CAMERAS_MOVING` or `CAMERA_IN_PREVIEW`. A conflict with no `code` means
+the camera cannot be moved (the job holding it reads several cameras, is a
+preview, belongs to another workspace or runs an inline Workflow, or two such
+cameras sit in different cells): do not retry or set `move_cameras`; report it
+to the user.
 
 The job bills as one stream of its size for each camera and can run Workflow
 sinks, so confirm the camera list, order, size and charges before starting it.
-Use an `idempotency_key` as for any start.
-
-At the time of writing, `cloud_streams_job_create` takes one `source_id`, and
-the connection has no stream group tools. Use stream group or multi-camera
-tools only if the current connection lists them. Otherwise make the
-calls in [Cloud Streams REST](../roboflow-api-reference/rest-api.md#cloud-streams-stream-groups-and-multi-camera-jobs)
-with the user's API key from the environment, or use the Cloud Streaming page.
-Never fall back to separate single-camera jobs unless the user asks for that.
+Use an `idempotency_key` as for any start. Never fall back to separate
+single-camera jobs unless the user asks for that. For direct API-key
+integrations outside the plugin, see
+[Cloud Streams REST](../roboflow-api-reference/rest-api.md#cloud-streams-stream-groups-and-multi-camera-jobs).
 
 Afterwards, read the job with `cloud_streams_job_get` or `cloud_streams_jobs_list`.
 `state` and `waitingReason` mean what they mean for one camera, applied to the
