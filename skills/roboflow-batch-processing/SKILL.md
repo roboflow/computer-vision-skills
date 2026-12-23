@@ -108,7 +108,6 @@ drive the flow over a staging batch you name (for Asset Library selections,
 use `batch_processing_asset_library_job_create` instead). Each call reads
 current state, advances what it can, and returns immediately with a status:
 
-- `staging_required` means the batch was not found. A 404 can also reflect missing access. Check the workspace, batch ID and permission before staging again.
 - `ingest_in_progress` — files still registering.
 - `ingest_failed` — ingest failed or returned an unknown shard state; no paid
   job was started.
@@ -117,6 +116,11 @@ current state, advances what it can, and returns immediately with a status:
   preview files against the reported stage outputs before downloading.
 - `failed` — includes logs and a restart hint. Before diagnosing this attempt,
   compare the logs with the current job metadata as described in section 4.
+
+If the tool asks you to stage the batch or returns a 404 when reading it,
+the batch may be missing or you may lack access. Check the workspace,
+batch ID and permissions. Only stage the batch again after confirming
+that it is missing.
 
 **The server never waits on your behalf.** Non-terminal responses carry
 `retryAfterSeconds`; sleep that long on your side, then call again with the
