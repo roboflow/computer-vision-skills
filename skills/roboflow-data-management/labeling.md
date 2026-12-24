@@ -19,6 +19,10 @@ For manual image labeling or correction in a chat that supports MCP apps, use `a
 | Label Assist | Magic wand icon | Model-assisted auto-labeling per image |
 | Mark Null | `N` | Mark No Objects and clear the annotations |
 
+Use **Mark Null** only after checking that the image contains no target objects. A blank canvas can still mean nobody has labeled the image. If annotations exist, the website editor asks before deleting them. Cancel unless the user has agreed to remove them.
+
+To return a null image to unannotated, choose **Unmark Null** or **Mark Unannotated** while it is still in an annotation job. An image already in the Dataset must stay annotated.
+
 ### Annotation Type Compatibility
 
 | Project Type | Supported Annotations |
