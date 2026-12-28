@@ -30,7 +30,7 @@ Use the draft MCP tools below only when they are available on the connected serv
 1. apps_read_source(app_id)
    -> commit: "c1", sourceComplete: false,
       files: [
-        {path: "src/App.tsx", characters: 4200},
+        {path: "src/App.tsx", characters: 45000},
         {path: "src/config.ts", characters: 3100},
         {path: "src/data.ts", characters: 62000}
       ],
