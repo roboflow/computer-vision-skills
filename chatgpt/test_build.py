@@ -53,6 +53,8 @@ class BuildTests(unittest.TestCase):
                     self.assertNotIn("webrtc-gpu-", page)
                     self.assertNotIn("Serverless GPU + WebRTC", page)
                     if name.endswith("workflows.md"):
+                        self.assertIn("response.job.id", page)
+                        self.assertIn("/{jobId}/cancel", page)
                         self.assertNotIn("WebRTC for requested streaming integration code", page)
                         self.assertIn("use Cloud Streaming for managed cameras and Cloud Jobs for recorded files", page)
                     for example in page.split("```python")[1:]:
