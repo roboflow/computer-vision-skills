@@ -572,7 +572,7 @@ for name, value in output.items():
 
 ### Streaming integration code
 
-For cloud cameras, including webcams and RTSP, use [Cloud Streaming](https://docs.roboflow.com/deployment/roboflow-cloud/cloud-streaming/quickstart.md). See [managed Cloud Streams](#managed-cloud-streams) for tools. For application code, use the documented workspace HTTP API to select a source, start a job and subscribe to [live results](https://docs.roboflow.com/deployment/roboflow-cloud/cloud-streaming/live-results.md). Keep workspace keys on the server. Stop the job explicitly when finished. Closing the viewer leaves a deployment running.
+For cloud cameras, including webcams and RTSP, use [Cloud Streaming](https://docs.roboflow.com/deployment/roboflow-cloud/cloud-streaming/quickstart.md). See [managed Cloud Streams](#managed-cloud-streams) for tools. For application code, match the requested stack with the [HTTP API, Python or Node.js SDKs](cloud-streaming.md). Select a source, start a job and subscribe to [live results](https://docs.roboflow.com/deployment/roboflow-cloud/cloud-streaming/live-results.md). Keep workspace keys on the server. Stop the job explicitly when finished. Closing the viewer leaves a deployment running.
 
 The hosted Serverless Video Streaming API is deprecated. For migration, replace the session with a source and a job. Changing the server URL alone cannot migrate a client. For stored files use [Cloud Jobs](https://docs.roboflow.com/deployment/roboflow-cloud/cloud-jobs.md). For an ordinary recorded clip test, use the preview apps above.
 

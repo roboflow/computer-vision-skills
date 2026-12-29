@@ -35,8 +35,9 @@ Ordinary API keys are workspace-scoped. Get yours from **Workspace Settings > AP
 
 | SDK | Install | Primary Use |
 |-----|---------|-------------|
-| Python (`inference-sdk`) | `pip install inference-sdk` | Inference via `InferenceHTTPClient` |
-| Python (`roboflow`) | `pip install roboflow` | Upload, training, project management |
+| Python (`inference-sdk`) | `pip install inference-sdk` | Inference via `InferenceHTTPClient`, Cloud Streaming via `CloudStreamingClient` |
+| Python (`roboflow`) | `pip install roboflow` | Upload, training, project management, `workspace.cloud_streaming` |
+| Node.js (`@roboflow/inference-sdk`) | `npm install @roboflow/inference-sdk` | Cloud Streaming via `CloudStreamingClient` and `followCloudResults` |
 | JavaScript (`roboflow.js`) | Browser script tag | Real-time on-device web inference |
 | iOS (Swift) | CocoaPods/SPM | On-device mobile inference |
 
@@ -79,7 +80,7 @@ result = model.predict("image.jpg", confidence=40).json()
 | Start training | `api.roboflow.com` |
 | High-throughput / SLA inference | Dedicated deployment URL |
 | Air-gapped / on-prem inference | Self-hosted `localhost:9001` |
-| Real-time video / webcam / RTSP | Use [Cloud Streaming](https://docs.roboflow.com/deployment/roboflow-cloud/cloud-streaming/quickstart.md) for cloud inference. Use WebRTC inference only for explicit self-hosted or edge targets. See `skill://roboflow/roboflow-inference/workflows.md` for examples. |
+| Real-time video / webcam / RTSP | Use [Cloud Streaming](https://docs.roboflow.com/deployment/roboflow-cloud/cloud-streaming/quickstart.md) for cloud inference. Use WebRTC inference only for explicit self-hosted or edge targets. See [HTTP and SDK examples](skill://roboflow/roboflow-inference/cloud-streaming.md). |
 
 ## Rate Limits
 

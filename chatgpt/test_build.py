@@ -61,6 +61,19 @@ class BuildTests(unittest.TestCase):
                             self.assertIn("localhost", code)
                             self.assertNotIn("serverless.roboflow", code)
 
+    def test_cloud_streaming_integration_choices(self):
+        files = self.skill_files(build(self.root))
+        path = "skills/roboflow-inference/cloud-streaming.md"
+        guide = files[path].decode()
+        self.assertEqual(guide, (self.root / path).read_text())
+        for method in ("workspace HTTP API", "from inference_sdk import CloudStreamingClient",
+                       ".cloud_streaming", "@roboflow/inference-sdk", "followCloudResults"):
+            self.assertIn(method, guide)
+        for entry in ("SKILL.md", "workflows.md"):
+            name = f"skills/roboflow-inference/{entry}"
+            for text in ((self.root / name).read_text(), files[name].decode()):
+                self.assertIn("](cloud-streaming.md)", text)
+
     def test_excluded_skills_are_left_out(self):
         files = self.skill_files(build(self.root))
         self.assertFalse(any(name.startswith("skills/workflow-from-eval/") for name in files))
