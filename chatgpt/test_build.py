@@ -52,6 +52,9 @@ class BuildTests(unittest.TestCase):
                     self.assertIn("Cloud Streaming", page)
                     self.assertNotIn("webrtc-gpu-", page)
                     self.assertNotIn("Serverless GPU + WebRTC", page)
+                    if name.endswith("workflows.md"):
+                        self.assertNotIn("WebRTC for requested streaming integration code", page)
+                        self.assertIn("use Cloud Streaming for managed cameras and Cloud Jobs for recorded files", page)
                     for example in page.split("```python")[1:]:
                         code = example.split("```", 1)[0]
                         if ".webrtc.stream(" in code:
