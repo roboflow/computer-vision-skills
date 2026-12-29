@@ -79,7 +79,7 @@ result = model.predict("image.jpg", confidence=40).json()
 | Start training | `api.roboflow.com` |
 | High-throughput / SLA inference | Dedicated deployment URL |
 | Air-gapped / on-prem inference | Self-hosted `localhost:9001` |
-| Real-time video / webcam / RTSP | WebRTC via `inference_sdk.webrtc` against serverless or local — see `skill://roboflow/roboflow-inference/workflows.md` ("Video Stream" section). Not a plain HTTP call. |
+| Real-time video / webcam / RTSP | Use [Cloud Streaming](https://docs.roboflow.com/deployment/roboflow-cloud/cloud-streaming/quickstart) for cloud inference. Use WebRTC inference only for explicit self-hosted or edge targets. See `skill://roboflow/roboflow-inference/workflows.md` for examples. |
 
 ## Rate Limits
 

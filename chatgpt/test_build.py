@@ -42,6 +42,22 @@ class BuildTests(unittest.TestCase):
         for name in ("plugin.json", "mcp.json"):
             self.assertIn(name, files)
 
+    def test_cloud_camera_guidance_in_default_and_chatgpt_skills(self):
+        files = self.skill_files(build(self.root))
+        for name in ("roboflow-inference/SKILL.md", "roboflow-inference/workflows.md",
+                     "roboflow-api-reference/SKILL.md"):
+            path = f"skills/{name}"
+            for page in ((self.root / path).read_text(), files[path].decode()):
+                with self.subTest(path=path):
+                    self.assertIn("Cloud Streaming", page)
+                    self.assertNotIn("webrtc-gpu-", page)
+                    self.assertNotIn("Serverless GPU + WebRTC", page)
+                    for example in page.split("```python")[1:]:
+                        code = example.split("```", 1)[0]
+                        if ".webrtc.stream(" in code:
+                            self.assertIn("localhost", code)
+                            self.assertNotIn("serverless.roboflow", code)
+
     def test_excluded_skills_are_left_out(self):
         files = self.skill_files(build(self.root))
         self.assertFalse(any(name.startswith("skills/workflow-from-eval/") for name in files))
