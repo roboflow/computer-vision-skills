@@ -68,11 +68,11 @@ class BuildTests(unittest.TestCase):
     def test_cloud_streaming_integration_choices(self):
         files = self.skill_files(build(self.root))
         path = "skills/roboflow-inference/cloud-streaming.md"
-        guide = files[path].decode()
-        self.assertEqual(guide, (self.root / path).read_text())
+        self.assertEqual(files[path], (self.root / path).read_bytes())
+        guide = files[path].decode("utf-8").replace("\r\n", "\n")
         for entry in ("SKILL.md", "workflows.md"):
             name = f"skills/roboflow-inference/{entry}"
-            for text in ((self.root / name).read_text(), files[name].decode()):
+            for text in ((self.root / name).read_text(encoding="utf-8"), files[name].decode("utf-8")):
                 self.assertIn("](cloud-streaming.md)", text)
 
         management, sessions = guide.split("## Python live inference")
