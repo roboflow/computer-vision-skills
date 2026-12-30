@@ -53,6 +53,10 @@ class BuildTests(unittest.TestCase):
                     self.assertNotIn("webrtc-gpu-", page)
                     self.assertNotIn("Serverless GPU + WebRTC", page)
                     if name.endswith("workflows.md"):
+                        self.assertIn("response.job.id", page)
+                        self.assertIn("Never print, log or share the subscription response", page)
+                        self.assertIn("`eventsUrl` or `accessToken`", page)
+                        self.assertIn("/{jobId}/cancel", page)
                         self.assertNotIn("WebRTC for requested streaming integration code", page)
                         self.assertIn("use Cloud Streaming for managed cameras and Cloud Jobs for recorded files", page)
                     for example in page.split("```python")[1:]:
@@ -66,13 +70,23 @@ class BuildTests(unittest.TestCase):
         path = "skills/roboflow-inference/cloud-streaming.md"
         guide = files[path].decode()
         self.assertEqual(guide, (self.root / path).read_text())
-        for method in ("workspace HTTP API", "from inference_sdk import CloudStreamingClient",
-                       ".cloud_streaming", "@roboflow/inference-sdk", "followCloudResults"):
-            self.assertIn(method, guide)
         for entry in ("SKILL.md", "workflows.md"):
             name = f"skills/roboflow-inference/{entry}"
             for text in ((self.root / name).read_text(), files[name].decode()):
                 self.assertIn("](cloud-streaming.md)", text)
+
+        management, sessions = guide.split("## Python live inference")
+        python, browser = sessions.split("## Browser JavaScript")
+        self.assertIn("GET /{workspace}/video-sources/v1", management)
+        self.assertIn("streams.list_cloud_video_sources()", management)
+        self.assertNotIn("list_cloud_video_sources", sessions)
+        self.assertIn("cloud.stream(", python)
+        self.assertIn("await session.run_async()", python)
+        self.assertIn("cloudStreaming.useStream(", browser)
+        self.assertIn("connectors.withProxyUrl(", browser)
+        self.assertLess(browser.index("controller.abort()"), browser.index("await cloudStreaming"))
+        for obsolete in ("listCloudVideoSources", "createCloudVideoJob", "followCloudResults"):
+            self.assertNotIn(obsolete, guide)
 
     def test_excluded_skills_are_left_out(self):
         files = self.skill_files(build(self.root))

@@ -35,9 +35,9 @@ Ordinary API keys are workspace-scoped. Get yours from **Workspace Settings > AP
 
 | SDK | Install | Primary Use |
 |-----|---------|-------------|
-| Python (`inference-sdk`) | `pip install inference-sdk` | Inference via `InferenceHTTPClient`, Cloud Streaming via `CloudStreamingClient` |
-| Python (`roboflow`) | `pip install roboflow` | Upload, training, project management, `workspace.cloud_streaming` |
-| Node.js (`@roboflow/inference-sdk`) | `npm install @roboflow/inference-sdk` | Cloud Streaming via `CloudStreamingClient` and `followCloudResults` |
+| Python (`inference-sdk`) | `pip install inference-sdk` | Inference via `InferenceHTTPClient`, live Cloud Streaming sessions via `CloudStreamingClient` |
+| Python (`roboflow`) | `pip install roboflow` | Upload, training, project management, camera and job management via `workspace.cloud_streaming` |
+| JavaScript (`@roboflow/inference-sdk`) | `npm install @roboflow/inference-sdk` | Browser previews with `cloudStreaming.useStream()` and a server proxy |
 | JavaScript (`roboflow.js`) | Browser script tag | Real-time on-device web inference |
 | iOS (Swift) | CocoaPods/SPM | On-device mobile inference |
 
