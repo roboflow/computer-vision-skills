@@ -75,6 +75,11 @@ class BuildTests(unittest.TestCase):
             for text in ((self.root / name).read_text(encoding="utf-8"), files[name].decode("utf-8")):
                 self.assertIn("](cloud-streaming.md)", text)
 
+        reference = files["skills/roboflow-api-reference/SKILL.md"].decode("utf-8")
+        self.assertIn("`pip install --upgrade inference-sdk`", reference)
+        for package in ("roboflow", "roboflow-slim"):
+            self.assertIn(f'`pip install --upgrade "{package}>=1.8.0"`', reference)
+
         management, sessions = guide.split("## Python live inference")
         python, browser = sessions.split("## Browser JavaScript")
         self.assertIn("GET /{workspace}/video-sources/v1", management)
