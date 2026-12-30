@@ -45,7 +45,7 @@ class BuildTests(unittest.TestCase):
     def test_cloud_camera_guidance_in_default_and_chatgpt_skills(self):
         files = self.skill_files(build(self.root))
         for name in ("roboflow-inference/SKILL.md", "roboflow-inference/workflows.md",
-                     "roboflow-api-reference/SKILL.md"):
+                     "roboflow-inference/cloud-streaming.md", "roboflow-api-reference/SKILL.md"):
             path = f"skills/{name}"
             for page in ((self.root / path).read_text(), files[path].decode()):
                 with self.subTest(path=path):
@@ -80,18 +80,27 @@ class BuildTests(unittest.TestCase):
         for package in ("roboflow", "roboflow-slim"):
             self.assertIn(f'`pip install --upgrade "{package}>=1.8.0"`', reference)
 
-        management, sessions = guide.split("## Python live inference")
-        python, browser = sessions.split("## Browser JavaScript")
+        self.assertIn("`npm install @roboflow/inference-sdk@^0.5.0`", reference)
+        self.assertIn("skill://roboflow/roboflow-inference/cloud-streaming.md", reference)
+        management, browser = guide.split("## Browser JavaScript")
         self.assertIn("GET /{workspace}/video-sources/v1", management)
         self.assertIn("streams.list_cloud_video_sources()", management)
-        self.assertNotIn("list_cloud_video_sources", sessions)
-        self.assertIn("cloud.stream(", python)
-        self.assertIn("await session.run_async()", python)
+        self.assertNotIn("list_cloud_video_sources", browser)
+        for term in ("workspace-wide", "manual sizing", "10 minutes", "1 hour", "deployment"):
+            self.assertIn(term, management)
+        self.assertNotIn("from inference_sdk import CloudStreamingClient", guide)
+        self.assertNotIn("CloudStreamingClient", reference)
         browser_code, server_code = (block.split("```", 1)[0] for block in browser.split("```js\n")[1:])
         self.assertNotIn("ROBOFLOW_API_KEY", browser_code)
         self.assertNotIn("CloudStreamingClient", browser_code)
         self.assertIn("process.env.ROBOFLOW_API_KEY", server_code)
-        self.assertIn("cloud.createPreview(", server_code)
+        for term in ("cloud.createPreviewHandler(", "sessionSecret", "authorize(", "ownerId: req.user.id",
+                     "signal: controller.signal", "process.env.SESSION_SECRET"):
+            self.assertIn(term, server_code)
+        for term in ("connectors.withApiKey", "SESSION_SECRET"):
+            self.assertNotIn(term, browser_code)
+        self.assertIn("signal: controller.signal", browser_code)
+        self.assertIn("await session.done", browser_code)
         self.assertIn("cloudStreaming.useStream(", browser_code)
         self.assertIn("connectors.withProxyUrl(", browser_code)
         self.assertLess(browser_code.index("controller.abort()"), browser_code.index("await cloudStreaming"))

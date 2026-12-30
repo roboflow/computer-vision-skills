@@ -6,7 +6,11 @@ Confirm the camera, destination, Workflow and permission for paid processing bef
 
 ## Discover cameras and manage jobs
 
-Use HTTP or the Roboflow Python SDK for workspace operations, including source registration, groups and ongoing deployments. Both Inference SDKs accept a connected source ID. Neither lists sources.
+Use HTTP or the Roboflow Python SDK for workspace operations, including source registration, groups and ongoing deployments. The JavaScript Inference SDK accepts a connected source ID. It does not list cameras.
+
+Previews stop after 1 hour at most. On a connected camera, a preview stops after 10 minutes if nobody watches the video. Reading predictions alone does not extend that timer. For continuous processing, start a [deployment](https://docs.roboflow.com/deployment/roboflow-cloud/cloud-streaming/run-a-workflow.md) on a connected camera through HTTP or `workspace.cloud_streaming`.
+
+These examples use automatic GPU sizing (`autoSize: true`), which requires a workspace-wide API key even for connected cameras. With a folder-scoped key, use manual sizing on an authorized connected camera through HTTP or the Roboflow Python SDK. Omit `autoSize` and choose a processor size.
 
 - HTTP: send `GET /{workspace}/video-sources/v1` to `https://api.roboflow.com` (EU: `https://api.roboflow.eu`) with the workspace key as a Bearer header. Select the approved camera's `id` from `sources`. For job creation, read `response.job.id` from the parsed JSON. Reuse the same idempotency key and body only to retry the same request.
 - Python: install `roboflow>=1.8.0` or `roboflow-slim>=1.8.0`. Listing sources does not start a job.
@@ -20,56 +24,50 @@ streams = rf.workspace(os.environ["ROBOFLOW_WORKSPACE"]).cloud_streaming
 sources = streams.list_cloud_video_sources()["sources"]
 ```
 
-For an approved test, use `streams.create_cloud_video_job` with `purpose` set to `preview`. Read `["job"]["id"]`, poll with `streams.iter_live_results(job_id)` and call `streams.cancel_cloud_video_job(job_id)` in `finally`. Follow the [Python quickstart](https://docs.roboflow.com/deployment/roboflow-cloud/cloud-streaming/quickstart.md#python) for the full request.
-
-## Python live inference
-
-Use `inference-sdk` for a session. Set `SOURCE_ID` to the selected camera ID. This example stops after the first prediction.
-
-```python
-import os
-from inference_sdk import CloudStreamingClient
-
-cloud = CloudStreamingClient(
-    workspace=os.environ["ROBOFLOW_WORKSPACE"],
-    api_key=os.environ["ROBOFLOW_API_KEY"],
-)
-session = cloud.stream(os.environ["SOURCE_ID"], workflow=os.environ["WORKFLOW_SLUG"])
-
-@session.on_data()
-def receive(outputs, event):
-    print(event["seq"])
-    session.close()
-
-session.run()
-```
-
-For asyncio, use `await session.run_async()`. Results use WebSocket by default. Pass `results_transport="polling"` to `cloud.stream()` for HTTP polling. Closing stops further callbacks even within a batch and cancels this preview. Standalone readers `cloud.iter_live_results(job_id)` and `cloud.iter_live_results_async(job_id)` leave the existing job running.
-
-For a local webcam or processed video, install `inference-sdk[webrtc]`. Import `WebcamSource` from `inference_sdk.webrtc` and use `WebcamSource()` in place of the ID to publish a temporary source. For playback set `video_output` to the visualization output and register `@session.on_frame`. Keep callbacks short.
+For an approved test, use `streams.create_cloud_video_job` with `purpose` set to `preview` and a fresh idempotency key. Read `["job"]["id"]`, poll with `streams.iter_live_results(job_id)` and call `streams.cancel_cloud_video_job(job_id)` in `finally`. Follow the [Python quickstart](https://docs.roboflow.com/deployment/roboflow-cloud/cloud-streaming/quickstart.md#python) for the full request.
 
 ## Browser JavaScript
 
-Use `@roboflow/inference-sdk` with an authenticated proxy. The [sample app](https://github.com/roboflow/inferenceSampleApp) runs on loopback. In a shared app authenticate the user, authorize the Workflow and source, and store each preview handle by user and session. Keep credentials out of browser code.
+Install `@roboflow/inference-sdk` 0.5.0 or later. Use HTTPS or localhost and an authenticated proxy. Both webcam and connected-camera previews require a workspace-wide key. The [sample app](https://github.com/roboflow/inferenceSampleApp) runs on loopback.
+
+Pass the authorized Workflow slug, a muted autoplay video element and a Stop button to `start`. Configure `IMAGE_OUTPUT` on the server for playback.
 
 ```js
 import { cloudStreaming, connectors } from "@roboflow/inference-sdk";
 
-const controller = new AbortController();
-document.querySelector("#stop").onclick = () => controller.abort();
-const session = await cloudStreaming.useStream({
-  connector: connectors.withProxyUrl("/api/cloud-streaming"),
-  source: await navigator.mediaDevices.getUserMedia({ video: true }),
-  workflow: "my-workflow",
-  signal: controller.signal,
-  onData(outputs, event) { console.log(event.seq); },
-});
-await session.done;
+async function start(workflow, video, stopButton) {
+  const controller = new AbortController();
+  stopButton.onclick = () => controller.abort();
+  let source;
+  try {
+    source = await navigator.mediaDevices.getUserMedia({ video: true });
+    const session = await cloudStreaming.useStream({
+      connector: connectors.withProxyUrl("/api/cloud-streaming"),
+      source,
+      workflow,
+      video: true,
+      signal: controller.signal,
+      onData(outputs, event) { console.log(event.seq); },
+    });
+    video.srcObject = session.remoteStream() ?? null;
+    await session.done;
+  } catch (error) {
+    if (error.name !== "AbortError") throw error;
+  } finally {
+    source?.getTracks().forEach(track => track.stop());
+    video.srcObject = null;
+    stopButton.onclick = null;
+  }
+}
 ```
 
-Replace `my-workflow` with the authorized slug. Use HTTPS or localhost. A webcam publishes directly via WHIP. For a connected camera, pass its ID as `source`. WebSocket is the default. Choose `resultsTransport: "polling"` for HTTP polling. For processed video configure `videoOutput` on the server, set `video: true` in the browser and attach `session.remoteStream()` before awaiting `session.done`. Playback uses WHEP.
+A webcam publishes directly over WHIP. For a connected camera, pass its ID as `source` and skip capture. Results use WebSocket by default or `resultsTransport: "polling"`. For predictions only, omit `video: true` and the video element assignments. Playback uses WHEP. Abort during startup or call `await session.cleanup()` once connected.
 
-On the Node server, create a handle for each authorized session. Omit `sourceId` for webcam publishing. Pass the authorized `sourceId` for a connected camera. For EU set `apiBaseUrl` to `https://api.roboflow.eu` on the client.
+### Node proxy
+
+Use a dedicated random `SESSION_SECRET` (generate it with `openssl rand -hex 32`) separate from the workspace key. Share it across replicas. Keep both secrets on the server. The signed session token lets any replica handle the next request.
+
+This Express example assumes JSON parsing, origin or CSRF checks and a `requireAuth` middleware that sets a stable, tenant-scoped `req.user.id`. It allows every signed-in user to run one saved Workflow on their webcam or the configured camera. Adapt `authorize` to check each owner's permissions and return `null` to deny access.
 
 ```js
 import { CloudStreamingClient } from "@roboflow/inference-sdk";
@@ -78,10 +76,29 @@ const cloud = new CloudStreamingClient({
   workspace: process.env.ROBOFLOW_WORKSPACE,
   apiKey: process.env.ROBOFLOW_API_KEY,
 });
-const preview = cloud.createPreview({ workflow: process.env.WORKFLOW_SLUG });
+const handlePreview = cloud.createPreviewHandler({
+  sessionSecret: process.env.SESSION_SECRET,
+  authorize({ workflow, sourceId }) {
+    if (workflow !== process.env.WORKFLOW_SLUG) return null;
+    if (sourceId !== undefined && sourceId !== process.env.SOURCE_ID) return null;
+    return { workflow, sourceId, videoOutput: process.env.IMAGE_OUTPUT?.trim() || undefined };
+  },
+});
+
+app.post("/api/cloud-streaming", requireAuth, async (req, res) => {
+  const controller = new AbortController();
+  res.once("close", () => {
+    if (!res.writableFinished) controller.abort();
+  });
+  const { status, headers, body } = await handlePreview(req.body, {
+    ownerId: req.user.id,
+    signal: controller.signal,
+  });
+  if (!res.destroyed) res.set(headers).status(status).json(body);
+});
 ```
 
-Route only `open`, `start`, `results`, `watch`, `hold` and `close` to the corresponding preview methods. See `preview.js` in the sample for request routing. Abort during startup or call `await session.cleanup()` once connected. Expire abandoned previews on the proxy and retry failed `close()` calls with backoff. Temporary webcams require a workspace key. Folder-scoped keys cannot allocate them.
+For EU workspaces set `apiBaseUrl: "https://api.roboflow.eu"` on the server client. See [preview.js](https://github.com/roboflow/inferenceSampleApp/blob/master/preview.js) for the loopback adapter. Use `createPreview()` only for custom stateful proxies.
 
 ## Credentials and shutdown
 
