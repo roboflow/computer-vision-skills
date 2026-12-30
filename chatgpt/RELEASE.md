@@ -115,3 +115,18 @@ The ZIP and its provenance file land in `chatgpt/build/`.
 ### 8. Submit and record
 
 A person uploads `chatgpt/build/roboflow-chatgpt-<version>.zip` in the OpenAI dashboard, waits for the review and clicks **Publish plugin**. Then update the version's entry in `chatgpt/CHANGELOG.md` with the outcome (submitted, approved, published, or rejected with the reason), and set its "Skills baseline" to the merge commit the ZIP was built from, with the `package_sha256` from the provenance file. The next version diffs from that baseline.
+
+## Check a listing-only change offline
+
+Build the candidate with `python chatgpt/build.py` to validate its manifest and skills.
+Use ZIPs from the publisher dashboard for comparison. Keep downloads outside the repo.
+
+```sh
+python chatgpt/check_listing_update.py published.zip candidate.zip --pending pending.zip
+```
+
+Use `--no-pending` only after checking that the dashboard has no draft.
+Exit 1 flags version conflicts or changes beyond the descriptions, starter prompts and release notes.
+Exit 2 means an input could not be checked. For an intentional endpoint migration or skill
+change, review it as a separate package change. Review pending copy and preserve any
+approved edits manually. This check neither contacts the host nor publishes anything.
