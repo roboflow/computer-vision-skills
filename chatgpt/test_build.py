@@ -88,8 +88,12 @@ class BuildTests(unittest.TestCase):
         self.assertNotIn("list_cloud_video_sources", browser)
         for term in ("workspace-wide", "manual sizing", "10 minutes", "1 hour", "deployment"):
             self.assertIn(term, management)
-        self.assertNotIn("from inference_sdk import CloudStreamingClient", guide)
-        self.assertNotIn("CloudStreamingClient", reference)
+        python = management.split("## Python live inference")[1]
+        self.assertNotIn("list_cloud_video_sources", python)
+        for term in ("cloud.stream(", "session.close()", "session.run()", "await session.run_async()",
+                     "workspace-wide", "10 minutes", "1 hour", "cloud.iter_live_results(job_id)"):
+            self.assertIn(term, python)
+        self.assertIn("CloudStreamingClient", reference)
         browser_code, server_code = (block.split("```", 1)[0] for block in browser.split("```js\n")[1:])
         self.assertNotIn("ROBOFLOW_API_KEY", browser_code)
         self.assertNotIn("CloudStreamingClient", browser_code)

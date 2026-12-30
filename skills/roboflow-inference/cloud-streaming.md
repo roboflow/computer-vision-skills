@@ -6,7 +6,7 @@ Confirm the camera, destination, Workflow and permission for paid processing bef
 
 ## Discover cameras and manage jobs
 
-Use HTTP or the Roboflow Python SDK for workspace operations, including source registration, groups and ongoing deployments. The JavaScript Inference SDK accepts a connected source ID. It does not list cameras.
+Use HTTP or the Roboflow Python SDK for workspace operations, including source registration, groups and ongoing deployments. Both Inference SDKs accept a connected source ID. Neither lists sources.
 
 Previews stop after 1 hour at most. On a connected camera, a preview stops after 10 minutes if nobody watches the video. Reading predictions alone does not extend that timer. For continuous processing, start a [deployment](https://docs.roboflow.com/deployment/roboflow-cloud/cloud-streaming/run-a-workflow.md) on a connected camera through HTTP or `workspace.cloud_streaming`.
 
@@ -25,6 +25,32 @@ sources = streams.list_cloud_video_sources()["sources"]
 ```
 
 For an approved test, use `streams.create_cloud_video_job` with `purpose` set to `preview` and a fresh idempotency key. Read `["job"]["id"]`, poll with `streams.iter_live_results(job_id)` and call `streams.cancel_cloud_video_job(job_id)` in `finally`. Follow the [Python quickstart](https://docs.roboflow.com/deployment/roboflow-cloud/cloud-streaming/quickstart.md#python) for the full request.
+
+## Python live inference
+
+Install with `pip install --upgrade inference-sdk`. A Python Inference SDK session starts an automatically sized preview and requires a workspace-wide key. Previews stop after 1 hour at most. On a connected camera, a preview stops after 10 minutes if nobody watches the video. Reading predictions alone does not extend that timer. For continuous inference, read a deployment with `cloud.iter_live_results(job_id)`. Set `SOURCE_ID` to the selected camera ID. This example stops after the first prediction.
+
+```python
+import os
+from inference_sdk import CloudStreamingClient
+
+cloud = CloudStreamingClient(
+    workspace=os.environ["ROBOFLOW_WORKSPACE"],
+    api_key=os.environ["ROBOFLOW_API_KEY"],
+)
+session = cloud.stream(os.environ["SOURCE_ID"], workflow=os.environ["WORKFLOW_SLUG"])
+
+@session.on_data()
+def receive(outputs, event):
+    print(event["seq"])
+    session.close()
+
+session.run()
+```
+
+For asyncio, use `await session.run_async()`. Results use WebSocket by default. Pass `results_transport="polling"` to `cloud.stream()` for HTTP polling. Closing stops further callbacks even within a batch and cancels this preview. Standalone readers `cloud.iter_live_results(job_id)` and `cloud.iter_live_results_async(job_id)` leave the existing job running.
+
+For a local webcam or processed video, run `pip install --upgrade "inference-sdk[webrtc]"`. Import `WebcamSource` from `inference_sdk.webrtc` and use `WebcamSource()` in place of the ID to publish a temporary source. For playback set `video_output` to the visualization output and register `@session.on_frame`. Keep callbacks short.
 
 ## Browser JavaScript
 
