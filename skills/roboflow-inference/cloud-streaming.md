@@ -35,15 +35,17 @@ Pass the authorized Workflow slug, a muted autoplay video element and a Stop but
 ```js
 import { cloudStreaming, connectors } from "@roboflow/inference-sdk";
 
-async function start(workflow, video, stopButton) {
+async function start(workflow, video, stopButton, sourceId) {
   const controller = new AbortController();
   stopButton.onclick = () => controller.abort();
-  let source;
+  let webcam;
   try {
-    source = await navigator.mediaDevices.getUserMedia({ video: true });
+    if (sourceId === undefined) {
+      webcam = await navigator.mediaDevices.getUserMedia({ video: true });
+    }
     const session = await cloudStreaming.useStream({
       connector: connectors.withProxyUrl("/api/cloud-streaming"),
-      source,
+      source: sourceId ?? webcam,
       workflow,
       video: true,
       signal: controller.signal,
@@ -54,14 +56,14 @@ async function start(workflow, video, stopButton) {
   } catch (error) {
     if (error.name !== "AbortError") throw error;
   } finally {
-    source?.getTracks().forEach(track => track.stop());
+    webcam?.getTracks().forEach(track => track.stop());
     video.srcObject = null;
     stopButton.onclick = null;
   }
 }
 ```
 
-A webcam publishes directly over WHIP. For a connected camera, pass its ID as `source` and skip capture. Results use WebSocket by default or `resultsTransport: "polling"`. For predictions only, omit `video: true` and the video element assignments. Playback uses WHEP. Abort during startup or call `await session.cleanup()` once connected.
+A webcam publishes directly over WHIP. For a connected camera, pass its ID as the fourth argument to `start`. This skips local capture. Results use WebSocket by default or `resultsTransport: "polling"`. For predictions only, omit `video: true` and the video element assignments. Playback uses WHEP. Abort during startup or call `await session.cleanup()` once connected.
 
 ### Node proxy
 
