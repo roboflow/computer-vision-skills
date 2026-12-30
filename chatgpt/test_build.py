@@ -82,9 +82,14 @@ class BuildTests(unittest.TestCase):
         self.assertNotIn("list_cloud_video_sources", sessions)
         self.assertIn("cloud.stream(", python)
         self.assertIn("await session.run_async()", python)
-        self.assertIn("cloudStreaming.useStream(", browser)
-        self.assertIn("connectors.withProxyUrl(", browser)
-        self.assertLess(browser.index("controller.abort()"), browser.index("await cloudStreaming"))
+        browser_code, server_code = (block.split("```", 1)[0] for block in browser.split("```js\n")[1:])
+        self.assertNotIn("ROBOFLOW_API_KEY", browser_code)
+        self.assertNotIn("CloudStreamingClient", browser_code)
+        self.assertIn("process.env.ROBOFLOW_API_KEY", server_code)
+        self.assertIn("cloud.createPreview(", server_code)
+        self.assertIn("cloudStreaming.useStream(", browser_code)
+        self.assertIn("connectors.withProxyUrl(", browser_code)
+        self.assertLess(browser_code.index("controller.abort()"), browser_code.index("await cloudStreaming"))
         for obsolete in ("listCloudVideoSources", "createCloudVideoJob", "followCloudResults"):
             self.assertNotIn(obsolete, guide)
 
