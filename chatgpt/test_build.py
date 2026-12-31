@@ -76,7 +76,7 @@ class BuildTests(unittest.TestCase):
                 self.assertIn("](cloud-streaming.md)", text)
 
         reference = files["skills/roboflow-api-reference/SKILL.md"].decode("utf-8")
-        self.assertIn("`pip install --upgrade inference-sdk`", reference)
+        self.assertIn('`pip install --upgrade "inference-sdk>=1.13.0"`', reference)
         for package in ("roboflow", "roboflow-slim"):
             self.assertIn(f'`pip install --upgrade "{package}>=1.8.0"`', reference)
 
@@ -87,6 +87,7 @@ class BuildTests(unittest.TestCase):
         for scope in ("video-inference-job:create", "video-inference-job:read", "workflow:read",
                       "model:infer", "workspace:read"):
             self.assertIn(f"`{scope}`", management)
+        self.assertIn("404, or 403 when adding a camera by URL or publishing a webcam", management)
         folder_keys = next(line for line in management.splitlines() if "With a folder-scoped key" in line)
         for term in ("`processorSize`", "in the key's folders", "`recoveryPolicy`", "inputs and outputs",
                      "watch grant", "live-results.md"):
@@ -95,8 +96,15 @@ class BuildTests(unittest.TestCase):
         self.assertNotIn("list_cloud_video_sources", browser)
         for term in ("workspace-wide", "manual sizing", "10 minutes", "1 hour", "deployment"):
             self.assertIn(term, management)
-        self.assertNotIn("from inference_sdk import CloudStreamingClient", guide)
-        self.assertNotIn("CloudStreamingClient", reference)
+        python = management.split("## Python live inference")[1]
+        self.assertNotIn("list_cloud_video_sources", python)
+        for term in ("cloud.stream(", "session.close()", "session.run()", "await session.run_async()",
+                     "workspace-wide", "10 minutes", "1 hour", "cloud.iter_live_results(job_id)",
+                     '`pip install --upgrade "inference-sdk>=1.13.0"`',
+                     '`pip install --upgrade "inference-sdk[webrtc]>=1.13.0"`', "except `workspace:read`",
+                     "always sends `autoSize: true`", "A folder-scoped key gets HTTP 400"):
+            self.assertIn(term, python)
+        self.assertIn("CloudStreamingClient", reference)
         browser_code, server_code = (block.split("```", 1)[0] for block in browser.split("```js\n")[1:])
         self.assertNotIn("ROBOFLOW_API_KEY", browser_code)
         self.assertNotIn("CloudStreamingClient", browser_code)
