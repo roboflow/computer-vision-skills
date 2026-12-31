@@ -76,7 +76,7 @@ class BuildTests(unittest.TestCase):
                 self.assertIn("](cloud-streaming.md)", text)
 
         reference = files["skills/roboflow-api-reference/SKILL.md"].decode("utf-8")
-        self.assertIn("`pip install --upgrade inference-sdk`", reference)
+        self.assertIn('`pip install --upgrade "inference-sdk>=1.13.0"`', reference)
         for package in ("roboflow", "roboflow-slim"):
             self.assertIn(f'`pip install --upgrade "{package}>=1.8.0"`', reference)
 
@@ -98,7 +98,10 @@ class BuildTests(unittest.TestCase):
         python = management.split("## Python live inference")[1]
         self.assertNotIn("list_cloud_video_sources", python)
         for term in ("cloud.stream(", "session.close()", "session.run()", "await session.run_async()",
-                     "workspace-wide", "10 minutes", "1 hour", "cloud.iter_live_results(job_id)"):
+                     "workspace-wide", "10 minutes", "1 hour", "cloud.iter_live_results(job_id)",
+                     '`pip install --upgrade "inference-sdk>=1.13.0"`',
+                     '`pip install --upgrade "inference-sdk[webrtc]>=1.13.0"`', "except `workspace:read`",
+                     "always sends `autoSize: true`", "A folder-scoped key gets HTTP 400"):
             self.assertIn(term, python)
         self.assertIn("CloudStreamingClient", reference)
         browser_code, server_code = (block.split("```", 1)[0] for block in browser.split("```js\n")[1:])

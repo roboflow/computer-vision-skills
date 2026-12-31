@@ -30,7 +30,7 @@ For an approved test, use `streams.create_cloud_video_job` with `purpose` set to
 
 ## Python live inference
 
-Install with `pip install --upgrade inference-sdk`. A Python Inference SDK session starts an automatically sized preview and requires a workspace-wide key. Previews stop after 1 hour at most. On a connected camera, a preview stops after 10 minutes if nobody watches the video. Reading predictions alone does not extend that timer. For continuous inference, read a deployment with `cloud.iter_live_results(job_id)`. Set `SOURCE_ID` to the selected camera ID. This example stops after the first prediction.
+Install with `pip install --upgrade "inference-sdk>=1.13.0"`. The key needs the scopes above except `workspace:read`. A Python Inference SDK session starts a preview and always sends `autoSize: true`, so it requires a workspace-wide key. A folder-scoped key gets HTTP 400. Previews stop after 1 hour at most. On a connected camera, a preview stops after 10 minutes if nobody watches the video. Reading predictions alone does not extend that timer. For continuous inference or a folder-scoped key, start the job as described above and read it with `cloud.iter_live_results(job_id)`. Set `SOURCE_ID` to the selected camera ID. This example stops after the first prediction.
 
 ```python
 import os
@@ -52,7 +52,7 @@ session.run()
 
 For asyncio, use `await session.run_async()`. Results use WebSocket by default. Pass `results_transport="polling"` to `cloud.stream()` for HTTP polling. Closing stops further callbacks even within a batch and cancels this preview. Standalone readers `cloud.iter_live_results(job_id)` and `cloud.iter_live_results_async(job_id)` leave the existing job running.
 
-For a local webcam or processed video, run `pip install --upgrade "inference-sdk[webrtc]"`. Import `WebcamSource` from `inference_sdk.webrtc` and use `WebcamSource()` in place of the ID to publish a temporary source. For playback set `video_output` to the visualization output and register `@session.on_frame`. Keep callbacks short.
+For a local webcam or processed video, run `pip install --upgrade "inference-sdk[webrtc]>=1.13.0"`. Import `WebcamSource` from `inference_sdk.webrtc` and use `WebcamSource()` in place of the ID to publish a temporary source. For playback set `video_output` to the visualization output and register `@session.on_frame`. Keep callbacks short.
 
 ## Browser JavaScript
 
