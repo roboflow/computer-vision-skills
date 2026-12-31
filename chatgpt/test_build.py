@@ -84,6 +84,13 @@ class BuildTests(unittest.TestCase):
         self.assertIn("skill://roboflow/roboflow-inference/cloud-streaming.md", reference)
         management, browser = guide.split("## Browser JavaScript")
         self.assertIn("GET /{workspace}/video-sources/v1", management)
+        for scope in ("video-inference-job:create", "video-inference-job:read", "workflow:read",
+                      "model:infer", "workspace:read"):
+            self.assertIn(f"`{scope}`", management)
+        folder_keys = next(line for line in management.splitlines() if "With a folder-scoped key" in line)
+        for term in ("`processorSize`", "in the key's folders", "`recoveryPolicy`", "inputs and outputs",
+                     "watch grant", "live-results.md"):
+            self.assertIn(term, folder_keys)
         self.assertIn("streams.list_cloud_video_sources()", management)
         self.assertNotIn("list_cloud_video_sources", browser)
         for term in ("workspace-wide", "manual sizing", "10 minutes", "1 hour", "deployment"):
