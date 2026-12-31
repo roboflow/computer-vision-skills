@@ -10,7 +10,9 @@ Use HTTP or the Roboflow Python SDK for workspace operations, including source r
 
 Previews stop after 1 hour at most. On a connected camera, a preview stops after 10 minutes if nobody watches the video. Reading predictions alone does not extend that timer. For continuous processing, start a [deployment](https://docs.roboflow.com/deployment/roboflow-cloud/cloud-streaming/run-a-workflow.md) on a connected camera through HTTP or `workspace.cloud_streaming`.
 
-These examples use automatic GPU sizing (`autoSize: true`), which requires a workspace-wide API key even for connected cameras. With a folder-scoped key, use manual sizing on an authorized connected camera through HTTP or the Roboflow Python SDK. Omit `autoSize` and choose a processor size.
+The API key needs the `video-inference-job:create`, `video-inference-job:read`, `workflow:read` and `model:infer` scopes. The Roboflow Python SDK also needs `workspace:read` because `rf.workspace(...)` requests the workspace. A missing scope returns 404.
+
+These examples use automatic GPU sizing (`autoSize: true`), which requires a workspace-wide API key even for connected cameras. With a folder-scoped key, use manual sizing on an authorized connected camera through HTTP or the Roboflow Python SDK. Omit `autoSize` and set `processorSize`. The saved Workflow must also be in the key's folders. Leave out `recoveryPolicy` or send `none`, since `always` is refused. A folder-scoped key cannot check the Workflow's inputs and outputs or request a watch grant, so read predictions with [Live Results](https://docs.roboflow.com/deployment/roboflow-cloud/cloud-streaming/live-results.md).
 
 - HTTP: send `GET /{workspace}/video-sources/v1` to `https://api.roboflow.com` (EU: `https://api.roboflow.eu`) with the workspace key as a Bearer header. Select the approved camera's `id` from `sources`. For job creation, read `response.job.id` from the parsed JSON. Reuse the same idempotency key and body only to retry the same request.
 - Python: install `roboflow>=1.8.0` or `roboflow-slim>=1.8.0`. Listing sources does not start a job.
