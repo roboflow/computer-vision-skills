@@ -10,7 +10,7 @@ Use HTTP or the Roboflow Python SDK for workspace operations, including source r
 
 Previews stop after 1 hour at most. On a connected camera, a preview stops after 10 minutes if nobody watches the video. Reading predictions alone does not extend that timer. For continuous processing, start a [deployment](https://docs.roboflow.com/deployment/roboflow-cloud/cloud-streaming/run-a-workflow.md) on a connected camera through HTTP or `workspace.cloud_streaming`.
 
-The API key needs the `video-inference-job:create`, `video-inference-job:read`, `workflow:read` and `model:infer` scopes. The Roboflow Python SDK also needs `workspace:read` because `rf.workspace(...)` requests the workspace. A missing scope returns 404.
+The API key needs the `video-inference-job:create`, `video-inference-job:read`, `workflow:read` and `model:infer` scopes. The Roboflow Python SDK also needs `workspace:read` because `rf.workspace(...)` requests the workspace. A missing scope returns 404, or 403 when adding a camera by URL or publishing a webcam.
 
 These examples use automatic GPU sizing (`autoSize: true`), which requires a workspace-wide API key even for connected cameras. With a folder-scoped key, use manual sizing on an authorized connected camera through HTTP or the Roboflow Python SDK. Omit `autoSize` and set `processorSize`. The saved Workflow must also be in the key's folders. Leave out `recoveryPolicy` or send `none`, since `always` is refused. A folder-scoped key cannot check the Workflow's inputs and outputs or request a watch grant, so read predictions with [Live Results](https://docs.roboflow.com/deployment/roboflow-cloud/cloud-streaming/live-results.md).
 

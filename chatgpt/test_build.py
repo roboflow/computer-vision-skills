@@ -87,6 +87,7 @@ class BuildTests(unittest.TestCase):
         for scope in ("video-inference-job:create", "video-inference-job:read", "workflow:read",
                       "model:infer", "workspace:read"):
             self.assertIn(f"`{scope}`", management)
+        self.assertIn("404, or 403 when adding a camera by URL or publishing a webcam", management)
         folder_keys = next(line for line in management.splitlines() if "With a folder-scoped key" in line)
         for term in ("`processorSize`", "in the key's folders", "`recoveryPolicy`", "inputs and outputs",
                      "watch grant", "live-results.md"):
