@@ -571,9 +571,9 @@ for name, value in output.items():
 
 ### Streaming integration code
 
-For cloud cameras, including webcams and RTSP, use [Cloud Streaming](https://docs.roboflow.com/deployment/roboflow-cloud/cloud-streaming/quickstart.md). See [managed Cloud Streams](#managed-cloud-streams) for tools. For application code, use the documented workspace HTTP API to select a source, start a job and subscribe to [live results](https://docs.roboflow.com/deployment/roboflow-cloud/cloud-streaming/live-results.md). Keep workspace keys on the server.
+For cloud cameras, including webcams and RTSP, use [Cloud Streaming](https://docs.roboflow.com/deployment/roboflow-cloud/cloud-streaming/quickstart.md). See [managed Cloud Streams](#managed-cloud-streams) for tools. For application code, match the requested stack with the [HTTP, Python and browser examples](cloud-streaming.md). See [live results](https://docs.roboflow.com/deployment/roboflow-cloud/cloud-streaming/live-results.md). Keep workspace keys on the server.
 
-Follow the [HTTP quickstart](https://docs.roboflow.com/deployment/roboflow-cloud/cloud-streaming/quickstart.md#http-api). The start response wraps the job. Read `response.job.id` from the parsed JSON for both a new job (201) and an idempotent retry (200). For a test, set `purpose` to `preview` and cancel the job in `finally` with `POST /{workspace}/video-jobs/v1/{jobId}/cancel`. Closing the viewer leaves a deployment running.
+For direct requests, follow the [HTTP quickstart](https://docs.roboflow.com/deployment/roboflow-cloud/cloud-streaming/quickstart.md#http-api). The start response wraps the job. Read `response.job.id` from the parsed JSON for both a new job (201) and an idempotent retry (200). For a test, set `purpose` to `preview` and cancel the job in `finally` with `POST /{workspace}/video-jobs/v1/{jobId}/cancel`. Closing the viewer leaves a deployment running.
 
 Treat live results grants as credentials. Never print, log or share the subscription response, `eventsUrl` or `accessToken`, including in debug and error output. To confirm delivery, show only the sequence number (`seq`) from a WebSocket `result` message.
 

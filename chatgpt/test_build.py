@@ -45,7 +45,7 @@ class BuildTests(unittest.TestCase):
     def test_cloud_camera_guidance_in_default_and_chatgpt_skills(self):
         files = self.skill_files(build(self.root))
         for name in ("roboflow-inference/SKILL.md", "roboflow-inference/workflows.md",
-                     "roboflow-api-reference/SKILL.md"):
+                     "roboflow-inference/cloud-streaming.md", "roboflow-api-reference/SKILL.md"):
             path = f"skills/{name}"
             for page in ((self.root / path).read_text(), files[path].decode()):
                 with self.subTest(path=path):
@@ -64,6 +64,61 @@ class BuildTests(unittest.TestCase):
                         if ".webrtc.stream(" in code:
                             self.assertIn("localhost", code)
                             self.assertNotIn("serverless.roboflow", code)
+
+    def test_cloud_streaming_integration_choices(self):
+        files = self.skill_files(build(self.root))
+        path = "skills/roboflow-inference/cloud-streaming.md"
+        self.assertEqual(files[path], (self.root / path).read_bytes())
+        guide = files[path].decode("utf-8").replace("\r\n", "\n")
+        for entry in ("SKILL.md", "workflows.md"):
+            name = f"skills/roboflow-inference/{entry}"
+            for text in ((self.root / name).read_text(encoding="utf-8"), files[name].decode("utf-8")):
+                self.assertIn("](cloud-streaming.md)", text)
+
+        reference = files["skills/roboflow-api-reference/SKILL.md"].decode("utf-8")
+        self.assertIn("`pip install --upgrade inference-sdk`", reference)
+        for package in ("roboflow", "roboflow-slim"):
+            self.assertIn(f'`pip install --upgrade "{package}>=1.8.0"`', reference)
+
+        self.assertIn("`npm install @roboflow/inference-sdk@^0.5.0`", reference)
+        self.assertIn("skill://roboflow/roboflow-inference/cloud-streaming.md", reference)
+        management, browser = guide.split("## Browser JavaScript")
+        self.assertIn("GET /{workspace}/video-sources/v1", management)
+        for scope in ("video-inference-job:create", "video-inference-job:read", "workflow:read",
+                      "model:infer", "workspace:read"):
+            self.assertIn(f"`{scope}`", management)
+        folder_keys = next(line for line in management.splitlines() if "With a folder-scoped key" in line)
+        for term in ("`processorSize`", "in the key's folders", "`recoveryPolicy`", "inputs and outputs",
+                     "watch grant", "live-results.md"):
+            self.assertIn(term, folder_keys)
+        self.assertIn("streams.list_cloud_video_sources()", management)
+        self.assertNotIn("list_cloud_video_sources", browser)
+        for term in ("workspace-wide", "manual sizing", "10 minutes", "1 hour", "deployment"):
+            self.assertIn(term, management)
+        self.assertNotIn("from inference_sdk import CloudStreamingClient", guide)
+        self.assertNotIn("CloudStreamingClient", reference)
+        browser_code, server_code = (block.split("```", 1)[0] for block in browser.split("```js\n")[1:])
+        self.assertNotIn("ROBOFLOW_API_KEY", browser_code)
+        self.assertNotIn("CloudStreamingClient", browser_code)
+        self.assertIn("process.env.ROBOFLOW_API_KEY", server_code)
+        for term in ("cloud.createPreviewHandler(", "sessionSecret", "authorize(", "ownerId: req.user.id",
+                     "signal: controller.signal", "process.env.SESSION_SECRET"):
+            self.assertIn(term, server_code)
+        for term in ("connectors.withApiKey", "SESSION_SECRET"):
+            self.assertNotIn(term, browser_code)
+        self.assertIn("signal: controller.signal", browser_code)
+        self.assertIn("await session.done", browser_code)
+        self.assertIn("if (sourceId === undefined)", browser_code)
+        self.assertIn("source: sourceId ?? webcam", browser_code)
+        self.assertIn("webcam?.getTracks()", browser_code)
+        self.assertNotIn("source?.getTracks()", browser_code)
+        self.assertIn("video.srcObject = null", browser_code)
+        self.assertIn("stopButton.onclick = null", browser_code)
+        self.assertIn("cloudStreaming.useStream(", browser_code)
+        self.assertIn("connectors.withProxyUrl(", browser_code)
+        self.assertLess(browser_code.index("controller.abort()"), browser_code.index("await cloudStreaming"))
+        for obsolete in ("listCloudVideoSources", "createCloudVideoJob", "followCloudResults"):
+            self.assertNotIn(obsolete, guide)
 
     def test_excluded_skills_are_left_out(self):
         files = self.skill_files(build(self.root))
